@@ -28,6 +28,7 @@ import sys
 
 SPEC = Path(__file__).with_name("release_media_surfaces.json")
 PREFIX = "intentumdiff-vscode-"
+CANDIDATE_FIELDS = ("extension_version", "extension_commit", "vsix_sha256")
 
 
 def digest(path: Path) -> str:
@@ -76,7 +77,9 @@ def build(capabilities: Path, languages: list[Path], run_id: int, out: Path, spe
     shards = []
     for directory in languages:
         shard_identity, shard = verified_captures(directory)
-        if shard_identity != identity:
+        # Same candidate, not the same leg: each leg's provenance also names its own
+        # capture_set, runtime and VS Code version, which legitimately differ.
+        if any(shard_identity.get(field) != identity.get(field) for field in CANDIDATE_FIELDS):
             raise ValueError(f"{directory.name} was captured from a different candidate than {capabilities.name}")
         shards.append(shard)
     width, height = spec["capture_size"]

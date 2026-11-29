@@ -30,6 +30,8 @@ def capture(path: Path, colour: str) -> None:
 
 
 def evidence(root: Path, files: list[str], identity=IDENTITY) -> Path:
+    # Real provenance also names the leg (capture_set), which differs between legs.
+    identity = {**identity, "capture_set": root.name, "runtime_kind": "python"}
     root.mkdir(parents=True)
     for index, name in enumerate(files):
         capture(root / name, ["red", "green", "blue", "white", "gray"][index % 5])
