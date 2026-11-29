@@ -86,6 +86,59 @@ def resolve_screenshot_path(manifest_dir: Path, screenshot_path: str) -> Path:
     return manifest_dir / raw
 
 
+SURFACE_SPEC = Path(__file__).with_name("release_media_surfaces.json")
+CAPTURED = "captured"
+
+
+def validate_release_manifest(manifest: dict[str, Any], manifest_dir: Path, *, expected_version: str,
+                              expected_commit: str, expected_vsix_sha256: str | None = None) -> int:
+    """Schema 2: media built by build_release_media.py from one acceptance run (#103).
+
+    Every surface in release_media_surfaces.json, exactly once, at its exact size, with the
+    bytes the manifest recorded, from this candidate. Status is always ``captured``:
+    approval is the maintainer's pin of the rc-release-media artifact, not a field here.
+    """
+    import hashlib
+
+    spec = json.loads(SURFACE_SPEC.read_text(encoding="utf-8"))
+    sizes = {s["surface"]: tuple(s["size"]) for s in spec["surfaces"]}
+    if manifest.get("status") != CAPTURED or manifest.get("generated_by") != "scripts/build_release_media.py":
+        raise AssertionError("Release media was not built by scripts/build_release_media.py")
+    if manifest.get("extension_version") != expected_version:
+        raise AssertionError("Visual proof extension_version is missing or stale")
+    if manifest.get("commit") != expected_commit:
+        raise AssertionError("Visual proof commit is stale")
+    if expected_vsix_sha256 is not None and manifest.get("vsix_sha256") != expected_vsix_sha256:
+        raise AssertionError("Release media was captured from a different VSIX")
+    seen: set[str] = set()
+    for entry in manifest.get("screenshots") or []:
+        surface = entry.get("surface")
+        if surface not in sizes:
+            raise AssertionError(f"Release media has an unknown surface: {surface!r}")
+        if surface in seen:
+            raise AssertionError(f"Visual proof manifest has duplicate surface entry: {surface}")
+        seen.add(surface)
+        name = str(entry.get("screenshot_path", ""))
+        if Path(name).name != name or name != f"intentumdiff-vscode-{surface}.png":
+            raise AssertionError(f"Visual proof surface '{surface}' has unexpected screenshot filename '{name}'.")
+        path = manifest_dir / name
+        if not path.is_file():
+            raise AssertionError(f"Visual proof surface '{surface}' references missing screenshot: {path}")
+        if hashlib.sha256(path.read_bytes()).hexdigest() != entry.get("sha256"):
+            raise AssertionError(f"Visual proof surface '{surface}' bytes differ from the manifest")
+        actual = parse_png_dimensions(path)
+        if actual != sizes[surface] or (entry.get("width"), entry.get("height")) != sizes[surface]:
+            raise AssertionError(
+                f"Visual proof surface '{surface}' has unexpected dimensions {actual[0]}x{actual[1]}; "
+                f"expected {sizes[surface][0]}x{sizes[surface][1]}.")
+        if not entry.get("sources"):
+            raise AssertionError(f"Visual proof surface '{surface}' does not name the captures it came from")
+    missing = [surface for surface in sizes if surface not in seen]
+    if missing:
+        raise AssertionError(f"Visual proof manifest is missing required surfaces: {', '.join(missing)}")
+    return len(seen)
+
+
 def validate_manifest(
     manifest_path: Path,
     *,
@@ -94,6 +147,7 @@ def validate_manifest(
     expected_version: str | None = None,
     expected_commit: str | None = None,
     historical_inventory: bool = False,
+    expected_vsix_sha256: str | None = None,
 ) -> int:
     manifest = read_manifest(manifest_path)
     screenshots = manifest.get("screenshots")
@@ -104,6 +158,9 @@ def validate_manifest(
         raise AssertionError("Provide --expected-commit for the candidate; use --historical-inventory only for inventory")
     if not historical_inventory and expected_version is None:
         expected_version = json.loads((Path(__file__).resolve().parents[1] / "package.json").read_text())["version"]
+    if not historical_inventory and manifest.get("schema_version") == 2:
+        return validate_release_manifest(manifest, manifest_path.parent, expected_version=expected_version,
+                                         expected_commit=expected_commit, expected_vsix_sha256=expected_vsix_sha256)
     seen: set[str] = set()
     for entry in screenshots:
         if not isinstance(entry, dict):
@@ -216,6 +273,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--expected-version")
     parser.add_argument("--expected-commit")
+    parser.add_argument("--expected-vsix-sha256", help="Schema 2: the reviewed VSIX the media was captured from.")
     parser.add_argument("--historical-inventory", action="store_true", help="Inventory unversioned historical captures; never release approval.")
     return parser
 
@@ -228,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:
         manifest_path,
         expected_version=args.expected_version, expected_commit=args.expected_commit,
         historical_inventory=args.historical_inventory,
+        expected_vsix_sha256=args.expected_vsix_sha256,
         require_all_surfaces=not args.allow_partial,
         require_approved_required_surfaces=not args.allow_unapproved_required,
     )

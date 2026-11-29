@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.0.4 — pre-release (unreleased)
+
+Ships on the pre-release channel, like 0.0.3.
+
+- Runs on intentumdiff-python `0.0.3b2` (core `97bb60c`): repeated Terraform blocks are matched
+  in order, the CMake and JSON parser fixes are in, and a file mid-edit is reported as a parse
+  error instead of failing the review. Acceptance pins the reviewed b2 Linux wheel (python
+  `0428504`, run 46212183468, wheel sha256 `af0358a9…e29c`) and the live-server native build
+  made from the same wheel and core.
+- Release media is required again (#103). Every acceptance run on a release branch builds an
+  `rc-release-media` artifact from its own installed-VSIX captures: the same 13 surfaces each
+  release (review, native diff, CodeLens, Peek, intent, evidence, release notes, dashboard,
+  diagnostics, binary image, light theme, narrow, language sweep), each tied to the candidate's
+  version, commit and VSIX SHA-256. Publishing requires it; pinning it is the approval.
+- Releases can be orchestrated from `buchochelliq-labs/intentumdiff-release` as well as from a
+  tag pushed here. `publish.yml`'s Release mode job only reads the tag's `Release-Orchestrator:`
+  line in a shell step (repo, orchestrated, deferred, orchestrated-dry-run or rehearsal) and
+  names the run after it; the orchestrator owns the decision and every pin. A repo release is
+  unchanged; an orchestrated one never reads repository variables and publishes only on a tag
+  the orchestrator made.
+
 ## 0.0.3 — pre-release (unreleased)
 
 Ships on the Marketplace and Open VSX **pre-release channel**, like 0.0.2: install it with

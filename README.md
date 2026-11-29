@@ -57,7 +57,7 @@ never in `settings.json`.
 
 ## Requirements
 
-- **The Python runtime:** `pip install --pre intentumdiff-python` (0.0.3b1, a
+- **The Python runtime:** `pip install --pre intentumdiff-python` (0.0.3b2, a
   pre-release, so `--pre` is needed). This is the default on every platform.
 - *Optional:* the native Rust runtime (`intentumdiff-live-server`), built from
   source. 0.0.3 publishes **no native binaries**: build it from the
