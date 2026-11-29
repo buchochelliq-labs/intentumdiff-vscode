@@ -124,7 +124,7 @@ jobs:
               for key in ('python_commit', 'core_commit', 'wheel_sha256', 'artifact_id'):
                   env.write(f"INTENTUMDIFF_TEST_{key.upper()}={identity[key]}\n")
           PY
-      # Native release head 34d68b7 (live-server #40, native CI run 44297349879, Core 97bb60c): exact tested binary with the same immutable Python 0428504 (0.0.3b2) wheel and parser components.
+      # Native release head 4a9f3ff (live-server #42, native CI run 46228617977, Core 97bb60c): exact tested binary with the same immutable Python 0428504 (0.0.3b2) wheel and parser components.
       - name: Download and verify native candidate
         if: matrix.runtime == 'native'
         env:
@@ -132,13 +132,13 @@ jobs:
         run: |
           python -m unittest discover -s scripts -p test_verify_candidate_native.py
           mkdir .candidate-download
-          gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/14424322939/zip > .candidate-download/native.zip
+          gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/15297611519/zip > .candidate-download/native.zip
           python scripts/verify_candidate_native.py .candidate-download/native.zip .candidate-native \
-            --expected-archive-sha256 006be23f33b59e7f73d1569fa04b8cd5602be838c37eec516403cf0e305a9cac \
-            --expected-server-commit 34d68b78271f5170394b4f538f00ca0bf00a8d30 \
+            --expected-archive-sha256 019928654a2fcacd49b2c0db0a0e6017622a7029a08e14bc19fda3d6c89e18d8 \
+            --expected-server-commit 4a9f3fff3e971e04564f88e522c02a7ff3a8fec1 \
             --expected-core-commit 97bb60cf98e4155c2a7e5fec6404432a89c4aede
           echo "INTENTUMDIFF_TEST_CLI=$PWD/.candidate-native/intentumdiff-live-server" >> "$GITHUB_ENV"
-          echo "INTENTUMDIFF_TEST_NATIVE_ARTIFACT_ID=14424322939" >> "$GITHUB_ENV"
+          echo "INTENTUMDIFF_TEST_NATIVE_ARTIFACT_ID=15297611519" >> "$GITHUB_ENV"
           python - <<'PYTHON'
           import json, os
           from pathlib import Path
