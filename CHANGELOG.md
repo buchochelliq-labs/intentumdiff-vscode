@@ -9,6 +9,11 @@ Ships on the pre-release channel, like 0.0.3.
   error instead of failing the review. Acceptance pins the reviewed b2 Linux wheel (python
   `0428504`, run 46212183468, wheel sha256 `af0358a9…e29c`) and the live-server native build
   made from the same wheel and core.
+- Release media is required again (#103). Every acceptance run on a release branch builds an
+  `rc-release-media` artifact from its own installed-VSIX captures: the same 13 surfaces each
+  release (review, native diff, CodeLens, Peek, intent, evidence, release notes, dashboard,
+  diagnostics, binary image, light theme, narrow, language sweep), each tied to the candidate's
+  version, commit and VSIX SHA-256. Publishing requires it; pinning it is the approval.
 - Releases can be orchestrated from `buchochelliq-labs/intentumdiff-release` as well as from a
   tag pushed here. `publish.yml` first decides its release mode (`repo`, `orchestrated`,
   `deferred`, `orchestrated-dry-run` or `rehearsal`) and names the run after it. A repo release

@@ -18,14 +18,15 @@ test("publish promotes the reviewed VSIX instead of rebuilding it (#101)", () =>
   assert.match(publishYml, /sha256/i, "publish.yml must verify the promoted VSIX's sha256");
 });
 
-test(`${pkg.version} defers the release-media gate, recording it, and still verifies supplied media (#103)`, () => {
-  // No workflow captures rc-release-media yet. Omitting it must be visible, not silent,
-  // and supplying it must still run the full verification below.
-  // 0.0.3 deferred it again, to 0.0.4: the workflow must say so, citing #103.
-  assert.match(publishYml, /deferred to 0\.0\.4[^\n]*#103/);
-  assert.match(publishYml, /name: Record that release media was not supplied[^\n]*\n\s+if: env\.REVIEWED_MEDIA_ARTIFACT_ID == ''/);
-  assert.match(publishYml, /GITHUB_STEP_SUMMARY/);
-  assert.match(publishYml, /name: Download and verify separately reviewed release media\n\s+if: env\.REVIEWED_MEDIA_ARTIFACT_ID != ''/);
+test(`${pkg.version} requires release media built from the reviewed acceptance run (#103)`, () => {
+  // No deferral any more: every release publishes with the rc-release-media artifact that
+  // the same acceptance run built from its own captures, pinned by ID and SHA-256.
+  assert.doesNotMatch(publishYml, /deferred to 0\.0\.\d[^\n]*#103/);
+  assert.doesNotMatch(publishYml, /Record that release media was not supplied/);
+  assert.match(publishYml, /name: Download and verify the reviewed release media\n\s+shell: bash/);
+  assert.match(publishYml, /approved release-media artifact ID required/);
+  assert.match(publishYml, /--expected-vsix-sha256 "\$REVIEWED_VSIX_SHA256"/);
+  assert.match(publishYml, /REQUIRED_INPUTS: [^\n]*candidate_media_artifact_id,candidate_media_sha256/);
 });
 
 test("publish uses independently reviewed release-media bytes, not historical screenshots (#103)", () => {

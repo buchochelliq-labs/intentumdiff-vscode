@@ -221,6 +221,11 @@ export async function run(): Promise<void> {
   await waitForVisible('.diff-app[data-review-view="intent"] [data-review-page="intent"]');
   await waitForVisible('.intent-hero', false, true);
   await capture("capability-intent");
+  // Release media's release-notes surface (#103): the review panel's own tab.
+  await waitForVisible('.product-tab[data-review-view="release-notes"]', true, false, undefined,
+    '.diff-app[data-review-view="release-notes"] [data-review-page="release-notes"]');
+  await waitForVisible('.diff-app[data-review-view="release-notes"] [data-review-page="release-notes"]');
+  await capture("capability-release-notes");
   await vscode.commands.executeCommand("intentumdiff.openReviewDashboard");
   await waitForVisible(".dashboard-pills", false, true);
   await capture("capability-dashboard");

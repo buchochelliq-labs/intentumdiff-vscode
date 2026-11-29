@@ -83,9 +83,15 @@ These cannot be done by CI and must be ticked by a person for the exact candidat
   - `INTENTUMDIFF_VSIX_SOURCE_SHA`: the run's head commit. The tagged commit's tree must equal
     this commit's tree, or publish fails closed.
 
-  `INTENTUMDIFF_MEDIA_ARTIFACT_ID` / `INTENTUMDIFF_MEDIA_SHA256` stay optional for 0.0.3:
-  the release-media gate is deferred to 0.0.4 (#103). Run `publish.yml` by `workflow_dispatch`
-  with `dry_run: true` first.
+  - `INTENTUMDIFF_MEDIA_ARTIFACT_ID`: that run's `rc-release-media` artifact ID;
+  - `INTENTUMDIFF_MEDIA_SHA256`: the SHA-256 of that artifact's ZIP.
+
+  Release media is required (#103). Every acceptance run builds `rc-release-media` from its
+  own installed-VSIX captures (`scripts/build_release_media.py`, surfaces in
+  `scripts/release_media_surfaces.json`): the same surfaces every release, each tied to the
+  candidate's version, commit and VSIX SHA-256. Look at the images before pinning: pinning
+  the artifact is the approval. `intentumdiff-release`'s `pin` picks the run's media up with
+  the VSIX. Run `publish.yml` by `workflow_dispatch` with `dry_run: true` first.
 - **Credentials.** In the `marketplace` environment, confirm `VSCE_PAT` (Azure DevOps PAT with
   Marketplace *Manage* scope for the `buchochelliq-labs` publisher) and `OVSX_PAT` (Open VSX
   token for the `buchochelliq-labs` namespace) are present, valid and not about to expire.

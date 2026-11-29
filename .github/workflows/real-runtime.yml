@@ -1,6 +1,10 @@
 name: Packaged extension real-runtime acceptance
 on:
   workflow_dispatch:
+  # Every push to a release branch is a release candidate: its rc-candidate-vsix and
+  # rc-release-media artifacts are what intentumdiff-release pins and publishes (#103).
+  push:
+    branches: ["release/v*-rc"]
   pull_request:
     paths:
       - 'test/integration/**'
@@ -191,3 +195,52 @@ jobs:
             .candidate-native/*.json
             .candidate-native/SHA256SUMS
           if-no-files-found: warn
+
+  # Release media (#103): the same surfaces every release, rebuilt from this run's
+  # installed-VSIX captures (scripts/release_media_surfaces.json). Approval is a
+  # maintainer pinning this artifact for the release; the manifest only says "captured".
+  release-media:
+    name: Build release media from this run's captures
+    needs: acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download the Python legs' captures
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
+        with:
+          pattern: real-runtime-python-*-current
+          path: .captures
+      - name: Download this run's candidate VSIX checksum
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
+        with:
+          name: rc-candidate-vsix
+          path: .candidate-vsix
+      - name: Install ffmpeg
+        timeout-minutes: 10
+        run: |
+          grep -lrs 'packages\.microsoft\.com' /etc/apt/sources.list.d/ | xargs -r sudo rm -f --
+          sudo apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends ffmpeg
+      - name: Build and validate the release media
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p test_build_release_media.py
+          python3 scripts/build_release_media.py --run-id "$RUN_ID" --out rc-release-media \
+            --capabilities .captures/real-runtime-python-capabilities-current/artifacts/real-runtime \
+            --languages .captures/real-runtime-python-languages-{0,1,2,3}-current/artifacts/real-runtime
+          # Bound to this run: the commit every leg captured (GITHUB_SHA) and the one VSIX
+          # all legs installed, not values read back from the manifest being checked.
+          python3 scripts/validate_release_media_manifest.py rc-release-media/manifest.json \
+            --expected-version "$(python3 -c "import json; print(json.load(open('package.json'))['version'])")" \
+            --expected-commit "$GITHUB_SHA" \
+            --expected-vsix-sha256 "$(cut -d' ' -f1 .candidate-vsix/candidate-vsix.sha256)"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: rc-release-media
+          path: rc-release-media/
+          if-no-files-found: error
