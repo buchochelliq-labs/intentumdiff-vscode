@@ -49,8 +49,9 @@ If a `min-engine` leg fails because of a missing API, either stop using that API
 
 ## Two ways to release
 
-`publish.yml` starts with a **Release mode** job (`scripts/release_mode.py`, shared with
-`intentumdiff-python`). Its decision is in the run name and the job summary:
+`publish.yml` starts with a **Release mode** job. It only reads the tag's `Release-Orchestrator:`
+line in a shell step; `intentumdiff-release` owns the release decision and every pin. Its
+decision is in the run name and the job summary:
 
 | Mode | How it starts | Pins from | Publishes |
 |---|---|---|---|

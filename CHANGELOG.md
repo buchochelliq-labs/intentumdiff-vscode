@@ -15,10 +15,11 @@ Ships on the pre-release channel, like 0.0.3.
   diagnostics, binary image, light theme, narrow, language sweep), each tied to the candidate's
   version, commit and VSIX SHA-256. Publishing requires it; pinning it is the approval.
 - Releases can be orchestrated from `buchochelliq-labs/intentumdiff-release` as well as from a
-  tag pushed here. `publish.yml` first decides its release mode (`repo`, `orchestrated`,
-  `deferred`, `orchestrated-dry-run` or `rehearsal`) and names the run after it. A repo release
-  is unchanged; an orchestrated one takes every pin as a dispatch input and publishes only on a
-  tag the orchestrator created.
+  tag pushed here. `publish.yml`'s Release mode job only reads the tag's `Release-Orchestrator:`
+  line in a shell step (repo, orchestrated, deferred, orchestrated-dry-run or rehearsal) and
+  names the run after it; the orchestrator owns the decision and every pin. A repo release is
+  unchanged; an orchestrated one never reads repository variables and publishes only on a tag
+  the orchestrator made.
 
 ## 0.0.3 — pre-release (unreleased)
 
