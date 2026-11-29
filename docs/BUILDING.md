@@ -176,7 +176,7 @@ still need dedicated interaction evidence.
 ## Native runtime candidate
 
 The current Linux x64 test artifact comes from [native-server run 44297349879](https://github.com/buchochelliq-labs/intentumdiff-live-server/actions/runs/44297349879)
-(release head `34d68b7`, live-server #40, Core `1c4bdbc`), the same candidate the packaged-VSIX acceptance
+(release head `34d68b7`, live-server #40, Core `97bb60c`), the same candidate the packaged-VSIX acceptance
 gate tests. It is a CI candidate, not a published release, so the `auto` engine does
 not select it; set `intentumdiff.liveServer.engine` to `native` to use it. Run these commands from this checkout
 with authenticated GitHub CLI access; expired or unavailable artifacts must fail.
@@ -187,7 +187,7 @@ gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/14424
 python3 scripts/verify_candidate_native.py native-candidate.zip native-runtime \
   --expected-archive-sha256 006be23f33b59e7f73d1569fa04b8cd5602be838c37eec516403cf0e305a9cac \
   --expected-server-commit 34d68b78271f5170394b4f538f00ca0bf00a8d30 \
-  --expected-core-commit 1c4bdbc5dfbe6e738b3d70d8964e7f148d711821
+  --expected-core-commit 97bb60cf98e4155c2a7e5fec6404432a89c4aede
 export PATH="$PWD/native-runtime:$PATH"
 ```
 

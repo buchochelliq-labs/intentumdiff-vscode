@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.0.4 — pre-release (unreleased)
 
+Ships on the pre-release channel, like 0.0.3.
+
+- Runs on intentumdiff-python `0.0.3b2` (core `97bb60c`): repeated Terraform blocks are matched
+  in order, the CMake and JSON parser fixes are in, and a file mid-edit is reported as a parse
+  error instead of failing the review. Acceptance pins the reviewed b2 Linux wheel (python
+  `0428504`, run 46212183468, wheel sha256 `af0358a9…e29c`) and the live-server native build
+  made from the same wheel and core.
 - Releases can be orchestrated from `buchochelliq-labs/intentumdiff-release` as well as from a
   tag pushed here. `publish.yml` first decides its release mode (`repo`, `orchestrated`,
   `deferred`, `orchestrated-dry-run` or `rehearsal`) and names the run after it. A repo release
