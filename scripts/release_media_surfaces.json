@@ -1,20 +1,205 @@
 {
   "schema_version": 2,
-  "comment": "The surfaces every release's media must show (#103). build_release_media.py makes each one from the installed-VSIX acceptance captures of one run; validate_release_media_manifest.py checks them. Captures are 1440x1000 desktop screenshots (xvfb). crop is [x, y, width, height] in the capture; tile takes the first matching capture of each language shard.",
-  "capture_size": [1440, 1000],
+  "comment": "The surfaces every release's media must show (#103). build_release_media.py makes each one from the installed-VSIX acceptance captures of one run; validate_release_media_manifest.py checks them. Captures are 1440x1000 xvfb screenshots whose VS Code window fills rows 50-949; crop is [x, y, width, height] in the capture and keeps the window's top, at the target's aspect ratio. A tile takes the first matching capture of each of the four language shards, each cropped the same way.",
+  "capture_size": [
+    1440,
+    1000
+  ],
   "surfaces": [
-    {"surface": "review", "from": "capabilities", "capture": "recovered-review.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "native-diff", "from": "capabilities", "capture": "native-diff.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "codelens", "from": "capabilities", "capture": "source-codelens.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "peek", "from": "capabilities", "capture": "capability-peek.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "intent", "from": "capabilities", "capture": "capability-intent.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "evidence", "from": "capabilities", "capture": "capability-evidence.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "release-notes", "from": "capabilities", "capture": "capability-release-notes.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "dashboard", "from": "capabilities", "capture": "capability-dashboard.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "diagnostics", "from": "capabilities", "capture": "capability-diagnostics.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "binary-image", "from": "capabilities", "capture": "asset-dark.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "light-theme", "from": "capabilities", "capture": "asset-light.png", "crop": [0, 0, 1440, 810], "size": [1280, 720]},
-    {"surface": "narrow", "from": "capabilities", "capture": "asset-narrow.png", "crop": [0, 0, 1056, 1000], "size": [760, 720]},
-    {"surface": "language-sweep", "from": "languages", "tile": "language-*-review.png", "size": [1280, 720]}
+    {
+      "surface": "review",
+      "from": "capabilities",
+      "capture": "recovered-review.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "native-diff",
+      "from": "capabilities",
+      "capture": "native-diff.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "codelens",
+      "from": "capabilities",
+      "capture": "source-codelens.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "peek",
+      "from": "capabilities",
+      "capture": "capability-peek.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "intent",
+      "from": "capabilities",
+      "capture": "capability-intent.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "evidence",
+      "from": "capabilities",
+      "capture": "capability-evidence.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "release-notes",
+      "from": "capabilities",
+      "capture": "capability-release-notes.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "dashboard",
+      "from": "capabilities",
+      "capture": "capability-dashboard.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "diagnostics",
+      "from": "capabilities",
+      "capture": "capability-diagnostics.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "binary-image",
+      "from": "capabilities",
+      "capture": "asset-dark.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "light-theme",
+      "from": "capabilities",
+      "capture": "asset-light.png",
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "surface": "narrow",
+      "from": "capabilities",
+      "capture": "asset-narrow.png",
+      "crop": [
+        0,
+        50,
+        950,
+        900
+      ],
+      "size": [
+        760,
+        720
+      ]
+    },
+    {
+      "surface": "language-sweep",
+      "from": "languages",
+      "tile": "language-*-review.png",
+      "size": [
+        1280,
+        720
+      ],
+      "crop": [
+        0,
+        50,
+        1440,
+        810
+      ]
+    }
   ]
 }

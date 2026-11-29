@@ -107,7 +107,11 @@ def build(capabilities: Path, languages: list[Path], run_id: int, out: Path, spe
             if len(picks) != 4:
                 raise ValueError(f"{name}: needs one {surface['tile']} from each of 4 language shards, found {len(picks)}")
             cell = f"{w // 2}:{h // 2}"
-            graph = ";".join(f"[{i}:v]scale={cell}:flags=lanczos[v{i}]" for i in range(4))
+            x, y, cw, ch = surface["crop"]
+            for pick in picks:
+                if png_size(pick) != (width, height):
+                    raise ValueError(f"{name}: {pick.name} is {png_size(pick)}, not {width}x{height}")
+            graph = ";".join(f"[{i}:v]crop={cw}:{ch}:{x}:{y},scale={cell}:flags=lanczos[v{i}]" for i in range(4))
             graph += ";[v0][v1][v2][v3]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0[out]"
             args = [a for p in picks for a in ("-i", str(p))]
             ffmpeg(*args, "-filter_complex", graph, "-map", "[out]", str(target))
