@@ -3,6 +3,7 @@ import {
   buildIntentLenses,
   categoryForContent,
   intentDisplayLabel,
+  intentDisplayLabelForContent,
   intentForLine,
   lensTitle,
   refactorResidue,
@@ -262,7 +263,7 @@ export class IntentCodeActionProvider implements vscode.CodeActionProvider {
     };
     return [
       action(
-        `IntentumDiff: Explain intent (${intentDisplayLabel(intent.category)})`,
+        `IntentumDiff: Explain intent (${intentDisplayLabelForContent(intent.category, contentClassForDiff(context.diff))})`,
         "intentumdiff.peekIntent",
         [{ ...file, side: context.side, line: range.start.line, groupIndex: intent.groupIndex }],
       ),

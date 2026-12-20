@@ -335,6 +335,11 @@ export function intentDisplayLabel(category: IntentCategory): string {
   return category.label;
 }
 
+/** The display name for a change in a file of this content class: never "Behavior" for non-code. */
+export function intentDisplayLabelForContent(category: IntentCategory, contentClass: ContentClass): string {
+  return intentDisplayLabel(categoryForContent(category, contentClass));
+}
+
 /** Cut `text` to `max` characters at a word boundary where possible, ending in "…". */
 export function shortenWhat(text: string, max: number = LENS_WHAT_MAX): string {
   const clean = text.replace(/\s+/gu, " ").trim();

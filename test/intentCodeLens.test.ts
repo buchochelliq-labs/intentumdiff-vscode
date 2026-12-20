@@ -7,6 +7,7 @@ import {
   describeKind,
   groupWhy,
   intentDisplayLabel,
+  intentDisplayLabelForContent,
   intentForLine,
   LENS_WHAT_MAX,
   lensTitle,
@@ -235,6 +236,16 @@ test("intentDisplayLabel uses the Semantic Changes tree's names", () => {
   assert.equal(intentDisplayLabel(categoryForKind("MOVED_CODE")!), "Moved");
   // Non-code content keeps its content label; it never reads "Behavior".
   assert.equal(intentDisplayLabel({ kind: "MEANINGFUL_CHANGE", label: "Docs", icon: "book", risk: "content" }), "Docs");
+});
+
+test("intentDisplayLabelForContent never labels a non-code change as Behavior (#161 review)", () => {
+  // intentForLine returns the raw category; a docs edit must still read as its content label.
+  const raw = describeKind("MEANINGFUL_CHANGE")!;
+  assert.equal(intentDisplayLabelForContent(raw, "code"), "Behavior");
+  for (const contentClass of ["docs", "config", "data", "text"] as const) {
+    assert.notEqual(intentDisplayLabelForContent(raw, contentClass), "Behavior", contentClass);
+  }
+  assert.equal(intentDisplayLabelForContent(describeKind("REFACTORING")!, "code"), "Refactor");
 });
 
 test("shortenWhat keeps short text and cuts long text at a word boundary", () => {
