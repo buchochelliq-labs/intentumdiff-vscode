@@ -25,6 +25,7 @@ import {
   readReviewMaxAutoRetries,
   readReviewDiffContextLines,
   readReviewDiffSurface,
+  readReviewGroupBy,
   readReviewGroupingMode,
   readSemanticOnlyOptions,
   resolveExecutableForFolder,
@@ -101,7 +102,7 @@ import {
   type ReviewTreeNode,
 } from "./reviewTree";
 import {
-  ReviewDashboardWebviewProvider,
+  ReviewOverviewPanel,
   ReviewPanelWebviewController,
 } from "./reviewWebview";
 import { registerReviewTimelineProvider, ReviewTimelineProvider } from "./reviewTimeline";
@@ -307,7 +308,7 @@ class PysdController implements vscode.Disposable {
   private reviewCrossFileEntries: ReviewCrossFileEntry[] = [];
   private reviewView: vscode.TreeView<ReviewTreeNode> | undefined;
   private scmReviewView: vscode.TreeView<ReviewTreeNode> | undefined;
-  private reviewDashboardProvider: ReviewDashboardWebviewProvider | undefined;
+  private reviewDashboardProvider: ReviewOverviewPanel | undefined;
   private reviewPanelController: ReviewPanelWebviewController | undefined;
   private reviewPanelPayload: OpenFileReviewPayload | undefined;
   private reviewViewVisible = false;
@@ -490,8 +491,7 @@ class PysdController implements vscode.Disposable {
     this.closeStaleBaseDirectoryTabs();
     this.intentLlmExplainer = new IntentLlmExplainer(this.context.secrets, this.context.globalState);
     this.telemetry.restore();
-    this.reviewTree.setGroupingMode(readReviewGroupingMode());
-    this.reviewTree.setDiffSurface(readReviewDiffSurface());
+    this.applyReviewGrouping();
     const reviewView = vscode.window.createTreeView("intentumdiff.review", {
       treeDataProvider: this.reviewTree,
       showCollapseAll: true,
@@ -500,7 +500,7 @@ class PysdController implements vscode.Disposable {
       treeDataProvider: this.reviewTree,
       showCollapseAll: true,
     });
-    const reviewDashboardProvider = new ReviewDashboardWebviewProvider(
+    const reviewDashboardProvider = new ReviewOverviewPanel(
       () => buildReviewDashboardModel(
         [...this.reviewFiles.values()],
         this.reviewCrossFileEntries,
@@ -537,9 +537,6 @@ class PysdController implements vscode.Disposable {
       vscode.workspace.registerTextDocumentContentProvider(SEMANTIC_MODIFIED_SCHEME, this.semanticOnlyContentProvider),
       reviewDashboardProvider,
       reviewPanelController,
-      vscode.window.registerWebviewViewProvider("intentumdiff.dashboard", reviewDashboardProvider, {
-        webviewOptions: { retainContextWhenHidden: true },
-      }),
       registerReviewTimelineProvider(vscode.workspace, this.reviewTimeline),
       this.intentCodeLens,
       vscode.languages.registerCodeLensProvider(
@@ -586,6 +583,7 @@ class PysdController implements vscode.Disposable {
       vscode.commands.registerCommand("intentumdiff.openDiagnostics", () => this.telemetry.openDiagnosticsReport()),
       vscode.commands.registerCommand("intentumdiff.exportDiagnostics", () => this.telemetry.exportDiagnosticsReport()),
       vscode.commands.registerCommand("intentumdiff.cycleReviewGrouping", () => this.cycleReviewGrouping()),
+      vscode.commands.registerCommand("intentumdiff.toggleReviewGroupBy", () => this.toggleReviewGroupBy()),
       vscode.commands.registerCommand(
         "intentumdiff.openReviewPanel",
         (payload?: OpenReviewPayload | ReviewTreeNode | ReviewWebviewPayload) => this.openReviewPanel(payload),
@@ -743,6 +741,7 @@ class PysdController implements vscode.Disposable {
           }
         }
         if (event.affectsConfiguration("intentumdiff.review.groupFilesBy")
+          || event.affectsConfiguration("intentumdiff.review.groupBy")
           || event.affectsConfiguration("intentumdiff.review.diffSurface")) {
           this.applyReviewGrouping();
         }
@@ -874,9 +873,8 @@ class PysdController implements vscode.Disposable {
     this.diffDocument(document);
   }
 
-  private async openReviewDashboard(): Promise<void> {
-    await vscode.commands.executeCommand("workbench.view.extension.intentumdiffActivity");
-    await vscode.commands.executeCommand("intentumdiff.dashboard.focus");
+  private openReviewDashboard(): void {
+    this.reviewDashboardProvider?.open();
   }
 
   private async cycleReviewGrouping(): Promise<void> {
@@ -888,7 +886,18 @@ class PysdController implements vscode.Disposable {
     void vscode.window.showInformationMessage(`IntentumDiff review grouping: ${reviewGroupingModeLabel(next)}`);
   }
 
+  private async toggleReviewGroupBy(): Promise<void> {
+    const next = readReviewGroupBy() === "intent" ? "file" : "intent";
+    await vscode.workspace.getConfiguration("intentumdiff")
+      .update("review.groupBy", next, vscode.ConfigurationTarget.Global);
+    this.applyReviewGrouping();
+    this.flashStatus(`IntentumDiff: changes grouped by ${next}`);
+  }
+
   private applyReviewGrouping(): void {
+    const groupBy = readReviewGroupBy();
+    this.reviewTree.setGroupBy(groupBy);
+    void vscode.commands.executeCommand("setContext", "intentumdiff.reviewGroupBy", groupBy);
     this.reviewTree.setGroupingMode(readReviewGroupingMode());
     this.reviewTree.setDiffSurface(readReviewDiffSurface());
     this.reviewDashboardProvider?.refresh();

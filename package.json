@@ -47,6 +47,7 @@
     "onCommand:intentumdiff.showOutput",
     "onCommand:intentumdiff.refreshReview",
     "onCommand:intentumdiff.cycleReviewGrouping",
+    "onCommand:intentumdiff.toggleReviewGroupBy",
     "onCommand:intentumdiff.openReviewDashboard",
     "onCommand:intentumdiff.openDiagnostics",
     "onCommand:intentumdiff.exportDiagnostics",
@@ -70,7 +71,6 @@
     "onCommand:intentumdiff.clearReview",
     "onCommand:intentumdiff.revealActiveFileInReview",
     "onCommand:intentumdiff.reportIncompleteReview",
-    "onView:intentumdiff.dashboard",
     "onView:intentumdiff.review",
     "onView:intentumdiff.semanticChanges"
   ],
@@ -352,13 +352,18 @@
         "title": "IntentumDiff: Refresh Semantic Review"
       },
       {
+        "command": "intentumdiff.toggleReviewGroupBy",
+        "title": "IntentumDiff: Group Changes by Intent or by File",
+        "icon": "$(group-by-ref-type)"
+      },
+      {
         "command": "intentumdiff.cycleReviewGrouping",
         "title": "IntentumDiff: Cycle Review File Grouping",
         "icon": "$(list-tree)"
       },
       {
         "command": "intentumdiff.openReviewDashboard",
-        "title": "IntentumDiff: Open Review Dashboard",
+        "title": "IntentumDiff: Open Intent Review",
         "icon": "$(preview)"
       },
       {
@@ -492,12 +497,6 @@
     "views": {
       "intentumdiffActivity": [
         {
-          "id": "intentumdiff.dashboard",
-          "name": "Review Dashboard",
-          "type": "webview",
-          "contextualTitle": "IntentumDiff"
-        },
-        {
           "id": "intentumdiff.review",
           "name": "Semantic Changes",
           "contextualTitle": "IntentumDiff"
@@ -513,10 +512,6 @@
     },
     "viewsWelcome": [
       {
-        "view": "intentumdiff.dashboard",
-        "contents": "Open this view to see the richer IntentumDiff review dashboard for saved working-tree semantic changes against `intentumdiff.ref`.\n[Refresh Semantic Review](command:intentumdiff.refreshReview)"
-      },
-      {
         "view": "intentumdiff.review",
         "contents": "Open this view to auto-refresh saved working-tree semantic changes against `intentumdiff.ref`. Use manual refresh if you need to rerun the review immediately.\n[Refresh Semantic Review](command:intentumdiff.refreshReview)"
       },
@@ -528,28 +523,38 @@
     "menus": {
       "view/title": [
         {
+          "command": "intentumdiff.openReviewDashboard",
+          "when": "view == intentumdiff.review || view == intentumdiff.semanticChanges",
+          "group": "navigation@-1"
+        },
+        {
           "command": "intentumdiff.refreshReview",
-          "when": "view == intentumdiff.dashboard || view == intentumdiff.review || view == intentumdiff.semanticChanges",
+          "when": "view == intentumdiff.review || view == intentumdiff.semanticChanges",
           "group": "navigation"
         },
         {
+          "command": "intentumdiff.toggleReviewGroupBy",
+          "when": "view == intentumdiff.review || view == intentumdiff.semanticChanges",
+          "group": "navigation@0"
+        },
+        {
           "command": "intentumdiff.cycleReviewGrouping",
-          "when": "view == intentumdiff.dashboard || view == intentumdiff.review || view == intentumdiff.semanticChanges",
+          "when": "(view == intentumdiff.review || view == intentumdiff.semanticChanges) && intentumdiff.reviewGroupBy == file",
           "group": "navigation@0"
         },
         {
           "command": "intentumdiff.openReviewPanel",
-          "when": "view == intentumdiff.dashboard || view == intentumdiff.review || view == intentumdiff.semanticChanges",
+          "when": "view == intentumdiff.review || view == intentumdiff.semanticChanges",
           "group": "navigation@1"
         },
         {
           "command": "intentumdiff.openDiagnostics",
-          "when": "view == intentumdiff.dashboard || view == intentumdiff.review || view == intentumdiff.semanticChanges",
+          "when": "view == intentumdiff.review || view == intentumdiff.semanticChanges",
           "group": "navigation@1"
         },
         {
           "command": "intentumdiff.clearReview",
-          "when": "view == intentumdiff.dashboard || view == intentumdiff.review || view == intentumdiff.semanticChanges",
+          "when": "view == intentumdiff.review || view == intentumdiff.semanticChanges",
           "group": "navigation@2"
         }
       ],
@@ -875,6 +880,19 @@
           "minimum": 500,
           "description": "Fallback polling interval in milliseconds while the Semantic Changes view is visible and the VS Code Git status watcher is unavailable. File, save, rename, and Git status events still trigger refreshes immediately."
         },
+        "intentumdiff.review.groupBy": {
+          "type": "string",
+          "enum": [
+            "intent",
+            "file"
+          ],
+          "enumDescriptions": [
+            "List changes by what they do, across files: guardrails and behavior first, then refactors, moves and content, with formatting and noise collapsed.",
+            "List changes under their files. Files can be grouped further with intentumdiff.review.groupFilesBy."
+          ],
+          "default": "intent",
+          "description": "How the Semantic Changes view groups a review."
+        },
         "intentumdiff.review.groupFilesBy": {
           "type": "string",
           "enum": [
@@ -885,7 +903,7 @@
             "languageThenSchema"
           ],
           "default": "auto",
-          "description": "Controls how IntentumDiff groups files in Semantic Changes and the Review Dashboard. Auto stays flat for tiny single-language reviews, then groups mixed, larger, or schema-aware reviews."
+          "description": "Controls how IntentumDiff groups files in the Intent Review page, and in Semantic Changes when intentumdiff.review.groupBy is \"file\". Auto stays flat for tiny single-language reviews, then groups mixed, larger, or schema-aware reviews."
         },
         "intentumdiff.review.diffSurface": {
           "type": "string",

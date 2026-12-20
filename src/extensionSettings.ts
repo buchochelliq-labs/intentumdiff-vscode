@@ -15,6 +15,7 @@ import {
 } from "./config";
 import { nonNegativeNumber, readFuelSetting } from "./extensionEditorUtils";
 import { normalizeReviewFileGroupingMode, type ReviewFileGroupingMode } from "./reviewModel";
+import { normalizeReviewGroupBy, type ReviewGroupBy } from "./reviewIntentGroups";
 import type { ReviewDiffSurface } from "./reviewTree";
 import { DEFAULT_REVIEW_FUEL_POLICY, type ReviewFuelPolicy } from "./reviewWebviewModel";
 import type { SemanticOnlyOptions } from "./semanticOnlyDiff";
@@ -86,6 +87,12 @@ export function readDiffMode(): NativeDiffMode {
 export function readReviewGroupingMode(): ReviewFileGroupingMode {
   return normalizeReviewFileGroupingMode(
     vscode.workspace.getConfiguration("intentumdiff").get("review.groupFilesBy", "auto"),
+  );
+}
+
+export function readReviewGroupBy(): ReviewGroupBy {
+  return normalizeReviewGroupBy(
+    vscode.workspace.getConfiguration("intentumdiff").get("review.groupBy", "intent"),
   );
 }
 

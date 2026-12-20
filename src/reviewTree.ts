@@ -19,6 +19,13 @@ import {
   type ReviewFileGroupingMode,
   type ReviewSummary,
 } from "./reviewModel";
+import {
+  groupReviewEntriesByIntent,
+  normalizeReviewGroupBy,
+  type ReviewGroupBy,
+  type ReviewIntentCategory,
+  type ReviewIntentGroup,
+} from "./reviewIntentGroups";
 import type { SemanticChange } from "./types";
 import { equivalenceProof, incompleteMessage, isEquivalentReview } from "./reviewCompleteness";
 
@@ -27,9 +34,10 @@ export type ReviewDiffSurface = "native" | "panel";
 export type ReviewTreeNode =
   | { kind: "root"; folderName: string; folderUri: string }
   | { kind: "fileGroup"; folderUri: string; group: ReviewFileGroup }
+  | { kind: "intentGroup"; folderUri: string; group: ReviewIntentGroup }
   | { kind: "crossEntry"; folderUri: string; entry: ReviewCrossFileEntry }
   | { kind: "file"; file: ReviewFile }
-  | { kind: "entry"; file: ReviewFile; entry: ReviewEntry }
+  | { kind: "entry"; file: ReviewFile; entry: ReviewEntry; showFile?: boolean }
   | { kind: "evidence"; file: ReviewFile; parent: ReviewEntry; entry: ReviewEntry };
 
 export interface OpenReviewPayload {
@@ -52,6 +60,7 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
   private crossFileEntries: ReviewCrossFileEntry[] = [];
   private rootFolders = new Map<string, string>();
   private groupingMode: ReviewFileGroupingMode = "auto";
+  private groupBy: ReviewGroupBy = "file";
   private diffSurface: ReviewDiffSurface = "native";
   readonly onDidChangeTreeData = this.changeEmitter.event;
 
@@ -86,6 +95,12 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
 
   setGroupingMode(mode: ReviewFileGroupingMode): void {
     this.groupingMode = normalizeReviewFileGroupingMode(mode);
+    this.changeEmitter.fire(undefined);
+  }
+
+  /** "intent" lists changes by what they do across files; "file" keeps the per-file tree. */
+  setGroupBy(groupBy: ReviewGroupBy): void {
+    this.groupBy = normalizeReviewGroupBy(groupBy);
     this.changeEmitter.fire(undefined);
   }
 
@@ -167,6 +182,19 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
       item.iconPath = fileGroupIcon(element.group);
       return item;
     }
+    if (element.kind === "intentGroup") {
+      const item = new vscode.TreeItem(
+        element.group.label,
+        element.group.collapsed
+          ? vscode.TreeItemCollapsibleState.Collapsed
+          : vscode.TreeItemCollapsibleState.Expanded,
+      );
+      item.description = element.group.description;
+      item.tooltip = `${element.group.label}: ${element.group.items.length}`;
+      item.contextValue = "intentumdiffReviewIntentGroup";
+      item.iconPath = intentGroupIcon(element.group.category);
+      return item;
+    }
     if (element.kind === "crossEntry") {
       const item = new vscode.TreeItem(element.entry.label, vscode.TreeItemCollapsibleState.None);
       item.description = element.entry.description;
@@ -210,8 +238,13 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
       treeEntryLabel(element.entry),
       collapsibleStateForEntry(element.entry),
     );
-    item.description = treeEntryDescription(element.entry);
-    item.tooltip = tooltipForReviewEntry(element.entry);
+    // Under an intent group the owning file is the context a row needs first.
+    item.description = element.showFile
+      ? [path.basename(element.file.relativePath), treeEntryDescription(element.entry)].filter(Boolean).join(" · ")
+      : treeEntryDescription(element.entry);
+    item.tooltip = element.showFile
+      ? [element.file.relativePath, tooltipForReviewEntry(element.entry)].filter(Boolean).join("\n")
+      : tooltipForReviewEntry(element.entry);
     item.contextValue = `intentumdiffReviewEntry.${element.entry.kind}`;
     item.iconPath = entryIcon(element.entry);
     if (!isReviewStatusFile(element.file)) {
@@ -248,6 +281,14 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
         file,
       }));
     }
+    if (element.kind === "intentGroup") {
+      return element.group.items.map(({ file, entry }) => ({
+        kind: "entry",
+        file,
+        entry,
+        showFile: true,
+      }));
+    }
     if (element.kind === "file") {
       return reviewEntriesForFile(element.file).map((entry) => ({
         kind: "entry",
@@ -271,6 +312,17 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
 
   private childrenForRoot(folderUri: string): ReviewTreeNode[] {
     const files = this.files.filter((file) => file.folderUri === folderUri);
+    if (this.groupBy === "intent") {
+      return [
+        ...this.crossFileEntries
+          .filter((entry) => entry.folderUri === folderUri)
+          .map((entry) => ({ kind: "crossEntry" as const, folderUri, entry })),
+        ...groupReviewEntriesByIntent(files.filter((file) => !isReviewStatusFile(file)))
+          .map((group) => ({ kind: "intentGroup" as const, folderUri, group })),
+        // The review-status placeholder is not a change; keep it as its own row.
+        ...files.filter(isReviewStatusFile).map((file) => ({ kind: "file" as const, file })),
+      ];
+    }
     const guardrailFiles = files.filter((file) => (file.diff?.guardrail_violations?.length ?? 0) > 0);
     const otherFiles = files.filter((file) => (file.diff?.guardrail_violations?.length ?? 0) === 0);
     const fileGroups = groupReviewFiles(otherFiles, this.groupingMode);
@@ -400,6 +452,24 @@ function fileGroupIcon(group: ReviewFileGroup): vscode.ThemeIcon {
     return new vscode.ThemeIcon("database", themeColor("intentumdiff.semanticChanges.schemaStatus"));
   }
   return new vscode.ThemeIcon("folder-library", themeColor("intentumdiff.semanticChanges.root"));
+}
+
+const INTENT_GROUP_ICONS: Record<ReviewIntentCategory, [icon: string, color: string]> = {
+  guardrail: ["shield", "guardrail"],
+  behavior: ["sparkle", "meaningful"],
+  refactor: ["symbol-variable", "refactoring"],
+  moved: ["diff-renamed", "movedCode"],
+  content: ["note", "schemaStatus"],
+  visual: ["file-media", "meaningful"],
+  files: ["files", "fileWithGroups"],
+  attention: ["warning", "incomplete"],
+  pending: ["sync", "muted"],
+  evidence: ["eye-closed", "noiseSuppressed"],
+};
+
+function intentGroupIcon(category: ReviewIntentCategory): vscode.ThemeIcon {
+  const [icon, color] = INTENT_GROUP_ICONS[category];
+  return new vscode.ThemeIcon(icon, themeColor(`intentumdiff.semanticChanges.${color}`));
 }
 
 function tooltipForReviewFileGroup(group: ReviewFileGroup): string {

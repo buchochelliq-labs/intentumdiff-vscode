@@ -42,7 +42,8 @@ Intent is surfaced via **CodeLens + Peek + decorations**, not a bespoke editor.
 | Release notes | `releaseNotes.ts` (see intentumdiff-release-notes) |
 | Content class (code/docs/config/data/text) | `contentClass.ts` |
 | Change → review entry mapping | `mapper.ts`, `reviewModel.ts` |
-| Semantic Changes tree | `reviewTree.ts` |
+| Semantic Changes tree (grouped by intent or by file) | `reviewTree.ts`, `reviewIntentGroups.ts` (pure bucketing) |
+| Intent Review page (editor-area panel): intent overview, then files and diagnostics | `reviewOverview.ts` (model + HTML), `reviewWebview.ts` (`ReviewOverviewPanel`) |
 | The one review webview (Intent / Release Notes / Evidence / Diagnostics + semantic diff + asset diff) | `reviewWebviewModel.ts` (model + HTML), `reviewWebview.ts` (controller) |
 
 ## The review webview (`reviewWebviewModel.ts`)
