@@ -82,15 +82,11 @@ Bind to the editor theme, never a bespoke palette:
 - **No hardcoded chrome hex literals. No bundled Google Fonts / JetBrains Mono `<link>`s** —
   use the editor's font vars. Must read in Dark+, Light+, and High-Contrast.
 - **Codicons only** (`codicon codicon-*`); never ship custom chrome SVG for icons.
-- **Guardrail reality (verify, don't assume):** `test/themeColors.test.ts` checks that the
-  contributed `intentumdiff.semanticChanges.*` color IDs exist in `package.json` and that
-  overview-ruler decorations use them — it does **not** scan the rendered panel/diagnostics HTML
-  for chrome hex literals or custom SVG icons. That gap is real: `reviewWebviewModel.ts`
-  `styles()` and `extension.ts` `renderDiagnosticsReportHtml` currently ship a bespoke dark
-  palette (100+ hardcoded hex) + a custom `iconSvg` chrome icon set, and `color-scheme:dark`
-  — a standing theme-native violation the test does not catch (tracked in `docs/BACKLOG.md`).
-  When you touch these surfaces, migrate to `--vscode-*`/codicons and add the missing HTML hex
-  scan to the test; don't trust the test's name to mean it's enforced.
+- **Enforced by tests:** `test/themeColors.test.ts` checks the contributed
+  `intentumdiff.semanticChanges.*` color IDs and overview-ruler decorations.
+  `test/webviewThemeTokens.test.ts` renders the review panel, dashboard and diagnostics HTML and
+  fails on any hex or `rgb()`/`rgba()` literal or `<svg>` outside the brand logo. Express a
+  translucent tint as `color-mix(in srgb, var(--token) N%, transparent)`, not `rgba()`.
 
 ## Privacy / BYOK (hard rule — see also `plugins/vscode/PRIVACY.md`)
 
