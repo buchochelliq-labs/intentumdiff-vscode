@@ -631,22 +631,22 @@
         },
         {
           "command": "intentumdiff.hideEditorDiff",
-          "when": "resourceScheme == file && intentumdiff.editorDiffVisible",
+          "when": "isInDiffEditor && resourceScheme == file && intentumdiff.editorDiffVisible",
           "group": "navigation@3"
         },
         {
           "command": "intentumdiff.showEditorDiff",
-          "when": "resourceScheme == file && !intentumdiff.editorDiffVisible",
+          "when": "isInDiffEditor && resourceScheme == file && !intentumdiff.editorDiffVisible",
           "group": "navigation@3"
         },
         {
           "command": "intentumdiff.hideCommentChanges",
-          "when": "resourceScheme == file && !intentumdiff.hideComments",
+          "when": "isInDiffEditor && resourceScheme == file && !intentumdiff.hideComments",
           "group": "navigation@4"
         },
         {
           "command": "intentumdiff.showCommentChanges",
-          "when": "resourceScheme == file && intentumdiff.hideComments",
+          "when": "isInDiffEditor && resourceScheme == file && intentumdiff.hideComments",
           "group": "navigation@4"
         },
         {
@@ -706,8 +706,108 @@
           "when": "(view == intentumdiff.review || view == intentumdiff.semanticChanges) && viewItem =~ /intentumdiffReview(File|Entry\\.|CrossFile$)/",
           "group": "navigation@2"
         }
+      ],
+      "commandPalette": [
+        {
+          "command": "intentumdiff.showEditorDiff",
+          "when": "false"
+        },
+        {
+          "command": "intentumdiff.hideEditorDiff",
+          "when": "false"
+        },
+        {
+          "command": "intentumdiff.showCommentChanges",
+          "when": "false"
+        },
+        {
+          "command": "intentumdiff.hideCommentChanges",
+          "when": "false"
+        },
+        {
+          "command": "intentumdiff.reviewPanel.openNativeDiff",
+          "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+        },
+        {
+          "command": "intentumdiff.reviewPanel.openSemanticOnlyDiff",
+          "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+        },
+        {
+          "command": "intentumdiff.reviewPanel.stageFile",
+          "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+        },
+        {
+          "command": "intentumdiff.reviewPanel.revertFile",
+          "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+        },
+        {
+          "command": "intentumdiff.reviewPanel.previousChange",
+          "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+        },
+        {
+          "command": "intentumdiff.reviewPanel.nextChange",
+          "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+        },
+        {
+          "command": "intentumdiff.reviewPanel.toggleRail",
+          "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+        },
+        {
+          "command": "intentumdiff.reviewPanel.toggleEvidenceDrawer",
+          "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+        },
+        {
+          "command": "intentumdiff.nextSemanticChange",
+          "when": "intentumdiff.inSemanticDiff"
+        },
+        {
+          "command": "intentumdiff.previousSemanticChange",
+          "when": "intentumdiff.inSemanticDiff"
+        },
+        {
+          "command": "intentumdiff.openSemanticOnlyDiff",
+          "when": "intentumdiff.inSemanticDiff"
+        },
+        {
+          "command": "intentumdiff.openFullDiff",
+          "when": "intentumdiff.inSemanticDiff"
+        },
+        {
+          "command": "intentumdiff.expandSemanticDiffContext",
+          "when": "intentumdiff.inSemanticDiff"
+        },
+        {
+          "command": "intentumdiff.collapseSemanticDiffContext",
+          "when": "intentumdiff.inSemanticDiff"
+        }
       ]
     },
+    "keybindings": [
+      {
+        "command": "intentumdiff.nextSemanticChange",
+        "key": "alt+]",
+        "mac": "alt+]",
+        "when": "intentumdiff.inSemanticDiff && !inlineSuggestionVisible"
+      },
+      {
+        "command": "intentumdiff.previousSemanticChange",
+        "key": "alt+[",
+        "mac": "alt+[",
+        "when": "intentumdiff.inSemanticDiff && !inlineSuggestionVisible"
+      },
+      {
+        "command": "intentumdiff.reviewPanel.nextChange",
+        "key": "alt+]",
+        "mac": "alt+]",
+        "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+      },
+      {
+        "command": "intentumdiff.reviewPanel.previousChange",
+        "key": "alt+[",
+        "mac": "alt+[",
+        "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+      }
+    ],
     "configurationDefaults": {
       "diffEditor.hideUnchangedRegions.enabled": true,
       "diffEditor.hideUnchangedRegions.contextLineCount": 1,

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- One IntentumDiff status bar item. Guardrails, fuel exhaustion and incomplete reviews colour it
+  with the theme's warning background, errors with the error background. Clicking it opens the
+  review, or the output log on an error. Toggle confirmations ("overlays shown", "comments
+  hidden", "semantic context N") flash briefly instead of replacing the review status. The
+  separate diff-mode item is gone: the editor title already toggles semantic-only and full diff,
+  and the mode now shows in the status tooltip.
+- Overlay, comment and change-type buttons appear in diff editors only, not on every file.
+  Commands that only work in a semantic diff or the review panel are hidden from the Command
+  Palette elsewhere. Show/Hide variants stay out of the palette; the Toggle commands remain.
+- New keybindings: Alt+] / Alt+[ step to the next and previous semantic change in an
+  IntentumDiff diff or the review panel. They give way to inline suggestions, which use the
+  same keys.
+- The review webviews follow the editor theme: 353 hard-coded `rgba()` colours (a navy
+  palette that ignored light themes) now derive from `--vscode-*` tokens. A new test fails on
+  any colour literal or custom SVG in the rendered panel, dashboard or diagnostics HTML.
+
 ## 0.0.4 — pre-release (unreleased)
 
 Ships on the pre-release channel, like 0.0.3.
