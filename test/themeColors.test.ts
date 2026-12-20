@@ -89,8 +89,10 @@ test("extension contributes both review trees and custom review webviews", () =>
       dark: "resources/review-icon-dark.svg",
     },
   );
-  assert.deepEqual(activityViews.map((view) => view.id), ["intentumdiff.dashboard", "intentumdiff.review"]);
-  assert.equal(activityViews.find((view) => view.id === "intentumdiff.dashboard")?.type, "webview");
+  // The side bar holds one native tree. The intent review page opens in the editor area
+  // (intentumdiff.openReviewDashboard), so no webview view is contributed.
+  assert.deepEqual(activityViews.map((view) => view.id), ["intentumdiff.review"]);
+  assert.ok(activityViews.every((view) => view.type !== "webview"));
   assert.ok(scmViews.some((view) => view.id === "intentumdiff.semanticChanges"));
   const editorTitleRows = packageJson.contributes?.menus?.["editor/title"] ?? [];
   assert.ok(editorTitleRows.some((row) => row.command === "intentumdiff.openReviewPanel"
@@ -115,10 +117,15 @@ test("extension contributes both review trees and custom review webviews", () =>
   assert.ok(editorTitleRows.some((row) => row.command === "intentumdiff.reviewPanel.openNativeDiff"
     && row.when === "activeWebviewPanelId == intentumdiff.reviewPanel"));
   const viewTitleRows = packageJson.contributes?.menus?.["view/title"] ?? [];
+  // File sub-grouping only applies while the tree is grouped by file.
   assert.ok(viewTitleRows.some((row) => row.command === "intentumdiff.cycleReviewGrouping"
-    && row.when === "view == intentumdiff.dashboard || view == intentumdiff.review || view == intentumdiff.semanticChanges"));
-  assert.ok(viewTitleRows.some((row) => row.command === "intentumdiff.openDiagnostics"
-    && row.when === "view == intentumdiff.dashboard || view == intentumdiff.review || view == intentumdiff.semanticChanges"));
+    && row.when === "(view == intentumdiff.review || view == intentumdiff.semanticChanges) && intentumdiff.reviewGroupBy == file"));
+  for (const command of ["intentumdiff.openReviewDashboard", "intentumdiff.toggleReviewGroupBy", "intentumdiff.openDiagnostics"]) {
+    assert.ok(viewTitleRows.some((row) => row.command === command
+      && row.when === "view == intentumdiff.review || view == intentumdiff.semanticChanges"), `${command} on the Changes views`);
+  }
+  assert.deepEqual(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.groupBy"]?.enum, ["intent", "file"]);
+  assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.groupBy"]?.default, "intent");
   assert.deepEqual(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.groupFilesBy"]?.enum, [
     "auto",
     "none",

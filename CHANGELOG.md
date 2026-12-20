@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Semantic Changes groups a review by what it does, across files: Guardrails and Behavior
+  first, then Refactor, Moved, Content, Visual, added and deleted files and anything that
+  needs attention, with formatting, noise and raw evidence collapsed. Each row names its
+  file and opens the diff at the change. A title-bar button (or
+  `intentumdiff.review.groupBy`: `intent` | `file`) switches back to the per-file tree.
+- The review page opens in the editor area as **Intent Review** instead of living in the side
+  bar, which now holds only the Changes tree. It leads with a one-line summary, a proportion
+  bar, guardrails as a callout and the changes by intent; per-file detail, fuel diagnostics
+  and review history follow.
 - One IntentumDiff status bar item. Guardrails, fuel exhaustion and incomplete reviews colour it
   with the theme's warning background, errors with the error background. Clicking it opens the
   review, or the output log on an error. Toggle confirmations ("overlays shown", "comments

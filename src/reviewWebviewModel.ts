@@ -66,6 +66,7 @@ import {
 import { buildReleaseNotes, releaseNotesSummary } from "./releaseNotes";
 import { explainChange, explainGroup, type IntentExplanation } from "./intentExplain";
 import { contentClassForDiff } from "./contentClass";
+import { buildReviewOverviewModel, renderReviewOverview, type ReviewOverviewModel } from "./reviewOverview";
 
 export type ReviewWebviewCommand =
   | "openCustomDiff"
@@ -141,6 +142,8 @@ export function normalizeReviewView(value: unknown, fallback: ReviewPanelView = 
 
 export interface ReviewDashboardModel {
   summary: ReviewSummary;
+  /** Intent-first overview; absent on the empty model. */
+  overview?: ReviewOverviewModel;
   files: ReviewDashboardFile[];
   fileGroups: ReviewDashboardFileGroup[];
   crossFileEntries: ReviewDashboardCrossFile[];
@@ -403,6 +406,7 @@ export function buildReviewDashboardModel(
   });
   return {
     summary,
+    overview: buildReviewOverviewModel(files),
     files: dashboardFiles,
     fileGroups,
     crossFileEntries: crossFileEntries.map((entry) => ({
@@ -1128,18 +1132,19 @@ function dashboardCockpit(model: ReviewDashboardModel): string {
     <main class="dashboard-workspace">
       ${dashboardDock("left", "Filters", "filter", dashboardFilters(model))}
       <section class="dashboard-board" aria-label="Changed files">
-        ${dashboardFuelPanel(model)}
-        ${dashboardTimelinePanel(model)}
+        ${renderReviewOverview(model.overview)}
         <div class="dashboard-board-heading">
           <div>
-            <h2>Changed files</h2>
-            <p>Top signals are shown first. Expand a file for full evidence.</p>
+            <h2>By file</h2>
+            <p>Expand a file for its full evidence.</p>
           </div>
           <span class="dashboard-board-count">${model.files.length}</span>
         </div>
         <div class="dashboard-file-list">
           ${fileList}
         </div>
+        ${dashboardFuelPanel(model)}
+        ${dashboardTimelinePanel(model)}
       </section>
       ${dashboardDock("right", "Selection", "detail", dashboardDetails(model))}
     </main>
@@ -1186,8 +1191,8 @@ function dashboardTopbar(model: ReviewDashboardModel): string {
   return `<header class="dashboard-topbar">
     <div class="dashboard-title">
       <p class="eyebrow brand-eyebrow">${iconSvg("brand")}<span>IntentumDiff review</span></p>
-      <h1>Semantic review cockpit</h1>
-      <p>Compact overview, docked context, and file-first review flow.</p>
+      <h1>Intent review</h1>
+      <p>What changed, grouped by what it does. Files and engine diagnostics follow.</p>
     </div>
     <nav class="dashboard-pills" aria-label="Review summary">
       ${dashboardSummaryPill("Files", summary.fileCount, "files")}
