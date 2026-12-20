@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Intent CodeLens titles use the same names as the Changes tree and stay short: "Behavior ·
+  Guard null input" instead of "Meaningful · Behavior · Guard null input", with the
+  description cut at about 60 characters (the tooltip keeps the full text). Hovers and the
+  "Explain intent" quick action use the same names.
+- Inline hints no longer repeat each line's category, which the CodeLens already shows. They
+  now appear only for what a refactoring left behind: "was total" after a renamed symbol, or
+  "now subtotal" on the base side.
+- Stepping through semantic changes (Alt+] / Alt+[) briefly shows "change 3 of 7".
 - Semantic Changes groups a review by what it does, across files: Guardrails and Behavior
   first, then Refactor, Moved, Content, Visual, added and deleted files and anything that
   needs attention, with formatting, noise and raw evidence collapsed. Each row names its

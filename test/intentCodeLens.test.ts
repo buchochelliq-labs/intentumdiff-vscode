@@ -6,9 +6,13 @@ import {
   coveredChangeIndices,
   describeKind,
   groupWhy,
+  intentDisplayLabel,
   intentForLine,
+  LENS_WHAT_MAX,
   lensTitle,
+  refactorResidue,
   riskForKind,
+  shortenWhat,
 } from "../src/intentCodeLens";
 import type { SemanticDiff } from "../src/types";
 
@@ -214,7 +218,7 @@ test("intentForLine matches any line within a group's change range", () => {
   assert.equal(intentForLine(diff, "base", 10), undefined, "wrong side → no intent");
 });
 
-test("lensTitle renders codicon, label, behavior tag and why", () => {
+test("lensTitle renders codicon, the tree's category name and why", () => {
   const [lens] = buildIntentLenses(
     {
       changes: [change("MODIFICATION", 3, "Guard null input")],
@@ -222,5 +226,46 @@ test("lensTitle renders codicon, label, behavior tag and why", () => {
     },
     "modified",
   );
-  assert.equal(lensTitle(lens), "$(lightbulb) Meaningful · Behavior · Guard null input");
+  assert.equal(lensTitle(lens), "$(lightbulb) Behavior · Guard null input");
+});
+
+test("intentDisplayLabel uses the Semantic Changes tree's names", () => {
+  assert.equal(intentDisplayLabel(categoryForKind("MEANINGFUL_CHANGE")!), "Behavior");
+  assert.equal(intentDisplayLabel(categoryForKind("REFACTORING")!), "Refactor");
+  assert.equal(intentDisplayLabel(categoryForKind("MOVED_CODE")!), "Moved");
+  // Non-code content keeps its content label; it never reads "Behavior".
+  assert.equal(intentDisplayLabel({ kind: "MEANINGFUL_CHANGE", label: "Docs", icon: "book", risk: "content" }), "Docs");
+});
+
+test("shortenWhat keeps short text and cuts long text at a word boundary", () => {
+  assert.equal(shortenWhat("  Guard   null input "), "Guard null input");
+  const long = "Discount is now applied before tax in calculateTotal so totals with a discount drop";
+  const short = shortenWhat(long);
+  assert.ok(short.length <= LENS_WHAT_MAX, short);
+  assert.ok(short.endsWith("…"));
+  assert.ok(long.startsWith(short.slice(0, -1)), "cut, not rewritten");
+  assert.ok(!/\s…$/u.test(short), "no space before the ellipsis");
+});
+
+test("refactorResidue shows the name a rename left behind, and nothing else", () => {
+  const diff: SemanticDiff = {
+    changes: [
+      { change_type: "REFACTORING", refactoring_kind: "RENAME_VARIABLE", old_node: { label: "total" }, new_node: { label: "subtotal" } },
+      change("MODIFICATION", 9, "Guard null input"),
+      { change_type: "REFACTORING", refactoring_kind: "EXTRACT_FUNCTION", new_node: { label: "applyDiscount" } },
+    ],
+    change_groups: [
+      { kind: "REFACTORING", raw_change_indices: [0], refactoring_kind: "RENAME_VARIABLE", old_labels: ["total"], new_labels: ["subtotal"] },
+      { kind: "MEANINGFUL_CHANGE", raw_change_indices: [1], old_labels: ["a"], new_labels: ["b"] },
+    ],
+  } as SemanticDiff;
+  assert.equal(refactorResidue(diff, 0, "modified"), "was total");
+  assert.equal(refactorResidue(diff, 0, "base"), "now subtotal");
+  // A behavior change is already named by its lens: no hint.
+  assert.equal(refactorResidue(diff, 1, "modified"), undefined);
+  // An ungrouped refactoring with only a new name (an extraction) has no residue.
+  assert.equal(refactorResidue(diff, -3, "modified"), undefined);
+  // An ungrouped rename falls back to the change's node labels.
+  const ungrouped = { changes: [diff.changes![0]], change_groups: [] } as SemanticDiff;
+  assert.equal(refactorResidue(ungrouped, -1, "modified"), "was total");
 });
