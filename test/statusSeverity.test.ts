@@ -24,3 +24,12 @@ test("status severity: an errored comparison is an error; pending is neutral", (
   assert.equal(statusForOwner("IntentumDiff", owner(undefined, { pending: true })).severity, undefined);
   assert.equal(statusForOwner("IntentumDiff: reviewing 0/1").severity, undefined);
 });
+
+test("status severity: a workspace-owned outcome keeps its severity (#157 review)", () => {
+  const error = statusForOwner("IntentumDiff: review 2 error", undefined, undefined, undefined, "error");
+  assert.equal(error.severity, "error");
+  assert.equal(statusForOwner("IntentumDiff: review 1 guardrail", undefined, undefined, undefined, "warning").severity, "warning");
+  // A file the user is looking at still owns the status over the workspace outcome.
+  const clean = { language: "typescript", changes: [], change_groups: [] } as SemanticDiff;
+  assert.equal(statusForOwner("IntentumDiff: review 2 error", owner(clean), undefined, undefined, "error").severity, undefined);
+});

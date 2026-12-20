@@ -25,12 +25,14 @@ export function statusForOwner(
   comparison?: StatusContext,
   live?: StatusContext,
   backgroundTooltip?: string,
+  backgroundSeverity?: StatusSeverity,
 ): StatusPresentation {
   const owner = comparison ?? live;
   if (!owner) {
     return {
       text: background,
       tooltip: backgroundTooltip ? `IntentumDiff workspace review\n\n${backgroundTooltip}` : "IntentumDiff workspace review",
+      severity: backgroundSeverity,
     };
   }
   const settled = !owner.error && !owner.pending && owner.diff !== undefined;

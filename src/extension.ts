@@ -267,6 +267,7 @@ class PysdController implements vscode.Disposable {
   private readonly status = vscode.window.createStatusBarItem("intentumdiff.comparisonStatus", vscode.StatusBarAlignment.Left, 20);
   private workspaceStatus = "IntentumDiff";
   private workspaceStatusTooltip: string | undefined;
+  private workspaceStatusSeverity: StatusSeverity | undefined;
   private readonly pendingLiveStatus = new Set<string>();
   private readonly reviewTree = new SemanticReviewTreeProvider();
   private readonly reviewTimeline = new ReviewTimelineProvider();
@@ -2846,9 +2847,9 @@ class PysdController implements vscode.Disposable {
       this.reviewCrossFileEntries.map((entry) => entry.change),
     );
     if (summary.guardrailCount > 0) {
-      this.setWorkspaceStatus(`IntentumDiff: review ${summary.guardrailCount} guardrail`);
+      this.setWorkspaceStatus(`IntentumDiff: review ${summary.guardrailCount} guardrail`, undefined, "warning");
     } else if (summary.errorCount > 0) {
-      this.setWorkspaceStatus(`IntentumDiff: review ${summary.errorCount} error`);
+      this.setWorkspaceStatus(`IntentumDiff: review ${summary.errorCount} error`, undefined, "error");
     } else if (summary.crossFileChangeCount > 0) {
       this.setWorkspaceStatus(`IntentumDiff: review ${summary.crossFileChangeCount} cross-file`);
     } else if (summary.incompleteCount > 0) {
@@ -2859,6 +2860,7 @@ class PysdController implements vscode.Disposable {
       this.setWorkspaceStatus(
         `$(warning) IntentumDiff: review ${summary.incompleteCount} incomplete`,
         messages.join("\n\n"),
+        "warning",
       );
     } else {
       this.setWorkspaceStatus(`IntentumDiff: review ${summary.semanticChangeCount} changes`);
@@ -3048,9 +3050,10 @@ class PysdController implements vscode.Disposable {
     this.hideComments = config.get("diff.hideComments", false);
   }
 
-  private setWorkspaceStatus(text: string, tooltip?: string): void {
+  private setWorkspaceStatus(text: string, tooltip?: string, severity?: StatusSeverity): void {
     this.workspaceStatus = text;
     this.workspaceStatusTooltip = tooltip;
+    this.workspaceStatusSeverity = severity;
     this.refreshComparisonStatus();
   }
 
@@ -3069,7 +3072,7 @@ class PysdController implements vscode.Disposable {
     const live: StatusContext | undefined = context
       ? { ...context, baseline: "live file", pending: this.pendingLiveStatus.has(uri!) }
       : uri && this.pendingLiveStatus.has(uri) ? { relativePath: vscode.window.activeTextEditor!.document.uri.fsPath, baseline: "live file", pending: true } : undefined;
-    const presentation = statusForOwner(this.workspaceStatus, comparison, live, this.workspaceStatusTooltip);
+    const presentation = statusForOwner(this.workspaceStatus, comparison, live, this.workspaceStatusTooltip, this.workspaceStatusSeverity);
     const mode = native ?? this.diffSurfaces.active();
     const modeLine = mode
       ? `\n\nDiff mode: ${mode.mode === "semanticOnly"
