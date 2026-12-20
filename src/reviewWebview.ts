@@ -55,16 +55,20 @@ export class ReviewOverviewPanel implements vscode.Disposable {
       };
     }
     this.panel = panel;
+    let lastVisible = panel.visible;
     this.disposables.push(
       panel.webview.onDidReceiveMessage((message: unknown) => {
         if (isReviewWebviewMessage(message)) {
           void this.handleMessage(message);
         }
       }),
+      // No re-render here: the page is retained while hidden and refresh() runs whenever the
+      // review data changes, so rebuilding on focus would only reset scroll and expanded rows.
+      // The event also fires for active-state changes, so report visibility only when it flips.
       panel.onDidChangeViewState(() => {
-        this.handleVisibilityChange?.(panel.visible);
-        if (panel.visible) {
-          this.refresh();
+        if (panel.visible !== lastVisible) {
+          lastVisible = panel.visible;
+          this.handleVisibilityChange?.(lastVisible);
         }
       }),
       panel.onDidDispose(() => {
