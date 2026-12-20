@@ -2,8 +2,11 @@ import * as vscode from "vscode";
 import {
   buildIntentLenses,
   categoryForContent,
+  intentDisplayLabel,
+  intentDisplayLabelForContent,
   intentForLine,
-  type IntentCategory,
+  lensTitle,
+  refactorResidue,
   type IntentLens,
   type IntentLensContext,
   type IntentSide,
@@ -20,17 +23,6 @@ function commandUri(command: string, args: unknown[]): string {
 
 function stripCode(text: string): string {
   return text.replace(/`/gu, "");
-}
-
-/** " · Behavior" / " · Internal" for code; nothing for non-code content (the label says it). */
-function riskSuffix(category: IntentCategory): string {
-  if (category.risk === "behavior") {
-    return " · Behavior";
-  }
-  if (category.risk === "internal") {
-    return " · Internal";
-  }
-  return "";
 }
 
 /**
@@ -137,17 +129,10 @@ function llmInputFor(
   };
 }
 
-/** Concise CodeLens title: `$(icon) Category · Added function ccc`. */
-function lensTitle(lens: IntentLens, explanation: IntentExplanation | undefined): string {
-  const risk = riskSuffix(lens.category);
-  const what = explanation ? stripCode(explanation.what) : lens.why;
-  return `$(${lens.category.icon}) ${lens.category.label}${risk} · ${what}`;
-}
-
 /**
- * Inline intent hints: a subtle "‹ Category ›" inlay at the end of each intent
- * line (shown categories only — meaningful/refactor/moved), so intent reads
- * inline without opening anything.
+ * Inline hints for refactoring residue only: the old name after a renamed symbol
+ * ("was total"), or the new name on the base side. The CodeLens already names every
+ * intent, so a hint appears only where it adds what the diff no longer shows.
  */
 export class IntentInlayHintsProvider implements vscode.InlayHintsProvider {
   private readonly changeEmitter = new vscode.EventEmitter<void>();
@@ -173,13 +158,16 @@ export class IntentInlayHintsProvider implements vscode.InlayHintsProvider {
       if (lens.line < range.start.line || lens.line > range.end.line || lens.line >= document.lineCount) {
         continue;
       }
+      const residue = refactorResidue(context.diff, lens.groupIndex, context.side);
+      if (!residue) {
+        continue;
+      }
       const position = document.lineAt(lens.line).range.end;
-      const hint = new vscode.InlayHint(position, ` ‹ ${lens.category.label} ›`, vscode.InlayHintKind.Type);
+      const hint = new vscode.InlayHint(position, residue, vscode.InlayHintKind.Type);
       hint.paddingLeft = true;
       const explanation = explanationFor(context.diff, lens.groupIndex);
       const tooltip = new vscode.MarkdownString(undefined, true);
-      const risk = riskSuffix(lens.category);
-      tooltip.appendMarkdown(`$(${lens.category.icon}) **${lens.category.label}**${risk}\n\n`);
+      tooltip.appendMarkdown(`$(${lens.category.icon}) **${intentDisplayLabel(lens.category)}**\n\n`);
       tooltip.appendMarkdown(explanation ? `${explanation.what} — ${explanation.why}` : lens.why);
       hint.tooltip = tooltip;
       hints.push(hint);
@@ -212,8 +200,7 @@ export class IntentHoverProvider implements vscode.HoverProvider {
     const category = categoryForContent(intent.category, contentClassForDiff(context.diff));
     const md = new vscode.MarkdownString(undefined, true);
     md.isTrusted = true;
-    const risk = riskSuffix(category);
-    md.appendMarkdown(`$(${category.icon}) **IntentumDiff — ${category.label}**${risk}\n\n`);
+    md.appendMarkdown(`$(${category.icon}) **${intentDisplayLabel(category)}**\n\n`);
     // What changed (bold) + why it matters.
     md.appendMarkdown(`**${explanation?.what ?? intent.why}**\n\n`);
     // Prefer a cached LLM explanation; otherwise show deterministic + populate the
@@ -276,7 +263,7 @@ export class IntentCodeActionProvider implements vscode.CodeActionProvider {
     };
     return [
       action(
-        `IntentumDiff: Explain intent (${intent.category.label})`,
+        `IntentumDiff: Explain intent (${intentDisplayLabelForContent(intent.category, contentClassForDiff(context.diff))})`,
         "intentumdiff.peekIntent",
         [{ ...file, side: context.side, line: range.start.line, groupIndex: intent.groupIndex }],
       ),
@@ -318,8 +305,8 @@ export class IntentCodeLensProvider implements vscode.CodeLensProvider {
       const range = new vscode.Range(lens.line, 0, lens.line, 0);
       const explanation = explanationFor(diff, lens.groupIndex);
       return new vscode.CodeLens(range, {
-        title: lensTitle(lens, explanation),
-        tooltip: explanation ? `${stripCode(explanation.what)} — ${explanation.why}` : `${lens.category.label} — Peek intent`,
+        title: lensTitle(lens, explanation ? stripCode(explanation.what) : lens.why),
+        tooltip: explanation ? `${stripCode(explanation.what)} — ${explanation.why}` : `${intentDisplayLabel(lens.category)} — Peek intent`,
         command: "intentumdiff.peekIntent",
         arguments: [{
           folderUri: context.folderUri,

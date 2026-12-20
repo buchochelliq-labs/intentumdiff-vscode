@@ -2431,6 +2431,7 @@ class PysdController implements vscode.Disposable {
       positionSide: target.target.side,
       change: target.change,
     });
+    this.flashStatus(`IntentumDiff: change ${next + 1} of ${targets.length}`);
   }
 
   private async adjustSemanticContextLines(delta: 1 | -1): Promise<void> {
