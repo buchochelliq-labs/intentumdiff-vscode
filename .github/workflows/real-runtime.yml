@@ -124,7 +124,7 @@ jobs:
               for key in ('python_commit', 'core_commit', 'wheel_sha256', 'artifact_id'):
                   env.write(f"INTENTUMDIFF_TEST_{key.upper()}={identity[key]}\n")
           PY
-      # Native release head 4a9f3ff (live-server #42, native CI run 46228617977, Core 97bb60c): exact tested binary whose bundled parser components come from the Python 0428504 (0.0.3b2) wheel, NOT the 0.0.3b5 wheel above. candidate-identity (verify_candidate_pair.py) requires the two to match, so this pin is pending a live-server build made from the b5 wheel (python artifact 17423442056, Core 05bbdab); until then the parity gate fails closed.
+      # Native release head d15401b (live-server #45, native CI run 50921703428, Core 05bbdab): exact tested binary whose bundled parser components come from the same Python 72aab97 0.0.3b5 wheel pinned above (artifact 17423442056), so candidate-identity (verify_candidate_pair.py) sees one wheel, one python commit and one core.
       - name: Download and verify native candidate
         if: matrix.runtime == 'native'
         env:
@@ -132,13 +132,13 @@ jobs:
         run: |
           python -m unittest discover -s scripts -p test_verify_candidate_native.py
           mkdir .candidate-download
-          gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/15297611519/zip > .candidate-download/native.zip
+          gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/17490617235/zip > .candidate-download/native.zip
           python scripts/verify_candidate_native.py .candidate-download/native.zip .candidate-native \
-            --expected-archive-sha256 019928654a2fcacd49b2c0db0a0e6017622a7029a08e14bc19fda3d6c89e18d8 \
-            --expected-server-commit 4a9f3fff3e971e04564f88e522c02a7ff3a8fec1 \
-            --expected-core-commit 97bb60cf98e4155c2a7e5fec6404432a89c4aede
+            --expected-archive-sha256 cdd5030c616287a5d62ef68fb69408fcee8b40a1039e00eb0e5372bbaf2cc1fa \
+            --expected-server-commit d15401baebbcd70389cb365be9e14d2de5aa555e \
+            --expected-core-commit 05bbdab9445f88996754cc39d41a43ac5186af0f
           echo "INTENTUMDIFF_TEST_CLI=$PWD/.candidate-native/intentumdiff-live-server" >> "$GITHUB_ENV"
-          echo "INTENTUMDIFF_TEST_NATIVE_ARTIFACT_ID=15297611519" >> "$GITHUB_ENV"
+          echo "INTENTUMDIFF_TEST_NATIVE_ARTIFACT_ID=17490617235" >> "$GITHUB_ENV"
           python - <<'PYTHON'
           import json, os
           from pathlib import Path
