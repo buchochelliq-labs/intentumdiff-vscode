@@ -10,6 +10,21 @@ interface ConfigurationInspection<T> {
   workspaceFolderValue?: T;
 }
 
+export type SettingWriteScope = "workspaceFolder" | "workspace" | "global";
+
+/** Where a toggle must write so the new value actually takes effect: the most specific scope
+ *  that already defines the setting. Writing user settings under a workspace value would
+ *  change nothing while the UI reports the change. */
+export function settingWriteScope(inspection: ConfigurationInspection<unknown> | undefined): SettingWriteScope {
+  if (inspection?.workspaceFolderValue !== undefined) {
+    return "workspaceFolder";
+  }
+  if (inspection?.workspaceValue !== undefined) {
+    return "workspace";
+  }
+  return "global";
+}
+
 interface ConfigurationReader {
   get<T>(section: string, defaultValue: T): T;
   inspect?<T>(section: string): ConfigurationInspection<T> | undefined;
