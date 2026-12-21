@@ -2,6 +2,19 @@
 
 export function script(): string {
   return `
+    // CSP blocks style="" attributes, so per-element values arrive as data-style="" and are
+    // applied through CSSOM, which CSP allows. Declarations are "prop:value;prop:value".
+    function applyDataStyles(root) {
+      root.querySelectorAll("[data-style]").forEach((el) => {
+        for (const declaration of (el.getAttribute("data-style") || "").split(";")) {
+          const colon = declaration.indexOf(":");
+          if (colon <= 0) continue;
+          el.style.setProperty(declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim());
+        }
+        el.removeAttribute("data-style");
+      });
+    }
+    applyDataStyles(document);
     const vscode = acquireVsCodeApi();
     window.__intentumdiffPostMessage = function (message) { vscode.postMessage(message); };
     const app = document.querySelector(".diff-app");
@@ -28,6 +41,8 @@ export function script(): string {
       selectedFile: dashboard?.dataset.selectedFile || "",
       expandedFiles: [],
       collapsedGroups: [],
+      openOverviewMore: [],
+      scrollY: 0,
     }, persisted.dashboard || {});
     const reviewViews = new Set(["semantic", "intent", "evidence", "diagnostics", "release-notes"]);
     function normalizeReviewView(value, fallback = "semantic") {
@@ -144,6 +159,9 @@ export function script(): string {
         group.dataset.collapsed = String(collapsed);
         group.hidden = !matchesFilter;
       });
+      dashboard.querySelectorAll("details[data-overview-more]").forEach((details) => {
+        details.open = dashboardState.openOverviewMore.includes(details.getAttribute("data-overview-more") || "");
+      });
     }
     function toggleDashboardDock(side) {
       if (side === "left") {
@@ -179,6 +197,33 @@ export function script(): string {
       persist();
     }
     applyDashboardState();
+    // The host rebuilds the page on every review update; keep the reader's place and the
+    // "Show N more" sections they opened instead of snapping back to the top.
+    if (dashboard) {
+      document.addEventListener("toggle", (event) => {
+        const details = event.target;
+        if (!(details instanceof HTMLDetailsElement) || !details.hasAttribute("data-overview-more")) return;
+        const key = details.getAttribute("data-overview-more") || "";
+        const open = dashboardState.openOverviewMore.filter((value) => value !== key);
+        if (details.open) open.push(key);
+        dashboardState.openOverviewMore = open;
+        persist();
+      }, true);
+      let scrollQueued = false;
+      window.addEventListener("scroll", () => {
+        if (scrollQueued) return;
+        scrollQueued = true;
+        requestAnimationFrame(() => {
+          scrollQueued = false;
+          dashboardState.scrollY = window.scrollY;
+          persist();
+        });
+      }, { passive: true });
+      if (dashboardState.scrollY > 0) {
+        const savedScrollY = dashboardState.scrollY;
+        requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+      }
+    }
     function revealTarget(targetId) {
       const target = document.getElementById(targetId);
       if (!target) return false;

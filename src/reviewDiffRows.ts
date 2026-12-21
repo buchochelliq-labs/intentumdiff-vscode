@@ -352,7 +352,7 @@ export function diffMinimap(rows: ReviewDiffRow[]): string {
       offset += weight;
       const target = mark.targetId ? ` data-target="${escapeHtml(mark.targetId)}"` : "";
       const lane = minimapLane(mark);
-      return `<button class="overview-hit overview-${mark.kind} overview-lane-${lane}${mark.collapsed ? " overview-collapsed" : ""}${mark.semantic ? " semantic" : ""}${mark.intent ? ` overview-${mark.intent}` : ""}" type="button"${target} style="--overview-top:${top / 10}%;--overview-height:${height / 10}%;" title="${escapeHtml(mark.title)}"><span class="overview-mark"></span></button>`;
+      return `<button class="overview-hit overview-${mark.kind} overview-lane-${lane}${mark.collapsed ? " overview-collapsed" : ""}${mark.semantic ? " semantic" : ""}${mark.intent ? ` overview-${mark.intent}` : ""}" type="button"${target} data-style="--overview-top:${top / 10}%;--overview-height:${height / 10}%;" title="${escapeHtml(mark.title)}"><span class="overview-mark"></span></button>`;
     })
     .join("");
   return `<nav class="diff-minimap" aria-label="Diff overview ruler">

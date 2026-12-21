@@ -178,7 +178,7 @@ export function renderReviewOverview(model: ReviewOverviewModel | undefined): st
   const total = model.segments.reduce((sum, segment) => sum + segment.count, 0);
   const bar = total > 0
     ? `<div class="overview-bar" role="img" aria-label="${escapeHtml(model.segments.map((segment) => `${segment.count} ${segment.label}`).join(", "))}">
-        ${model.segments.map((segment) => `<span class="overview-seg intent-${segment.category}" style="flex:${segment.count}"></span>`).join("")}
+        ${model.segments.map((segment) => `<span class="overview-seg intent-${segment.category}" data-style="flex:${segment.count}"></span>`).join("")}
       </div>
       <ul class="overview-legend">
         ${model.segments.map((segment) => `<li><span class="overview-dot intent-${segment.category}"></span>${segment.count} ${escapeHtml(segment.label.toLowerCase())}</li>`).join("")}
@@ -188,12 +188,12 @@ export function renderReviewOverview(model: ReviewOverviewModel | undefined): st
   const guardrails = model.guardrails.length > 0
     ? `<section class="overview-callout" aria-label="Guardrails">
         <h3><span class="codicon codicon-shield" aria-hidden="true"></span>${model.guardrails.length === 1 ? "Guardrail" : `${model.guardrails.length} guardrails`}</h3>
-        ${overviewRows(model.guardrails)}
+        ${overviewRows(model.guardrails, "guardrails")}
       </section>`
     : "";
   const sections = model.sections.map((section) => `<section class="overview-section" aria-label="${escapeHtml(section.label)}">
       <h3><span class="overview-dot intent-${section.category}"></span>${escapeHtml(section.label)} <span class="overview-count">${section.rows.length}</span>${section.hint ? `<span class="overview-hint">${escapeHtml(section.hint)}</span>` : ""}</h3>
-      ${overviewRows(section.rows)}
+      ${overviewRows(section.rows, section.category)}
     </section>`).join("");
   return `<section class="overview" aria-label="Intent overview">
     <p class="overview-sentence">${escapeHtml(model.sentence)}</p>
@@ -203,7 +203,8 @@ export function renderReviewOverview(model: ReviewOverviewModel | undefined): st
   </section>`;
 }
 
-function overviewRows(rows: ReviewOverviewRow[]): string {
+/** `key` names the section so the page script can keep its "Show N more" open across refreshes. */
+function overviewRows(rows: ReviewOverviewRow[], key: string): string {
   const row = (item: ReviewOverviewRow): string => `<li><button class="overview-row" type="button" ${commandAttributes(item.command, item.payload)} title="Open ${escapeHtml(item.location)}">
       <span class="overview-row-label">${escapeHtml(item.label)}</span>
       ${item.detail ? `<span class="overview-row-detail">${escapeHtml(item.detail)}</span>` : ""}
@@ -212,6 +213,6 @@ function overviewRows(rows: ReviewOverviewRow[]): string {
   const shown = rows.slice(0, ROWS_SHOWN).map(row).join("");
   const rest = rows.slice(ROWS_SHOWN);
   return `<ul class="overview-rows">${shown}</ul>${rest.length > 0
-    ? `<details class="overview-more"><summary>Show ${rest.length} more</summary><ul class="overview-rows">${rest.map(row).join("")}</ul></details>`
+    ? `<details class="overview-more" data-overview-more="${escapeHtml(key)}"><summary>Show ${rest.length} more</summary><ul class="overview-rows">${rest.map(row).join("")}</ul></details>`
     : ""}`;
 }

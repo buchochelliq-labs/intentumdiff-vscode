@@ -39,6 +39,7 @@ import {
   readTrustedExecutable,
   readTrustedSchemaAllowPrivateHosts,
   readTrustedSchemaFetchMode,
+  settingWriteScope,
 } from "./config";
 import { EMPTY_SCHEME, EmptyContentProvider } from "./emptyContentProvider";
 import {
@@ -216,6 +217,18 @@ interface IncrementalReviewRequest {
 
 /** The pre-rebrand extension id. Kept as a literal: it is history, not configuration. */
 const RETIRED_EXTENSION_ID = "buchochelliq-labs.intentdiff";
+
+/** Update an `intentumdiff.*` setting at the scope that currently defines it (see
+ *  settingWriteScope), so a toggle is never masked by a workspace value. */
+async function updateSettingWhereDefined(key: string, value: unknown): Promise<void> {
+  const config = vscode.workspace.getConfiguration("intentumdiff");
+  const target = {
+    workspaceFolder: vscode.ConfigurationTarget.WorkspaceFolder,
+    workspace: vscode.ConfigurationTarget.Workspace,
+    global: vscode.ConfigurationTarget.Global,
+  }[settingWriteScope(config.inspect(key))];
+  await config.update(key, value, target);
+}
 
 /**
  * Warn when the pre-rebrand extension is still installed alongside this one.
@@ -878,18 +891,16 @@ class PysdController implements vscode.Disposable {
   }
 
   private async cycleReviewGrouping(): Promise<void> {
-    const config = vscode.workspace.getConfiguration("intentumdiff");
     const current = readReviewGroupingMode();
     const next = nextReviewFileGroupingMode(current);
-    await config.update("review.groupFilesBy", next, vscode.ConfigurationTarget.Global);
+    await updateSettingWhereDefined("review.groupFilesBy", next);
     this.applyReviewGrouping();
     void vscode.window.showInformationMessage(`IntentumDiff review grouping: ${reviewGroupingModeLabel(next)}`);
   }
 
   private async toggleReviewGroupBy(): Promise<void> {
     const next = readReviewGroupBy() === "intent" ? "file" : "intent";
-    await vscode.workspace.getConfiguration("intentumdiff")
-      .update("review.groupBy", next, vscode.ConfigurationTarget.Global);
+    await updateSettingWhereDefined("review.groupBy", next);
     this.applyReviewGrouping();
     this.flashStatus(`IntentumDiff: changes grouped by ${next}`);
   }

@@ -1393,7 +1393,7 @@ function fuelSparkline(values: number[]): string {
   const peak = Math.max(...safeValues, 1);
   const bars = safeValues.map((value, index) => {
     const height = Math.max(6, Math.min(100, value / peak * 100));
-    return `<i style="--bar-height:${height.toFixed(1)}%" title="${escapeHtml(`sample ${index + 1}: ${formatFuel(value)} fuel`)}"></i>`;
+    return `<i data-style="--bar-height:${height.toFixed(1)}%" title="${escapeHtml(`sample ${index + 1}: ${formatFuel(value)} fuel`)}"></i>`;
   }).join("");
   return `<span class="fuel-sparkline" aria-label="Recent fuel usage">${bars}</span>`;
 }
@@ -2102,7 +2102,7 @@ function fuelTimelineRow(call: FuelTelemetryCall, index: number, peakFuel: numbe
       <strong>${escapeHtml(`${index + 1}. ${call.language} ${call.func}${filename}`)}</strong>
       <span>${escapeHtml(call.status)}</span>
     </header>
-    ${consumed === undefined ? "" : `<div class="fuel-bar" style="--bar-width:${width.toFixed(1)}%"><i></i></div>`}
+    ${consumed === undefined ? "" : `<div class="fuel-bar" data-style="--bar-width:${width.toFixed(1)}%"><i></i></div>`}
     <footer>
       <span>${consumed === undefined ? "Unmetered" : `${escapeHtml(formatFuel(consumed))} fuel`}${call.callCount > 1 ? ` over ${call.callCount} calls` : ""}</span>
       <span>${percent !== undefined ? escapeHtml(`${percent.toFixed(percent < 10 ? 2 : 1)}% budget`) : "budget n/a"}</span>
@@ -2286,9 +2286,10 @@ function statLabel(kind: keyof DiffStats): string {
 }
 
 function page(title: string, body: string, options: RenderOptions): string {
-  // Inline style="--custom-property:..." attributes (fuel/overview/change bars)
-  // require 'unsafe-inline' in style-src; scripts stay nonce-locked.
-  const csp = `default-src 'none'; img-src ${options.cspSource} data:; style-src 'nonce-${options.nonce}' 'unsafe-inline' ${options.cspSource}; font-src ${options.cspSource}; script-src 'nonce-${options.nonce}' ${options.cspSource};`;
+  // No inline style="" attributes: with a nonce in style-src, CSP3 ignores 'unsafe-inline',
+  // so the browser drops them. Per-element values (bar widths, marker positions) are emitted
+  // as data-style="" and applied through CSSOM by the nonce'd script (applyDataStyles).
+  const csp = `default-src 'none'; img-src ${options.cspSource} data:; style-src 'nonce-${options.nonce}' ${options.cspSource}; font-src ${options.cspSource}; script-src 'nonce-${options.nonce}' ${options.cspSource};`;
   return `<!doctype html>
 <html lang="en">
 <head>
