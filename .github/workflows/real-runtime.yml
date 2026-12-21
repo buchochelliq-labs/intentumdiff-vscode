@@ -100,7 +100,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: '3.12'
-      # Python 0428504 (python #352) 0.0.3b2 release-profile wheel (CI run 46212183468; Core 97bb60c). All four full platform suites remain a release gate. Reuse the tested wheel and verified Wasm components; missing artifacts fail closed.
+      # Python 72aab97 (tag v0.0.3b5, release/v0.0.3-rc push) 0.0.3b5 release-profile wheel (CI run 50761148233; Core 05bbdab), byte-identical to the PyPI manylinux x86_64 wheel. All four full platform suites remain a release gate. Reuse the tested wheel and verified Wasm components; missing artifacts fail closed.
       - name: Download and verify reviewed candidate wheel
         if: matrix.runtime == 'python'
         env:
@@ -108,7 +108,7 @@ jobs:
         run: |
           python -m unittest discover -s scripts -p test_verify_candidate_wheel.py
           mkdir .candidate-download
-          gh api /repos/buchochelliq-labs/intentumdiff-python/actions/artifacts/15291472606/zip > .candidate-download/wheel.zip
+          gh api /repos/buchochelliq-labs/intentumdiff-python/actions/artifacts/17423442056/zip > .candidate-download/wheel.zip
           python scripts/verify_candidate_wheel.py .candidate-download/wheel.zip .candidate-wheels
       - name: Install external candidate wheel
         if: matrix.runtime == 'python'
@@ -124,7 +124,7 @@ jobs:
               for key in ('python_commit', 'core_commit', 'wheel_sha256', 'artifact_id'):
                   env.write(f"INTENTUMDIFF_TEST_{key.upper()}={identity[key]}\n")
           PY
-      # Native release head 4a9f3ff (live-server #42, native CI run 46228617977, Core 97bb60c): exact tested binary with the same immutable Python 0428504 (0.0.3b2) wheel and parser components.
+      # Native release head 4a9f3ff (live-server #42, native CI run 46228617977, Core 97bb60c): exact tested binary whose bundled parser components come from the Python 0428504 (0.0.3b2) wheel, NOT the 0.0.3b5 wheel above. candidate-identity (verify_candidate_pair.py) requires the two to match, so this pin is pending a live-server build made from the b5 wheel (python artifact 17423442056, Core 05bbdab); until then the parity gate fails closed.
       - name: Download and verify native candidate
         if: matrix.runtime == 'native'
         env:
