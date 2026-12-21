@@ -175,19 +175,19 @@ still need dedicated interaction evidence.
 
 ## Native runtime candidate
 
-The current Linux x64 test artifact comes from [native-server run 46228617977](https://github.com/buchochelliq-labs/intentumdiff-live-server/actions/runs/46228617977)
-(release head `4a9f3ff`, live-server #42, Core `97bb60c`), the same candidate the packaged-VSIX acceptance
+The current Linux x64 test artifact comes from [native-server run 50921703428](https://github.com/buchochelliq-labs/intentumdiff-live-server/actions/runs/50921703428)
+(release head `d15401b`, live-server #45, Core `05bbdab`), the same candidate the packaged-VSIX acceptance
 gate tests. It is a CI candidate, not a published release, so the `auto` engine does
 not select it; set `intentumdiff.liveServer.engine` to `native` to use it. Run these commands from this checkout
 with authenticated GitHub CLI access; expired or unavailable artifacts must fail.
 Python is used here to verify the download, not to run the extension's engine.
 
 ```sh
-gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/15297611519/zip > native-candidate.zip
+gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/17490617235/zip > native-candidate.zip
 python3 scripts/verify_candidate_native.py native-candidate.zip native-runtime \
-  --expected-archive-sha256 019928654a2fcacd49b2c0db0a0e6017622a7029a08e14bc19fda3d6c89e18d8 \
-  --expected-server-commit 4a9f3fff3e971e04564f88e522c02a7ff3a8fec1 \
-  --expected-core-commit 97bb60cf98e4155c2a7e5fec6404432a89c4aede
+  --expected-archive-sha256 cdd5030c616287a5d62ef68fb69408fcee8b40a1039e00eb0e5372bbaf2cc1fa \
+  --expected-server-commit d15401baebbcd70389cb365be9e14d2de5aa555e \
+  --expected-core-commit 05bbdab9445f88996754cc39d41a43ac5186af0f
 export PATH="$PWD/native-runtime:$PATH"
 ```
 

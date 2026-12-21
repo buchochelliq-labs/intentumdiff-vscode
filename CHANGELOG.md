@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.0.5 — pre-release (unreleased)
 
+Ships on the pre-release channel, like 0.0.4. The review is reorganised around intent: what a
+change does comes first, the files it touches second.
+
+- Runs on intentumdiff-python `0.0.3b5` (core `05bbdab`); install it with
+  `pip install --pre intentumdiff-python`. Acceptance pins the published b5 Linux wheel
+  (python `72aab97`, run 50761148233, wheel sha256 `677e19a1…3dec`, the same bytes PyPI
+  serves).
 - Intent CodeLens titles use the same names as the Changes tree and stay short: "Behavior ·
   Guard null input" instead of "Meaningful · Behavior · Guard null input", with the
   description cut at about 60 characters (the tooltip keeps the full text). Hovers and the
