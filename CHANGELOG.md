@@ -26,6 +26,10 @@ change does comes first, the files it touches second.
   bar, which now holds only the Changes tree. It leads with a one-line summary, a proportion
   bar, guardrails as a callout and the changes by intent; per-file detail, fuel diagnostics
   and review history follow.
+- Intent Review's overview rows say what changed in plain words: the engine's description of
+  the change ("Update integer('1') -> integer('2') in function_definition('h')") and its impact
+  ("Changes a literal value"), never an internal rule id such as
+  `refinement.entity_child_content_changed (90%)` or an unchanged pair like "g -> g".
 - One IntentumDiff status bar item. Guardrails, fuel exhaustion and incomplete reviews colour it
   with the theme's warning background, errors with the error background. Clicking it opens the
   review, or the output log on an error. Toggle confirmations ("overlays shown", "comments
