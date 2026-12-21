@@ -94,7 +94,7 @@ export function assetMarker(hotspot: ReviewAssetHotspot, index: number): string 
   const number = index + 1;
   const key = assetHotspotKey(hotspot, index);
   const title = `${hotspot.label ?? `Hotspot ${number}`} — ${formatPercent(hotspot.changed_pixel_percentage)} changed`;
-  return `<button type="button" class="asset-marker severity-${escapeHtml(hotspot.severity ?? "low")}" data-asset-hotspot="${escapeHtml(key)}" style="left:${(cx * 100).toFixed(2)}%;top:${(cy * 100).toFixed(2)}%" title="${escapeHtml(title)}">${number}</button>`;
+  return `<button type="button" class="asset-marker severity-${escapeHtml(hotspot.severity ?? "low")}" data-asset-hotspot="${escapeHtml(key)}" data-style="left:${(cx * 100).toFixed(2)}%;top:${(cy * 100).toFixed(2)}%" title="${escapeHtml(title)}">${number}</button>`;
 }
 
 /**
@@ -196,7 +196,7 @@ export function assetModeViewer(
   const onion = hasLayers
     ? stagebox(
         `<img class="asset-onion-base" src="${escapeHtml(before ?? "")}" alt="Before image (base layer)">`
-        + `<img class="asset-onion-top" src="${escapeHtml(after ?? "")}" alt="After image (blended layer)" data-asset-onion-top style="opacity:0.5">`,
+        + `<img class="asset-onion-top" src="${escapeHtml(after ?? "")}" alt="After image (blended layer)" data-asset-onion-top data-style="opacity:0.5">`,
         "asset-onion",
       )
     : `<p class="asset-empty">Onion-skin needs separate before/after images.</p>`;

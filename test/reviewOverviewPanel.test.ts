@@ -8,23 +8,32 @@ interface FakePanel {
   active: boolean;
   webview: { html: string; cspSource: string; onDidReceiveMessage: () => { dispose(): void }; asWebviewUri: (uri: unknown) => unknown };
   fireViewState(): void;
+  /** The user closes the tab: VS Code fires onDidDispose. */
+  close(): void;
   reveal(): void;
   dispose(): void;
 }
 
 let created: FakePanel | undefined;
 let htmlWrites = 0;
+/** Listener registrations not yet disposed, across every panel the mock created. */
+let liveListeners = 0;
 
 function installVscodeMock(): void {
   const loader = Module as unknown as { _load: (request: string, parent: unknown, isMain: boolean) => unknown };
   const originalLoad = loader._load;
-  const disposable = { dispose(): void {} };
+  const listen = () => {
+    liveListeners += 1;
+    let disposed = false;
+    return { dispose(): void { if (!disposed) { disposed = true; liveListeners -= 1; } } };
+  };
   const vscode = {
     ViewColumn: { Active: -1 },
     Uri: { joinPath: (...parts: unknown[]) => parts.join("/") },
     window: {
       createWebviewPanel(): FakePanel {
         let listener: () => void = () => {};
+        let onDispose: () => void = () => {};
         let html = "";
         const panel: FakePanel = {
           visible: true,
@@ -33,16 +42,17 @@ function installVscodeMock(): void {
             get html() { return html; },
             set html(value: string) { html = value; htmlWrites += 1; },
             cspSource: "csp",
-            onDidReceiveMessage: () => disposable,
+            onDidReceiveMessage: () => listen(),
             asWebviewUri: (uri: unknown) => uri,
           },
           fireViewState: () => listener(),
+          close: () => onDispose(),
           reveal(): void {},
           dispose(): void {},
         };
         Object.assign(panel, {
-          onDidChangeViewState: (callback: () => void) => { listener = callback; return disposable; },
-          onDidDispose: () => disposable,
+          onDidChangeViewState: (callback: () => void) => { listener = callback; return listen(); },
+          onDidDispose: (callback: () => void) => { onDispose = callback; return listen(); },
         });
         created = panel;
         return panel;
@@ -88,4 +98,20 @@ test("regaining focus does not rebuild the Intent Review page (#159 review)", ()
   // New review data still re-renders, visible or not.
   panel.refresh();
   assert.equal(htmlWrites, 2);
+});
+
+test("closing the Intent Review tab disposes its listeners, so reopening does not leak (#161 review)", () => {
+  const panel = new ReviewOverviewPanel(() => buildEmptyReviewDashboardModel(), () => undefined);
+  const before = liveListeners;
+  panel.open();
+  const perPanel = liveListeners - before;
+  assert.ok(perPanel > 0, "open() listens to its panel");
+  for (let round = 0; round < 3; round += 1) {
+    created?.close();
+    assert.equal(liveListeners, before, "closing the tab releases every listener on it");
+    panel.open();
+  }
+  assert.equal(liveListeners - before, perPanel, "one panel's worth of listeners, however often it was reopened");
+  panel.dispose();
+  assert.equal(liveListeners, before);
 });
