@@ -175,7 +175,7 @@ still need dedicated interaction evidence.
 
 ## Native runtime candidate
 
-The current Linux x64 test artifact comes from [native-server run 46228617977](https://github.com/buchochelliq-labs/intentumdiff-live-server/actions/runs/46228617977)
+The current Linux x64 test artifact comes from [native-server run 50921703428](https://github.com/buchochelliq-labs/intentumdiff-live-server/actions/runs/50921703428)
 (release head `d15401b`, live-server #45, Core `05bbdab`), the same candidate the packaged-VSIX acceptance
 gate tests. It is a CI candidate, not a published release, so the `auto` engine does
 not select it; set `intentumdiff.liveServer.engine` to `native` to use it. Run these commands from this checkout
