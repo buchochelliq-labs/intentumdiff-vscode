@@ -38,3 +38,10 @@ test("changed images open in the image diff editor; deleted ones fall back to th
   assert.match(extension, /executeCommand\("vscode\.openWith", uri, IMAGE_DIFF_VIEW_TYPE\)/u);
   assert.match(extension, /fs\.stat\(uri\);\s*\} catch \{\s*await this\.openReviewPanel\(payload\);/u);
 });
+
+test("a failed image comparison renders its error, not the unchanged-image empty state (#177 review)", () => {
+  const extension = readFileSync(path.join(root, "src", "extension.ts"), "utf8");
+  const body = /private async imageDiffModelForUri[\s\S]*?\n  \}\n/u.exec(extension)?.[0] ?? "";
+  assert.match(body, /if \(!file \|\| file\.status === "skipped"\) \{/u);
+  assert.doesNotMatch(body, /status !== "ready"/u);
+});

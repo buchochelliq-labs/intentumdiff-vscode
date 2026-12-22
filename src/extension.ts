@@ -2329,7 +2329,9 @@ class PysdController implements vscode.Disposable {
     }
     const folderUri = target.folder.uri.toString();
     const file = this.reviewFiles.get(reviewKey(folderUri, target.relativePath));
-    if (!file || (file.status !== "ready" && file.status !== "pending")) {
+    // Unchanged (or skipped) images have no comparison; a failed one still renders, so the
+    // editor shows "Review unavailable" with Retry rather than "No changes to compare".
+    if (!file || file.status === "skipped") {
       return undefined;
     }
     return this.buildReviewPanelModelForPayload({ folderUri, relativePath: target.relativePath });
