@@ -45,3 +45,15 @@ test("a failed image comparison renders its error, not the unchanged-image empty
   assert.match(body, /if \(!file \|\| file\.status === "skipped"\) \{/u);
   assert.doesNotMatch(body, /status !== "ready"/u);
 });
+
+test("a visible image diff editor keeps the review refreshing, and opening one starts it (#178 review)", () => {
+  const extension = readFileSync(path.join(root, "src", "extension.ts"), "utf8");
+  const editor = readFileSync(path.join(root, "src", "imageDiffEditor.ts"), "utf8");
+  const sync = /private syncReviewViewVisibility[\s\S]*?\n  \}\n/u.exec(extension)?.[0] ?? "";
+  assert.match(sync, /this\.imageDiffEditors\?\.visible === true/u);
+  assert.match(extension, /onVisibilityChanged: \(\) => this\.syncReviewViewVisibility\("image editor visibility"\)/u);
+  const resolve = /async resolveCustomEditor[\s\S]*?\n  \}\n/u.exec(editor)?.[0] ?? "";
+  assert.match(resolve, /panel\.onDidChangeViewState\(\(\) => this\.host\.onVisibilityChanged\(\)\)/u);
+  assert.match(resolve, /this\.editors\.delete\(editor\);\s*this\.host\.onVisibilityChanged\(\);/u);
+  assert.match(resolve, /this\.host\.onVisibilityChanged\(\);\s*await this\.render\(editor\);/u);
+});

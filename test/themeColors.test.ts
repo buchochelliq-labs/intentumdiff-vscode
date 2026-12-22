@@ -435,6 +435,6 @@ test("settings toggles write where the value is defined, never straight to user 
     globalWrites.join("\n"),
   );
   for (const key of ["visualization.lineHighlight", "review.groupBy", "review.groupFilesBy"]) {
-    assert.match(extensionSource, new RegExp(`updateSettingWhereDefined\\("${key.replace(/\./gu, "\\.")}"`, "u"), key);
+    assert.match(extensionSource, new RegExp(`updateSettingWhereDefined\\("${key.replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&")}"`, "u"), key);
   }
 });

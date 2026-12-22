@@ -18,6 +18,8 @@ export interface ImageDiffEditorHost {
   modelForUri(uri: vscode.Uri): Promise<ReviewPanelModel | undefined>;
   handleMessage(message: ReviewWebviewMessage): void | Promise<void>;
   compareRef(): string;
+  /** An image editor was opened, closed, shown or hidden: see ImageDiffEditorProvider.visible. */
+  onVisibilityChanged(): void;
 }
 
 interface OpenImageEditor {
@@ -33,6 +35,17 @@ export class ImageDiffEditorProvider implements vscode.CustomReadonlyEditorProvi
     private readonly extensionUri: vscode.Uri,
     private readonly host: ImageDiffEditorHost,
   ) {}
+
+  /** Whether any image diff editor is on screen. The review keeps refreshing while one is, as
+   *  it does for the Changes views and the dashboard, so the comparison never goes stale. */
+  get visible(): boolean {
+    for (const editor of this.editors) {
+      if (editor.panel.visible) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   static register(extensionUri: vscode.Uri, host: ImageDiffEditorHost): {
     provider: ImageDiffEditorProvider;
@@ -63,7 +76,13 @@ export class ImageDiffEditorProvider implements vscode.CustomReadonlyEditorProvi
         void this.host.handleMessage(message);
       }
     });
-    panel.onDidDispose(() => this.editors.delete(editor));
+    panel.onDidDispose(() => {
+      this.editors.delete(editor);
+      this.host.onVisibilityChanged();
+    });
+    panel.onDidChangeViewState(() => this.host.onVisibilityChanged());
+    // Opening one starts a review when none is running yet; its result re-renders this editor.
+    this.host.onVisibilityChanged();
     await this.render(editor);
   }
 

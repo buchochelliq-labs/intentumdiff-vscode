@@ -577,6 +577,7 @@ class PysdController implements vscode.Disposable {
       modelForUri: (uri) => this.imageDiffModelForUri(uri),
       handleMessage: (message) => this.handleReviewWebviewMessage(message),
       compareRef: () => readLiveServerSettings().ref,
+      onVisibilityChanged: () => this.syncReviewViewVisibility("image editor visibility"),
     });
     this.imageDiffEditors = imageDiffEditors.provider;
     this.context.subscriptions.push(imageDiffEditors.registration);
@@ -1435,7 +1436,8 @@ class PysdController implements vscode.Disposable {
     this.setReviewViewVisible(
       this.reviewView?.visible === true
         || this.scmReviewView?.visible === true
-        || this.reviewDashboardProvider?.visible === true,
+        || this.reviewDashboardProvider?.visible === true
+        || this.imageDiffEditors?.visible === true,
       reason,
     );
   }
