@@ -689,7 +689,10 @@ export function renderPanelHtml(model: ReviewPanelModel, options: RenderOptions)
       <h1>${escapeHtml(model.file.relativePath)}</h1>
       <h2>${pending ? "Analysing changes…" : "Review unavailable"}</h2>
       <p>${pending ? "This view updates when analysis finishes." : escapeHtml(model.file.description)}</p>
-      ${pending ? "" : actionButton("Retry", "refresh")}
+      ${pending ? "" : `<div class="review-state-actions">
+        ${actionButton("Open native diff", "openNativeDiff", { folderUri: model.file.folderUri, relativePath: model.file.relativePath }, "native")}
+        ${model.file.status === "skipped" ? "" : actionButton("Retry", "refresh")}
+      </div>`}
     </section>`, options);
   }
   const file = model.file;

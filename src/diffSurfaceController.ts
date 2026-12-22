@@ -23,6 +23,7 @@ import {
   type NativeDiffMode,
 } from "./extensionSettings";
 import { diffToBaseDecorations, diffToModifiedDecorations, summarizeDiff } from "./mapper";
+import { isReviewStatusPath } from "./engineFailure";
 import { isImageLikePath } from "./reviewAssetDiffs";
 import type { ReviewFile } from "./reviewModel";
 import type { OpenReviewPayload, ReviewTreeNode } from "./reviewTree";
@@ -190,11 +191,20 @@ export class DiffSurfaceController {
     const filePayload: OpenFileReviewPayload = { ...payload, relativePath: payload.relativePath };
     const folderUri = vscode.Uri.parse(filePayload.folderUri);
     const file = this.host.reviewFileFor(filePayload.folderUri, filePayload.relativePath);
+    // A file the engine failed on or skipped still has a diff: open the plain native one and
+    // say why there is no semantic view, instead of a toast and nothing else.
+    let unreviewed = false;
     if (file?.status === "skipped" || file?.status === "error") {
+      const reason = file.skippedReason ?? file.error ?? "it could not be reviewed semantically";
+      if (isReviewStatusPath(filePayload.relativePath)) {
+        void vscode.window.showInformationMessage(`IntentumDiff: ${reason}`);
+        return;
+      }
+      vscode.window.setStatusBarMessage(`IntentumDiff: no semantic view for ${filePayload.relativePath}, showing the plain diff`, 5000);
       void vscode.window.showInformationMessage(
-        `IntentumDiff: ${file.skippedReason ?? file.error ?? "file cannot be opened semantically"}`,
+        `IntentumDiff couldn't review ${filePayload.relativePath} (${reason}). Showing the plain diff.`,
       );
-      return;
+      unreviewed = true;
     }
     if (isImageLikePath(filePayload.relativePath)) {
       await this.host.openImageDiff(filePayload);
@@ -220,7 +230,7 @@ export class DiffSurfaceController {
       ? filePayload.relativePath
       : `${basePath} → ${filePayload.relativePath}`;
     const title = `${label} (IntentumDiff: ${ref} ↔ working tree)`;
-    const mode = modeOverride ?? readDiffMode();
+    const mode = unreviewed ? "full" : modeOverride ?? readDiffMode();
     if (mode === "semanticOnly" && file?.diff) {
       await this.openSemanticOnlyNativeDiff(filePayload, file.diff, baseUri, modifiedUri, ref);
       return;
