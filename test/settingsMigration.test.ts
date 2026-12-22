@@ -35,12 +35,32 @@ test("an old key still works when the new one isn't set, at any scope", () => {
   assert.equal(readRenamedSetting(global, "review.nativeDiffContextLines", 3), 7);
 });
 
-test("the new key wins over the old one, even at a broader scope", () => {
-  const config = reader({
+test("scope order still decides across the two keys; within a scope the new key wins", () => {
+  // A workspace value under the old key still overrides a user value under the new key.
+  const workspaceOld = reader({
     "diff.defaultMode": { workspaceValue: "full" },
     "review.nativeDiffMode": { globalValue: "semanticOnly" },
   });
-  assert.equal(readRenamedSetting(config, "review.nativeDiffMode", "full"), "semanticOnly");
+  assert.equal(readRenamedSetting(workspaceOld, "review.nativeDiffMode", "semanticOnly"), "full");
+  const sameScope = reader({
+    "diff.defaultMode": { workspaceValue: "full" },
+    "review.nativeDiffMode": { workspaceValue: "semanticOnly" },
+  });
+  assert.equal(readRenamedSetting(sameScope, "review.nativeDiffMode", "full"), "semanticOnly");
+});
+
+test("migrating user settings never changes the effective value (#176 review)", () => {
+  const before = { "diff.hideComments": { globalValue: true, workspaceValue: false } };
+  const config = reader(before);
+  const effectiveBefore = readRenamedSetting(config, "visualization.hideComments", false);
+  const [step] = planGlobalMigration(config);
+  assert.ok(step);
+  const after = reader({
+    "diff.hideComments": { workspaceValue: false },
+    "visualization.hideComments": { globalValue: step.value },
+  });
+  assert.equal(readRenamedSetting(after, "visualization.hideComments", false), effectiveBefore);
+  assert.equal(effectiveBefore, false);
 });
 
 test("unset keys read their default, and other keys read as usual", () => {

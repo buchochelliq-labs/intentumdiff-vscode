@@ -3,8 +3,10 @@
 // Pure and vscode-free so it is unit-testable; extension.ts passes in the configuration.
 //
 // Two rules:
-// - Reading: a value set under the new key wins at any scope; otherwise a value under the
-//   old key is used. So nobody's settings stop working, whatever scope they are at.
+// - Reading: VS Code's scope order still decides (folder, then workspace, then user). At
+//   each scope the new key wins over the old one, and either key counts as set. So a
+//   workspace value under the old key still overrides a user value under the new key, and
+//   nobody's settings stop working or change meaning, whatever scope they are at.
 // - Migrating: only the user's own settings (Global) are moved to the new key, once, at
 //   activation. Workspace and folder settings live in the user's repository
 //   (.vscode/settings.json), so writing them would leave an unexpected diff; those keep
@@ -36,29 +38,32 @@ export interface SettingsReader {
   inspect<T>(key: string): InspectedSetting<T> | undefined;
 }
 
-function isSetAnywhere<T>(inspected: InspectedSetting<T> | undefined): boolean {
-  return inspected !== undefined && (
-    inspected.globalValue !== undefined
-    || inspected.workspaceValue !== undefined
-    || inspected.workspaceFolderValue !== undefined
-  );
-}
-
 /** The old key a renamed setting used to have, if any. */
 export function previousKey(key: string): string | undefined {
   return RENAMED_SETTINGS.find((rename) => rename.to === key)?.from;
 }
 
+const SCOPES_MOST_SPECIFIC_FIRST = ["workspaceFolderValue", "workspaceValue", "globalValue"] as const;
+
 /**
- * Read a setting by its current key, falling back to its old key when only the old one is
- * set. Keys not in RENAMED_SETTINGS read as usual.
+ * Read a setting by its current key, honouring a value still under its old key. The most
+ * specific scope that sets either key decides; within a scope the new key wins. Keys not in
+ * RENAMED_SETTINGS read as usual.
  */
 export function readRenamedSetting<T>(config: SettingsReader, key: string, defaultValue: T): T {
   const old = previousKey(key);
-  if (old !== undefined && !isSetAnywhere(config.inspect<T>(key)) && isSetAnywhere(config.inspect<T>(old))) {
-    return config.get<T>(old, defaultValue);
+  if (old === undefined) {
+    return config.get<T>(key, defaultValue);
   }
-  return config.get<T>(key, defaultValue);
+  const current = config.inspect<T>(key);
+  const previous = config.inspect<T>(old);
+  for (const scope of SCOPES_MOST_SPECIFIC_FIRST) {
+    const value = current?.[scope] ?? previous?.[scope];
+    if (value !== undefined) {
+      return value;
+    }
+  }
+  return defaultValue;
 }
 
 /** Both keys, for `affectsConfiguration` checks: a change to either changes the value. */

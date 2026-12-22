@@ -951,7 +951,7 @@
             ],
             "default": "full",
             "description": "Native diff mode used by Semantic Changes entries. 'full' opens the existing VS Code diff; 'semanticOnly' opens a filtered native diff containing only semantic change chunks.",
-            "markdownDeprecationMessage": "Renamed to `#intentumdiff.review.nativeDiffMode#`. This key still works when the new one isn't set."
+            "markdownDeprecationMessage": "Renamed to `#intentumdiff.review.nativeDiffMode#`. This key still works; where both are set at the same scope, the new one wins."
           },
           "intentumdiff.review.nativeDiffContextLines": {
             "type": "number",
@@ -964,7 +964,7 @@
             "default": 3,
             "minimum": 0,
             "description": "Context lines to include around each semantic change in semantic-only native diffs.",
-            "markdownDeprecationMessage": "Renamed to `#intentumdiff.review.nativeDiffContextLines#`. This key still works when the new one isn't set."
+            "markdownDeprecationMessage": "Renamed to `#intentumdiff.review.nativeDiffContextLines#`. This key still works; where both are set at the same scope, the new one wins."
           }
         }
       },
@@ -1014,7 +1014,7 @@
             "type": "boolean",
             "default": false,
             "description": "Hide changes whose semantic nodes are comments.",
-            "markdownDeprecationMessage": "Renamed to `#intentumdiff.visualization.hideComments#`. This key still works when the new one isn't set."
+            "markdownDeprecationMessage": "Renamed to `#intentumdiff.visualization.hideComments#`. This key still works; where both are set at the same scope, the new one wins."
           },
           "intentumdiff.visualization.fallbackDiff": {
             "type": "boolean",
@@ -1025,7 +1025,7 @@
             "type": "boolean",
             "default": true,
             "description": "Show fallback token/text diffs when a semantic parser falls back. Disable to surface a warning instead.",
-            "markdownDeprecationMessage": "Renamed to `#intentumdiff.visualization.fallbackDiff#`. This key still works when the new one isn't set."
+            "markdownDeprecationMessage": "Renamed to `#intentumdiff.visualization.fallbackDiff#`. This key still works; where both are set at the same scope, the new one wins."
           }
         }
       },
