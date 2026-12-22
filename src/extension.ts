@@ -710,11 +710,19 @@ class PysdController implements vscode.Disposable {
       ),
       vscode.commands.registerCommand(
         "intentumdiff.reviewPanel.previousChange",
-        () => this.reviewPanelController?.postPanelCommand("previousChange"),
+        () => {
+          if (!this.imageDiffEditors?.postToActive("previousChange")) {
+            this.reviewPanelController?.postPanelCommand("previousChange");
+          }
+        },
       ),
       vscode.commands.registerCommand(
         "intentumdiff.reviewPanel.nextChange",
-        () => this.reviewPanelController?.postPanelCommand("nextChange"),
+        () => {
+          if (!this.imageDiffEditors?.postToActive("nextChange")) {
+            this.reviewPanelController?.postPanelCommand("nextChange");
+          }
+        },
       ),
       vscode.commands.registerCommand(
         "intentumdiff.reviewPanel.toggleRail",

@@ -911,6 +911,18 @@
         "key": "alt+[",
         "mac": "alt+[",
         "when": "activeWebviewPanelId == intentumdiff.reviewPanel"
+      },
+      {
+        "command": "intentumdiff.reviewPanel.nextChange",
+        "key": "alt+]",
+        "mac": "alt+]",
+        "when": "activeCustomEditorId == 'intentumdiff.imageDiff'"
+      },
+      {
+        "command": "intentumdiff.reviewPanel.previousChange",
+        "key": "alt+[",
+        "mac": "alt+[",
+        "when": "activeCustomEditorId == 'intentumdiff.imageDiff'"
       }
     ],
     "configurationDefaults": {
