@@ -1,5 +1,6 @@
 import * as path from "path";
 import * as vscode from "vscode";
+import { REVIEW_STATUS_PATH, reviewFailureHint } from "./engineFailure";
 import {
   reviewEntriesForFile,
   reviewEntriesForCrossFileChanges,
@@ -161,6 +162,9 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
     if (element.kind === "file") {
       if (isEngineStatusFile(element.file)) {
         return engineStatusItem(element.file);
+      }
+      if (element.file.relativePath === REVIEW_STATUS_PATH) {
+        return reviewStatusItem(element.file);
       }
       const entries = reviewEntriesForFile(element.file);
       const item = new vscode.TreeItem(
@@ -389,6 +393,30 @@ function engineStatusItem(file: ReviewFile): vscode.TreeItem {
   item.contextValue = "intentumdiffEngineStatus";
   item.iconPath = new vscode.ThemeIcon("error", themeColor("intentumdiff.semanticChanges.guardrail"));
   item.command = { command: "intentumdiff.showOutput", title: "Show IntentumDiff Output" };
+  return item;
+}
+
+/** The workspace review's own row: in progress, finished, or failed with a cause and fix, never
+ *  the internal path ".intentumdiff-review" with a raw git message under it. */
+function reviewStatusItem(file: ReviewFile): vscode.TreeItem {
+  if (file.status === "error") {
+    const hint = reviewFailureHint(file.error);
+    const item = new vscode.TreeItem("Review couldn't run", vscode.TreeItemCollapsibleState.None);
+    item.description = hint.cause;
+    item.tooltip = [hint.cause, `Fix: ${hint.fix}`, file.error ? `\nMessage: ${file.error}` : undefined]
+      .filter((line): line is string => !!line)
+      .join("\n");
+    item.contextValue = "intentumdiffReviewStatus";
+    item.iconPath = new vscode.ThemeIcon("error", themeColor("intentumdiff.semanticChanges.guardrail"));
+    item.command = { command: "intentumdiff.showOutput", title: "Show IntentumDiff Output" };
+    return item;
+  }
+  const pending = file.status === "pending";
+  const item = new vscode.TreeItem(pending ? "Reviewing…" : "Review finished", vscode.TreeItemCollapsibleState.None);
+  item.description = pending ? file.pendingMessage : "no changed files to show";
+  item.tooltip = pending ? file.pendingMessage : "The review ran and found no changed files to show here.";
+  item.contextValue = "intentumdiffReviewStatus";
+  item.iconPath = new vscode.ThemeIcon(pending ? "sync~spin" : "check");
   return item;
 }
 

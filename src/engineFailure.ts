@@ -81,3 +81,39 @@ export function engineFailureHint(message: string | undefined): EngineFailureHin
   }
   return FALLBACK;
 }
+
+// The same idea for a review that could not run (git or engine, not the engine starting).
+const REVIEW_HINTS: Array<[RegExp, EngineFailureHint]> = [
+  [
+    // git's own wording, and the engine's ("'<path>' is not inside a git repository work tree").
+    /not a git repository|not inside a git repository/iu,
+    { cause: "This folder isn't a git repository", fix: "Open a folder inside a git repository, or run 'git init' and commit." },
+  ],
+  [
+    /does not have any commits|no commits yet|bad (?:default )?revision '?HEAD'?|unknown revision[^\n]*HEAD/iu,
+    { cause: "The repository has no commits yet", fix: "Make a first commit, or compare with another ref." },
+  ],
+  [
+    /bad revision|unknown revision|ambiguous argument|invalid reference|not a valid object name/iu,
+    { cause: "The ref to compare with doesn't exist", fix: "Pick another with 'IntentumDiff: Compare With Branch, Tag or Commit…'." },
+  ],
+  [
+    /native_review_uncertified|did not complete every file/iu,
+    { cause: "The engine couldn't review every file", fix: "Edit or save a file to review it on its own; the output log has the engine's message." },
+  ],
+];
+
+const REVIEW_FALLBACK: EngineFailureHint = {
+  cause: "The review couldn't run",
+  fix: "Open the IntentumDiff output log for the message.",
+};
+
+export function reviewFailureHint(message: string | undefined): EngineFailureHint {
+  const text = message ?? "";
+  for (const [pattern, hint] of REVIEW_HINTS) {
+    if (pattern.test(text)) {
+      return hint;
+    }
+  }
+  return REVIEW_FALLBACK;
+}

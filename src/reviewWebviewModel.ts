@@ -724,9 +724,9 @@ export function renderPanelHtml(model: ReviewPanelModel, options: RenderOptions)
         <nav class="top-badges" aria-label="Review filters and counts">
           ${fileTypeAndSchemaBadges(file)}
           ${filterPill(isAsset ? "visual diff" : "text diff", "diff-mode", "mode-pill")}
-          ${filterPill(`${file.groupCount} groups`, "groups", "intent-pill")}
+          ${filterPill(counted(file.groupCount, "group"), "groups", "intent-pill")}
           ${filterPill(`${file.rawChangeCount} raw`, "raw", "evidence-pill")}
-          ${file.guardrailCount > 0 ? filterPill(`${file.guardrailCount} guardrails`, "guardrails", "guardrail-pill") : ""}
+          ${file.guardrailCount > 0 ? filterPill(counted(file.guardrailCount, "guardrail"), "guardrails", "guardrail-pill") : ""}
           ${statBadge("insert", stats.insert)}
           ${statBadge("delete", stats.delete)}
           ${statBadge("change", stats.change)}
@@ -1117,10 +1117,10 @@ function fileDescription(file: ReviewFile): string {
   }
   const parts = [
     file.diff?.language,
-    file.diff?.parse_errors?.length ? `${file.diff.parse_errors.length} parse error` : undefined,
+    file.diff?.parse_errors?.length ? counted(file.diff.parse_errors.length, "parse error") : undefined,
     file.diff?.is_fallback ? "parser fallback" : undefined,
-    file.diff?.guardrail_violations?.length ? `${file.diff.guardrail_violations.length} guardrail` : undefined,
-    file.diff?.change_groups?.length ? `${file.diff.change_groups.length} groups` : undefined,
+    file.diff?.guardrail_violations?.length ? counted(file.diff.guardrail_violations.length, "guardrail") : undefined,
+    file.diff?.change_groups?.length ? counted(file.diff.change_groups.length, "group") : undefined,
     file.diff?.changes?.length ? `${file.diff.changes.length} raw changes` : undefined,
   ].filter(Boolean);
   if (incompleteMessage(file.diff) !== undefined) {
@@ -1445,9 +1445,9 @@ function dashboardFileGroup(group: ReviewDashboardFileGroup, selectedFileId: str
       </button>
       <div class="dashboard-group-pills">
         <button class="dashboard-filter-pill grouping" type="button" data-dashboard-filter="group:${escapeHtml(group.key)}">${group.fileCount} files</button>
-        ${group.groupCount ? `<span class="pill intent-pill">${group.groupCount} groups</span>` : ""}
+        ${group.groupCount ? `<span class="pill intent-pill">${counted(group.groupCount, "group")}</span>` : ""}
         ${group.rawChangeCount ? `<span class="pill evidence-pill">${group.rawChangeCount} raw</span>` : ""}
-        ${group.guardrailCount ? `<span class="pill guardrail-pill">${group.guardrailCount} guardrail</span>` : ""}
+        ${group.guardrailCount ? `<span class="pill guardrail-pill">${counted(group.guardrailCount, "guardrail")}</span>` : ""}
       </div>
     </header>
     <div class="dashboard-file-group-body">
@@ -1521,9 +1521,9 @@ function dashboardFilePills(file: ReviewDashboardFile): string {
   return [
     file.language ? `<span class="pill type-pill">${escapeHtml(file.language)}</span>` : "",
     file.schema ? `<span class="pill schema-pill">${escapeHtml(file.schema)}</span>` : "",
-    file.groupCount ? `<span class="pill intent-pill">${file.groupCount} groups</span>` : "",
+    file.groupCount ? `<span class="pill intent-pill">${counted(file.groupCount, "group")}</span>` : "",
     file.rawChangeCount ? `<span class="pill evidence-pill">${file.rawChangeCount} raw</span>` : "",
-    file.guardrailCount ? `<span class="pill guardrail-pill">${file.guardrailCount} guardrail</span>` : "",
+    file.guardrailCount ? `<span class="pill guardrail-pill">${counted(file.guardrailCount, "guardrail")}</span>` : "",
     file.fuelDiagnostics.hotspotCount ? `<span class="pill fuel-pill">${file.fuelDiagnostics.hotspotCount} fuel</span>` : "",
   ].join("");
 }
@@ -2216,6 +2216,11 @@ function formatFuel(value: number): string {
   return String(Math.round(value));
 }
 
+
+/** "1 group", "2 groups": a count with its noun agreeing. */
+function counted(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
 
 function metricTile(label: string, value: string | number): string {
   return `<div class="metric-tile"><strong>${escapeHtml(String(value))}</strong><span>${escapeHtml(label)}</span></div>`;

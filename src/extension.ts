@@ -874,6 +874,9 @@ class PysdController implements vscode.Disposable {
 
   private setHideComments(hidden: boolean): void {
     this.hideComments = hidden;
+    // Saved like the other display toggles, so the next settings change (or the visible-types
+    // picker) does not silently bring comments back.
+    void updateSettingWhereDefined("visualization.hideComments", hidden);
     this.updateEditorContext();
     this.refreshVisibleDecorations();
     void this.diffSurfaces.refreshOpenSemanticOnly();
@@ -2044,7 +2047,9 @@ class PysdController implements vscode.Disposable {
       const dispatchGeneration = this.reviewGeneration;
       const folders = vscode.workspace.workspaceFolders ?? [];
       if (folders.length === 0) {
-        this.showStatus("IntentumDiff: review clean");
+        // Settle the status (and end the Changes view's progress bar): with no folder there is
+        // nothing to review, which is not the same as a clean review.
+        this.setWorkspaceStatus("IntentumDiff: no folder open", "Open a folder in a git repository to review its changes.");
         this.output.appendLine("Semantic review: no workspace folders found.");
         return;
       }
