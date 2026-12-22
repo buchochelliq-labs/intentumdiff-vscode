@@ -1009,6 +1009,11 @@
             "default": true,
             "description": "Show modification decorations."
           },
+          "intentumdiff.visualization.movedCode": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show moved-code and refactoring decorations (renames, extractions, moves)."
+          },
           "intentumdiff.visualization.inlineDeletionMarkers": {
             "type": "boolean",
             "default": true,

@@ -6,6 +6,11 @@ Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-
 `0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
 redesign: configurable highlights, onboarding and settings, and image review.
 
+- **Configure Visible Change Types** works again. It failed with "movedCode is not a
+  registered configuration" because `intentumdiff.visualization.movedCode` was never
+  registered; it is now a setting under Display. The picker writes only the types you
+  changed, at the scope that already defines each one (your user settings otherwise), so it
+  no longer fills the repository's `.vscode/settings.json` and works with no folder open.
 - When the engine can't start, the Changes view shows "Engine couldn't start" with the
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to
