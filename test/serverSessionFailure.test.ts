@@ -100,6 +100,7 @@ test("engine failure clears only its folder requests and permits a manual retry"
     reviewRefreshRunning: false, reviewDispatching: false, reviewViewVisible: true,
     streakResetRefreshReasons: new Set(), isEnabled: () => true,
     pendingLiveStatus: new Set(["folder/app.py", "other/lib.py"]),
+    liveIntentContexts: new Map([["folder/app.py", {}], ["folder/done.py", {}], ["other/lib.py", {}]]),
     statusRefreshes: 0,
     refreshComparisonStatus() { this.statusRefreshes += 1; },
   });
@@ -115,6 +116,8 @@ test("engine failure clears only its folder requests and permits a manual retry"
   assert.equal(c.reviewRefreshQueued, false);
   // The failed folder's open files stop showing "diffing"; another folder's are untouched.
   assert.deepEqual([...c.pendingLiveStatus], ["other/lib.py"]);
+  // The unanswered file's last live result is stale; settled files and other folders keep theirs.
+  assert.deepEqual([...c.liveIntentContexts.keys()], ["folder/done.py", "other/lib.py"]);
   assert.ok(c.statusRefreshes > 0, "the status item is recomputed after the failure");
   assert.ok(c.reviewRefreshTimer, "queued refresh is drained after failure");
   c.requestFullReview("manual");
