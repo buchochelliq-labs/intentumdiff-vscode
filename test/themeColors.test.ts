@@ -49,6 +49,7 @@ test("extension contributes vivid IntentumDiff semantic review colors", () => {
     "intentumdiff.semanticChanges.modification",
     "intentumdiff.semanticChanges.reorder",
     "intentumdiff.semanticChanges.crossFile",
+    "intentumdiff.semanticChanges.visual",
     "intentumdiff.semanticChanges.schemaStatus",
     "intentumdiff.semanticChanges.guardrail",
     "intentumdiff.semanticChanges.muted",

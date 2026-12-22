@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- An image review opens on the before and after pictures side by side when the engine
+  produced both; the heatmap is under Difference. (It used to open on the heatmap.)
+- Each changed region shows the engine's severity as a label: High, Medium or Low.
+- Next and previous (the arrows above the image, or Alt+] / Alt+[) step through the changed
+  regions. In an image review they used to do nothing.
+- Images have their own colour, `intentumdiff.semanticChanges.visual`, in the Changes tree
+  and the Intent Review overview, instead of sharing another category's.
 - New command "Compare With Branch, Tag or Commit…" (also in the Changes view title bar): a
   quick pick of HEAD, HEAD~1, unpushed commits, recent branches and tags, or any ref you
   type. It checks that the ref is a commit, then sets `intentumdiff.ref` for the workspace.

@@ -250,7 +250,7 @@ test("semantic review tree lists image assets as semantic change entries", () =>
   assert.equal(assetItem.label, "Image asset: hero.png");
   assert.equal(assetItem.description, "asset | image asset review");
   assert.equal(themeIconId(assetItem.iconPath), "file-media");
-  assert.equal(themeIconColorId(assetItem.iconPath), "intentumdiff.semanticChanges.meaningful");
+  assert.equal(themeIconColorId(assetItem.iconPath), "intentumdiff.semanticChanges.visual");
 
   const evidenceNode = provider.getChildren(assetNode)[0];
   assert.ok(evidenceNode?.kind === "evidence");

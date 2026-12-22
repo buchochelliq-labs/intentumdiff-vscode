@@ -460,7 +460,7 @@ const INTENT_GROUP_ICONS: Record<ReviewIntentCategory, [icon: string, color: str
   refactor: ["symbol-variable", "refactoring"],
   moved: ["diff-renamed", "movedCode"],
   content: ["note", "schemaStatus"],
-  visual: ["file-media", "meaningful"],
+  visual: ["file-media", "visual"],
   files: ["files", "fileWithGroups"],
   attention: ["warning", "incomplete"],
   pending: ["sync", "muted"],
@@ -531,7 +531,7 @@ function entryIcon(entry: ReviewEntry): vscode.ThemeIcon {
     return new vscode.ThemeIcon("database", themeColor("intentumdiff.semanticChanges.schemaStatus"));
   }
   if (entry.kind === "asset") {
-    return new vscode.ThemeIcon("file-media", themeColor("intentumdiff.semanticChanges.meaningful"));
+    return new vscode.ThemeIcon("file-media", themeColor("intentumdiff.semanticChanges.visual"));
   }
   if (entry.kind === "refactoring") {
     return new vscode.ThemeIcon("symbol-variable", themeColor("intentumdiff.semanticChanges.refactoring"));
