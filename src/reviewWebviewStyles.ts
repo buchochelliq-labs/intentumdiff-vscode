@@ -38,7 +38,7 @@ export function styles(): string {
     .action:hover { background:var(--panel2); }
     .action:focus-visible,.icon-action:focus-visible,.filter-pill:focus-visible,.stat:focus-visible,.intent-chip:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
     .control-icon { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto; }
-    .dashboard-app { min-height:100vh; display:grid; grid-template-rows:auto minmax(0,1fr); gap:10px; }
+    .dashboard-app { min-height:100vh; display:grid; grid-template-rows:auto minmax(0,1fr); gap:10px; overflow-x:clip; }
     .dashboard-topbar { position:sticky; top:0; z-index:20; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); grid-template-areas:"title actions" "pills pills"; gap:8px 12px; align-items:center; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:linear-gradient(180deg,color-mix(in srgb, var(--panel) 98%, transparent),color-mix(in srgb, var(--panel) 98%, transparent)); box-shadow:0 14px 34px color-mix(in srgb, var(--shadow) 22%, transparent); }
     .dashboard-title { grid-area:title; min-width:0; }
     .dashboard-title h1 { font-size:19px; }
@@ -126,13 +126,14 @@ export function styles(): string {
     .dashboard-dock-left .dashboard-dock-tab { left:8px; }
     .dashboard-dock-right .dashboard-dock-tab { right:8px; }
     .dashboard-dock-tab .control-icon { width:16px; height:16px; }
-    .dashboard-dock-panel { pointer-events:auto; position:absolute; top:0; bottom:0; width:100%; display:grid; grid-template-rows:auto minmax(0,1fr); gap:8px; padding:10px; border:1px solid var(--line); border-radius:8px; background:linear-gradient(180deg,var(--panel3),var(--bg)); box-shadow:0 18px 36px color-mix(in srgb, var(--shadow) 32%, transparent); opacity:0; transform:translateX(-102%); transition:opacity .14s ease, transform .14s ease; }
+    .dashboard-dock-panel { pointer-events:auto; position:absolute; top:0; bottom:0; width:100%; display:grid; grid-template-rows:auto minmax(0,1fr); gap:8px; padding:10px; border:1px solid var(--line); border-radius:8px; background:linear-gradient(180deg,var(--panel3),var(--bg)); box-shadow:0 18px 36px color-mix(in srgb, var(--shadow) 32%, transparent); opacity:0; visibility:hidden; transform:translateX(-102%); transition:opacity .14s ease, transform .14s ease, visibility .14s; }
     .dashboard-dock-right .dashboard-dock-panel { transform:translateX(102%); }
     .dashboard-dock:hover .dashboard-dock-panel,
+    .dashboard-dock:focus-within .dashboard-dock-panel,
     .dashboard-app[data-left-open="true"] .dashboard-dock-left .dashboard-dock-panel,
     .dashboard-app[data-left-pinned="true"] .dashboard-dock-left .dashboard-dock-panel,
     .dashboard-app[data-right-open="true"] .dashboard-dock-right .dashboard-dock-panel,
-    .dashboard-app[data-right-pinned="true"] .dashboard-dock-right .dashboard-dock-panel { opacity:1; transform:translateX(0); }
+    .dashboard-app[data-right-pinned="true"] .dashboard-dock-right .dashboard-dock-panel { opacity:1; visibility:visible; transform:translateX(0); }
     .dashboard-app[data-left-pinned="true"] .dashboard-dock-left,
     .dashboard-app[data-right-pinned="true"] .dashboard-dock-right { pointer-events:auto; }
     .dashboard-dock-panel header { display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:8px; border-bottom:1px solid color-mix(in srgb, var(--line) 24%, transparent); }

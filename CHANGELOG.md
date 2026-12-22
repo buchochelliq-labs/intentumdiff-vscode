@@ -6,6 +6,12 @@ Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-
 `0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
 redesign: configurable highlights, onboarding and settings, and image review.
 
+- Keyboard and screen-reader fixes in the review webviews. Arrow keys, Home and End scroll
+  the Intent Review page again (they were captured even with nothing to step through). The
+  closed Filters and Selection panels no longer take Tab focus while invisible, and no
+  longer make the page scroll sideways. Review tabs are announced as tabs with the selected
+  one marked, and group, file, panel and filter toggles announce whether they are expanded,
+  pinned or active.
 - When the engine can't start, the Changes view shows "Engine couldn't start" with the
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to
