@@ -28,6 +28,7 @@ import {
 } from "./reviewIntentGroups";
 import type { SemanticChange } from "./types";
 import { ENGINE_STATUS_PATH, engineFailureHint, isReviewStatusPath } from "./engineFailure";
+import { isImageLikePath } from "./reviewAssetDiffs";
 import { equivalenceProof, incompleteMessage, isEquivalentReview } from "./reviewCompleteness";
 
 export type ReviewDiffSurface = "native" | "panel";
@@ -122,7 +123,9 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
     file: ReviewFile,
     forcePanel = false,
   ): vscode.Command {
-    if (forcePanel || this.diffSurface === "panel" || isImageReviewFile(file)) {
+    // Changed images open in their own image editor through the normal open path; only an
+    // asset the engine compared that is not a PNG/JPEG/WebP still needs the panel.
+    if (forcePanel || this.diffSurface === "panel" || (isImageReviewFile(file) && !isImageLikePath(file.relativePath))) {
       return {
         command: "intentumdiff.openReviewPanel",
         title: "Open IntentumDiff Review",
@@ -252,13 +255,14 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
     item.contextValue = `intentumdiffReviewEntry.${element.entry.kind}`;
     item.iconPath = entryIcon(element.entry);
     if (!isReviewStatusFile(element.file)) {
-      // Intent groups open the diff at their representative line; "panel" mode
-      // (and asset entries) open the semantic review panel instead.
+      // Intent groups open the diff at their representative line; "panel" mode opens the
+      // semantic review panel instead. A changed image opens in its own image editor through
+      // the normal open path; only an asset that is not a PNG/JPEG/WebP needs the panel.
       item.command = this.openDiffCommand(
         payloadFor(element.file, element.entry),
         element,
         element.file,
-        element.entry.kind === "asset",
+        element.entry.kind === "asset" && !isImageLikePath(element.file.relativePath),
       );
     }
     return item;

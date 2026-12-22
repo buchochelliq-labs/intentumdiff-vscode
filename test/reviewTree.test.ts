@@ -239,7 +239,9 @@ test("semantic review tree lists image assets as semantic change entries", () =>
 
   const fileItem = provider.getTreeItem({ kind: "file", file: imageFile });
   assert.equal(fileItem.description, "png | 1 group | 1 raw");
-  assert.equal(fileItem.command?.command, "intentumdiff.openReviewPanel");
+  // A changed PNG opens through the normal open path, which gives it its own image editor
+  // (one tab per image), not the shared review panel.
+  assert.equal(fileItem.command?.command, "intentumdiff.openSemanticDiff");
 
   const entries = provider.getChildren({ kind: "file", file: imageFile });
   assert.deepEqual(entries.map((node) => node.kind === "entry" ? node.entry.kind : node.kind), ["asset"]);
@@ -251,6 +253,7 @@ test("semantic review tree lists image assets as semantic change entries", () =>
   assert.equal(assetItem.description, "asset | image asset review");
   assert.equal(themeIconId(assetItem.iconPath), "file-media");
   assert.equal(themeIconColorId(assetItem.iconPath), "intentumdiff.semanticChanges.visual");
+  assert.equal(assetItem.command?.command, "intentumdiff.openSemanticDiff", "the image row opens its image editor too");
 
   const evidenceNode = provider.getChildren(assetNode)[0];
   assert.ok(evidenceNode?.kind === "evidence");

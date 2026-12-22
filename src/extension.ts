@@ -1025,7 +1025,13 @@ class PysdController implements vscode.Disposable {
       return;
     }
     if (message.command === "openCustomDiff") {
-      await this.openReviewPanel(message.payload);
+      // A changed image opens in its own image editor (one tab per image); the shared panel
+      // is the fallback openImageDiff itself uses for a deleted image.
+      if (message.payload?.relativePath && isImageLikePath(message.payload.relativePath)) {
+        await this.openImageDiff({ ...message.payload, relativePath: message.payload.relativePath });
+      } else {
+        await this.openReviewPanel(message.payload);
+      }
       return;
     }
     if (message.command === "openSemanticOnlyDiff") {
