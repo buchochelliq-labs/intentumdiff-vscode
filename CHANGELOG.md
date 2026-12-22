@@ -6,6 +6,13 @@ Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-
 `0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
 redesign: configurable highlights, onboarding and settings, and image review.
 
+- The review panel shows only what the engine reported. The Intent tab's "Score" and
+  "Overall confidence" percentage are gone: they were computed by the extension, not the
+  engine, and read 89% for a file with no changes. The Release Notes headline says
+  "Incomplete review" when the engine could not explain a change, and "No changes in this
+  file." when there are none, instead of "formatting or noise only". A change the engine put
+  only in a style or noise group is no longer counted as a semantic change, and a block with
+  no semantic line is labelled "Text change", not "Semantic hunk".
 - When the engine can't start, the Changes view shows "Engine couldn't start" with the
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to

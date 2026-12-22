@@ -1,4 +1,5 @@
-﻿import {
+﻿import { engineStyleOrNoiseChangeIndices } from "./mapper";
+import {
   reviewEntriesForFile,
   groupReviewFiles,
   reviewGroupCounts,
@@ -594,9 +595,12 @@ export function decorationCountsForDiff(
 ): Record<"added" | "removed" | "changed" | "refactored" | "moved", number> {
   const counts = { added: 0, removed: 0, changed: 0, refactored: 0, moved: 0 };
   if (!diff?.changes) { return counts; }
-  for (const change of diff.changes) {
-    counts[decorationKindForChange(change)] += 1;
-  }
+  const styleOrNoise = engineStyleOrNoiseChangeIndices(diff);
+  diff.changes.forEach((change, index) => {
+    if (!styleOrNoise.has(index)) {
+      counts[decorationKindForChange(change)] += 1;
+    }
+  });
   return counts;
 }
 
@@ -812,7 +816,9 @@ function renderTextDiffWorkbench(model: ReviewPanelModel): string {
         <div class="diff-toolbar-heading">
           <strong>${escapeHtml(model.ref)}</strong>
           <span> &rarr; working tree</span>
-          <span class="diff-toolbar-tag">${totalChanges} ${sourceFallback ? "source" : "semantic"} change${totalChanges === 1 ? "" : "s"}</span>
+          <span class="diff-toolbar-tag">${incompleteMessage(model.diff) !== undefined && totalChanges === 0
+            ? escapeHtml(INCOMPLETE_REVIEW_LABEL)
+            : `${totalChanges} ${sourceFallback ? "source" : "semantic"} change${totalChanges === 1 ? "" : "s"}`}</span>
         </div>
         <div class="diff-nav diff-cta-actions" aria-label="Diff actions">
           <button class="icon-action" type="button" data-panel-action="collapseAll" title="Collapse unchanged / non-semantic regions">Collapse all</button>
@@ -1791,7 +1797,6 @@ function reviewTabbedPages(model: ReviewPanelModel, stats: DiffStats): string {
   const semanticEntries = model.entries.filter((entry) => entry.kind !== "raw-evidence" && entry.kind !== "noise-suppressed");
   const safeRiskEntries = riskEntries.length > 0 ? riskEntries : [];
   const topEvidence = evidenceEntries.length > 0 ? evidenceEntries : model.entries.slice(0, 4);
-  const fileScore = reviewFileScore(model, riskEntries.length);
   const semanticCount = semanticEntries.length || stats.semantic;
   const rawCount = model.file.rawChangeCount || stats.insert + stats.delete + stats.change;
   const behaviorCount = semanticEntries.filter((entry) => entry.explanation?.risk === "behavior").length;
@@ -1838,13 +1843,11 @@ function reviewTabbedPages(model: ReviewPanelModel, stats: DiffStats): string {
             <h2>${escapeHtml(intentHeroTitle)}</h2>
             <p>${escapeHtml(intentHeroDesc)}</p>
           </div>
-          <span class="confidence-ring" aria-label="Overall confidence">${fileScore}%</span>
         </article>
         <section class="insight-card metric-strip" aria-label="Intent metrics">
           ${metricTile("Intents", semanticCount)}
           ${metricTile("Evidence", rawCount)}
           ${metricTile("Risk", riskEntries.length)}
-          ${metricTile("Score", `${fileScore}%`)}
         </section>
         <section class="insight-card narrative-card">
           <h3>What changed</h3>
@@ -1908,7 +1911,7 @@ function reviewTabbedPages(model: ReviewPanelModel, stats: DiffStats): string {
           <div class="insight-mark">${iconSvg("release")}</div>
           <div>
             <p class="eyebrow">Release notes</p>
-            <h2>${escapeHtml(releaseNotesSummary(releaseNotes))}</h2>
+            <h2>${escapeHtml(releaseNotesSummary(releaseNotes, model.diff))}</h2>
             <p>Draft notes stay grouped with source traceability, separate from the code review surface.</p>
           </div>
           <div class="release-notes-actions">
@@ -2210,11 +2213,6 @@ function formatFuel(value: number): string {
   return String(Math.round(value));
 }
 
-function reviewFileScore(model: ReviewPanelModel, riskCount: number): number {
-  const semanticWeight = Math.min(12, model.entries.filter((entry) => entry.kind !== "raw-evidence").length * 3);
-  const riskPenalty = Math.min(20, riskCount * 8);
-  return Math.max(55, Math.min(98, 86 + semanticWeight - riskPenalty));
-}
 
 function metricTile(label: string, value: string | number): string {
   return `<div class="metric-tile"><strong>${escapeHtml(String(value))}</strong><span>${escapeHtml(label)}</span></div>`;

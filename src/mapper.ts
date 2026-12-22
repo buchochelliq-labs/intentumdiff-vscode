@@ -387,11 +387,24 @@ function isCommentNode(node: SemanticChange["old_node"]): boolean {
  * Out-of-range indices are ignored (index-space contract).
  */
 export function engineNoiseChangeIndices(diff: SemanticDiff): Set<number> {
+  return changeIndicesOwnedOnlyBy(diff, ["NOISE_SUPPRESSED"]);
+}
+
+/**
+ * Indices the engine classified as formatting or noise: owned only by `IGNORED_STYLE` or
+ * `NOISE_SUPPRESSED` groups. They are evidence, not semantic changes, so counts and
+ * "semantic hunk" marking leave them out.
+ */
+export function engineStyleOrNoiseChangeIndices(diff: SemanticDiff | undefined): Set<number> {
+  return diff ? changeIndicesOwnedOnlyBy(diff, ["IGNORED_STYLE", "NOISE_SUPPRESSED"]) : new Set();
+}
+
+function changeIndicesOwnedOnlyBy(diff: SemanticDiff, kinds: readonly string[]): Set<number> {
   const changeCount = diff.changes?.length ?? 0;
   const noise = new Set<number>();
   const shown = new Set<number>();
   for (const group of diff.change_groups ?? []) {
-    const target = group.kind === "NOISE_SUPPRESSED" ? noise : shown;
+    const target = kinds.includes(group.kind) ? noise : shown;
     for (const index of group.raw_change_indices ?? []) {
       if (Number.isInteger(index) && index >= 0 && index < changeCount) {
         target.add(index);

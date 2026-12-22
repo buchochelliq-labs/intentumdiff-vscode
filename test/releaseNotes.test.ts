@@ -158,9 +158,18 @@ test("releaseNotesToMarkdown honors a custom title", () => {
   assert.match(md, /^# v1\.2\.0/u);
 });
 
-test("releaseNotesSummary counts non-empty buckets, else notes the clean state", () => {
+test("releaseNotesSummary counts non-empty buckets, else says why from the engine's verdict", () => {
   assert.equal(releaseNotesSummary({ behavior: ["a", "b"], internal: ["c"], other: ["d"], guardrails: ["e"] }), "2 behavior · 1 internal · 1 docs/chore · 1 guardrail");
-  assert.equal(releaseNotesSummary({ behavior: [], internal: [], other: [], guardrails: [] }), "No release-worthy changes — formatting or noise only.");
+  const empty = { behavior: [], internal: [], other: [], guardrails: [] };
+  // No evidence of formatting: never claim it.
+  assert.equal(releaseNotesSummary(empty), "No release-worthy changes.");
+  assert.equal(releaseNotesSummary(empty, { language: "python", changes: [], change_groups: [] } as never), "No changes in this file.");
+  // The engine's style verdict (what 0.0.3b5 returns for a reformatted Python file).
+  assert.equal(releaseNotesSummary(empty, { language: "python", completeness: "equivalent", changes: [], change_groups: [{ kind: "IGNORED_STYLE" }] } as never),
+    "No release-worthy changes — formatting or noise only.");
+  // An incomplete review is never "formatting or noise" (core issue 252).
+  assert.equal(releaseNotesSummary(empty, { language: "python", completeness: "incomplete", incomplete: { message: "could not explain" }, changes: [], change_groups: [] } as never),
+    "Incomplete review");
 });
 
 test("releaseNotesToMarkdown includes the optional AI narrative as a Summary section", () => {
