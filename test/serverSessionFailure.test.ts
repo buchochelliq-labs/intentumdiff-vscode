@@ -74,6 +74,11 @@ test("engine failure clears only its folder requests and permits a manual retry"
     "./reviewAssetDiffs": { reviewKey: (f: string, p: string) => `${f}:${p}`, requestKey: (f: string, s: number) => `${f}:${s}` },
     "./reviewModel": { summarizeReviewWithCrossFile: () => ({ errorCount: 1 }) },
     "./extensionSettings": { readLiveServerSettings: () => ({ debounceMs: 250 }) },
+    // Document URIs here are "<folder>/<file>"; the workspace folder is the first segment.
+    vscode: {
+      Uri: { parse: (uri: string) => ({ folder: uri.split("/")[0] }) },
+      workspace: { getWorkspaceFolder: (uri: { folder: string }) => ({ uri: { toString: () => uri.folder } }) },
+    },
   }, "\nexports.Controller = PysdController;");
   const c = Object.create(Controller.prototype);
   const timer = setTimeout(() => assert.fail("orphaned review timer"), 10000);
@@ -94,6 +99,9 @@ test("engine failure clears only its folder requests and permits a manual retry"
     pendingReviewReason: "save", pendingReviewForceFull: true,
     reviewRefreshRunning: false, reviewDispatching: false, reviewViewVisible: true,
     streakResetRefreshReasons: new Set(), isEnabled: () => true,
+    pendingLiveStatus: new Set(["folder/app.py", "other/lib.py"]),
+    statusRefreshes: 0,
+    refreshComparisonStatus() { this.statusRefreshes += 1; },
   });
   await c.notifyLiveServerFailure({ uri: { toString: () => "folder" } }, { message: "exited", toast: "stopped" });
   assert.equal(c.reviewRequests.size, 0);
@@ -105,6 +113,9 @@ test("engine failure clears only its folder requests and permits a manual retry"
   assert.equal(c.reviewSnapshots.has("folder"), false);
   assert.equal(c.streamedReviewFiles.has("folder"), false);
   assert.equal(c.reviewRefreshQueued, false);
+  // The failed folder's open files stop showing "diffing"; another folder's are untouched.
+  assert.deepEqual([...c.pendingLiveStatus], ["other/lib.py"]);
+  assert.ok(c.statusRefreshes > 0, "the status item is recomputed after the failure");
   assert.ok(c.reviewRefreshTimer, "queued refresh is drained after failure");
   c.requestFullReview("manual");
   assert.ok(c.reviewRefreshTimer);
