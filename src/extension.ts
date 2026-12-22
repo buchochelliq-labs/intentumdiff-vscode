@@ -39,8 +39,6 @@ import {
   readTrustedExecutable,
   readTrustedSchemaAllowPrivateHosts,
   readTrustedSchemaFetchMode,
-  settingWriteScope,
-  PYTHON_INSTALL_COMMAND,
 } from "./config";
 import { EMPTY_SCHEME, EmptyContentProvider } from "./emptyContentProvider";
 import {
@@ -130,9 +128,6 @@ import {
 } from "./reviewRefresh";
 import {
   discoverWorkingTreeFilesForFolder,
-  listGitRefs,
-  refForSetting,
-  resolveGitRef,
   type WorkingTreeFile,
 } from "./scm";
 import { selectionTargetForDocument } from "./selectionRange";
@@ -150,10 +145,12 @@ import {
   type SemanticOnlyProjection,
 } from "./semanticOnlyDiff";
 import { IMAGE_DIFF_VIEW_TYPE, ImageDiffEditorProvider } from "./imageDiffEditor";
+import { EditorDecorations, type LineHighlightStyle } from "./editorDecorations";
+import { copyEngineInstallCommand, pickBaseRef, pickVisibleChangeTypes } from "./userCommands";
+import { migrateRenamedUserSettings, updateSettingWhereDefined, warnAboutRetiredExtension } from "./startupSettings";
 import { GitWorkTreeCache } from "./gitWorkTree";
-import { keysAffecting, planGlobalMigration, readRenamedSetting, renamedSettingScopes } from "./settingsMigration";
-import { VISIBLE_CHANGE_TYPES, visibleChangeTypeWrites } from "./visibleChangeTypes";
-import type { CommitDiff, DecorationLike, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
+import { keysAffecting, readRenamedSetting } from "./settingsMigration";
+import type { CommitDiff, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
 import {
   DiagnosticsParserCall,
   DiagnosticsReport,
@@ -193,11 +190,9 @@ import {
   samePosition,
   semanticLineHintDecorations,
   shouldRevealBaseSide,
-  toDecorationOption,
   toRange,
   toSeverity,
   toVsDiagnostic,
-  wordRangeForInlineDeletion,
   workspaceFileUriFromGitUri,
 } from "./extensionEditorUtils";
 import {
@@ -220,72 +215,6 @@ interface IncrementalReviewRequest {
   generation: number;
   stamp: string;
   status: ReviewRefreshFile["status"];
-}
-
-/** The pre-rebrand extension id. Kept as a literal: it is history, not configuration. */
-const RETIRED_EXTENSION_ID = "buchochelliq-labs.intentdiff";
-
-/** Update an `intentumdiff.*` setting at the scope that currently defines it (see
- *  settingWriteScope), so a toggle is never masked by a workspace value. */
-async function updateSettingWhereDefined(key: string, value: unknown): Promise<void> {
-  const config = vscode.workspace.getConfiguration("intentumdiff");
-  const target = {
-    workspaceFolder: vscode.ConfigurationTarget.WorkspaceFolder,
-    workspace: vscode.ConfigurationTarget.Workspace,
-    global: vscode.ConfigurationTarget.Global,
-  }[settingWriteScope(renamedSettingScopes(config, key))];
-  await config.update(key, value, target);
-}
-
-/**
- * Warn when the pre-rebrand extension is still installed alongside this one.
- *
- * VS Code treats a renamed id as a DIFFERENT extension, so installing this version does not
- * replace `intentdiff` — both stay enabled, both register the same commands, providers and
- * status-bar items, and whichever activates first wins. The symptom is not "two extensions
- * installed"; it is commands that do nothing, or results from a version the user thought they
- * had replaced. That is unattributable from the outside, so say it plainly.
- *
- * The changelog documents this, but a changelog only reaches people who read one.
- */
-function warnAboutRetiredExtension(): void {
-  if (!vscode.extensions.getExtension(RETIRED_EXTENSION_ID)) {
-    return;
-  }
-  const uninstall = "Show me how";
-  void vscode.window
-    .showWarningMessage(
-      "The older 'IntentDiff' extension is still installed. It registers the same commands as " +
-        "IntentumDiff, so results may come from whichever loads first. Uninstall it to avoid " +
-        "confusing behaviour.",
-      uninstall,
-    )
-    .then((choice) => {
-      if (choice !== uninstall) {
-        return;
-      }
-      void vscode.commands.executeCommand(
-        "workbench.extensions.search",
-        `@installed ${RETIRED_EXTENSION_ID}`,
-      );
-    });
-}
-
-/**
- * Move renamed settings in the user's own settings to their new keys. Workspace and folder
- * values are left alone (they live in the user's repository) and keep working through
- * readRenamedSetting; see settingsMigration.ts.
- */
-async function migrateRenamedUserSettings(): Promise<void> {
-  const config = vscode.workspace.getConfiguration("intentumdiff");
-  for (const step of planGlobalMigration(config)) {
-    try {
-      await config.update(step.to, step.value, vscode.ConfigurationTarget.Global);
-      await config.update(step.from, undefined, vscode.ConfigurationTarget.Global);
-    } catch {
-      // Unwritable user settings: the old key still works through readRenamedSetting.
-    }
-  }
 }
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -319,8 +248,6 @@ class PysdController implements vscode.Disposable {
   private intentLlmExplainer!: IntentLlmExplainer;
   private readonly serverSessions: ServerSessionManager;
   private readonly timers = new Map<string, NodeJS.Timeout>();
-  private readonly decorationCache = new Map<string, DecorationLike[]>();
-  private readonly semanticLineHintCache = new Map<string, vscode.DecorationOptions[]>();
   private readonly diffSurfaces: DiffSurfaceController;
   // Live diffs keyed by working-file URI so intent CodeLens appears on the
   // editing buffer (not only inside the diff editor).
@@ -398,95 +325,7 @@ class PysdController implements vscode.Disposable {
   private reviewGeneration = 0;
   private readonly reviewPolling: ReviewPollingService;
   private paused = false;
-  private overlaysVisible = true;
-  private hideComments = false;
-  /** "range" marks the exact changed range; "line" draws a strip at the start of each changed line. */
-  private lineHighlight: LineHighlightStyle = "range";
-
-  // Category accents (overview-ruler ticks, borders, inline markers) use the
-  // contributed intentumdiff.semanticChanges.* tokens so the live overlay shares
-  // one palette with every other surface. Line backgrounds keep the
-  // theme-native translucent diffEditor.* tokens (the contributed tokens are
-  // vivid foregrounds, unsuitable as a full-strength background).
-  private readonly decorationTypes = {
-    addition: vscode.window.createTextEditorDecorationType({
-      backgroundColor: new vscode.ThemeColor("diffEditor.insertedTextBackground"),
-      overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.addition"),
-      overviewRulerLane: vscode.OverviewRulerLane.Right,
-    }),
-    deletion: vscode.window.createTextEditorDecorationType({
-      backgroundColor: new vscode.ThemeColor("diffEditor.removedTextBackground"),
-      overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.deletion"),
-      overviewRulerLane: vscode.OverviewRulerLane.Right,
-    }),
-    modification: vscode.window.createTextEditorDecorationType({
-      backgroundColor: new vscode.ThemeColor("diffEditor.changedTextBackground"),
-      overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.modification"),
-      overviewRulerLane: vscode.OverviewRulerLane.Right,
-    }),
-    move: vscode.window.createTextEditorDecorationType({
-      isWholeLine: true,
-      border: "1px dashed",
-      borderColor: new vscode.ThemeColor("intentumdiff.semanticChanges.movedCode"),
-      overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.movedCode"),
-      overviewRulerLane: vscode.OverviewRulerLane.Right,
-    }),
-    refactoring: vscode.window.createTextEditorDecorationType({
-      isWholeLine: true,
-      border: "1px solid",
-      borderColor: new vscode.ThemeColor("intentumdiff.semanticChanges.refactoring"),
-      overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.refactoring"),
-      overviewRulerLane: vscode.OverviewRulerLane.Right,
-    }),
-    style: vscode.window.createTextEditorDecorationType({
-      isWholeLine: true,
-      opacity: "0.65",
-      overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.muted"),
-      overviewRulerLane: vscode.OverviewRulerLane.Right,
-    }),
-    inlineDeletionWord: vscode.window.createTextEditorDecorationType({
-      backgroundColor: new vscode.ThemeColor("diffEditor.changedTextBackground"),
-      border: "1px dotted",
-      borderColor: new vscode.ThemeColor("intentumdiff.semanticChanges.deletion"),
-      overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.deletion"),
-      overviewRulerLane: vscode.OverviewRulerLane.Right,
-    }),
-    inlineDeletionGap: vscode.window.createTextEditorDecorationType({
-      textDecoration: "none; border-left: 1px dotted; border-right: 1px dotted;",
-      after: {
-        color: new vscode.ThemeColor("intentumdiff.semanticChanges.deletion"),
-        backgroundColor: new vscode.ThemeColor("diffEditor.removedTextBackground"),
-        margin: "0 0 0 0.25em",
-      },
-      overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.deletion"),
-      overviewRulerLane: vscode.OverviewRulerLane.Right,
-    }),
-    // Core issue 252: lines core reported as changed but could not explain (positions only).
-    unexplained: vscode.window.createTextEditorDecorationType({
-      isWholeLine: true,
-      border: "1px dashed",
-      borderColor: new vscode.ThemeColor("intentumdiff.semanticChanges.incomplete"),
-      overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.incomplete"),
-      overviewRulerLane: vscode.OverviewRulerLane.Full,
-    }),
-  };
-
-  // The whole-line alternative to the range styles above: a 3 px strip in the category colour
-  // at the start of each changed line, plus the same overview-ruler tick.
-  private readonly lineStripTypes: Partial<Record<DecorationLike["kind"], vscode.TextEditorDecorationType>> = {
-    addition: lineStrip("addition"),
-    deletion: lineStrip("deletion"),
-    modification: lineStrip("modification"),
-    move: lineStrip("movedCode"),
-    refactoring: lineStrip("refactoring"),
-  };
-
-  private readonly semanticLineHintDecoration = vscode.window.createTextEditorDecorationType({
-    before: {
-      color: new vscode.ThemeColor("editorLineNumber.foreground"),
-      margin: "0 1.5em 0 0",
-    },
-  });
+  private readonly decorations = new EditorDecorations();
 
   constructor(private readonly context: vscode.ExtensionContext) {
     this.diffSurfaces = new DiffSurfaceController({
@@ -494,15 +333,15 @@ class PysdController implements vscode.Disposable {
       baseContentProvider: this.baseContentProvider,
       emptyContentProvider: this.emptyContentProvider,
       semanticOnlyContentProvider: this.semanticOnlyContentProvider,
-      hideComments: () => this.hideComments,
+      hideComments: () => this.decorations.hideComments,
       reviewFileFor: (folderUri, relativePath) => this.reviewFiles.get(reviewKey(folderUri, relativePath)),
       resolvedCommitFor: (folderUri) => this.reviewSnapshots.get(folderUri)?.resolvedCommit,
       openReviewPanel: (payload) => this.openReviewPanel(payload),
       openImageDiff: (payload) => this.openImageDiff(payload),
       applyDiffVisuals: (uri, diff) => this.applyDiffVisuals(uri, diff),
       applyBaseDiffVisuals: (uri, diff) => this.applyBaseDiffVisuals(uri, diff),
-      setDecorationsForUri: (uri, decorations) => this.setDecorationsForUri(uri, decorations),
-      setSemanticLineHintsForUri: (uri, options) => this.setSemanticLineHintsForUri(uri, options),
+      setDecorationsForUri: (uri, decorations) => this.decorations.setForUri(uri, decorations),
+      setSemanticLineHintsForUri: (uri, options) => this.decorations.setLineHintsForUri(uri, options),
       onContextsChanged: () => {
         this.updateEditorContext();
         this.intentCodeLens.refresh();
@@ -780,7 +619,7 @@ class PysdController implements vscode.Disposable {
       vscode.workspace.onDidChangeWorkspaceFolders(() => this.scheduleReviewRefresh("workspace folders", { forceFull: true })),
       vscode.window.onDidChangeActiveTextEditor((editor) => {
         if (editor) {
-          this.applyCachedDecorations(editor);
+          this.decorations.applyCached(editor);
           this.scheduleDocument(editor.document);
         }
         this.updateEditorContext();
@@ -803,7 +642,7 @@ class PysdController implements vscode.Disposable {
             .some((key) => event.affectsConfiguration(`intentumdiff.${key}`))
           || event.affectsConfiguration("intentumdiff.visualization")
         ) {
-          this.readVisualSettings();
+          this.decorations.readSettings();
           this.updateEditorContext();
           this.refreshVisibleDecorations();
           if (
@@ -837,7 +676,7 @@ class PysdController implements vscode.Disposable {
     }, 0);
     this.context.subscriptions.push(new vscode.Disposable(() => clearTimeout(visibilityTimer)));
     void this.reviewPolling.registerGitStatusWatcher();
-    this.readVisualSettings();
+    this.decorations.readSettings();
     this.updateEditorContext();
     this.scheduleDocument(vscode.window.activeTextEditor?.document);
   }
@@ -847,10 +686,7 @@ class PysdController implements vscode.Disposable {
     this.clearTimers();
     this.serverSessions.disposeAll();
     this.clearVisuals();
-    for (const decorationType of [...Object.values(this.decorationTypes), ...Object.values(this.lineStripTypes)]) {
-      decorationType?.dispose();
-    }
-    this.semanticLineHintDecoration.dispose();
+    this.decorations.dispose();
   }
 
   private toggle(): void {
@@ -869,55 +705,37 @@ class PysdController implements vscode.Disposable {
   }
 
   private toggleEditorDiff(): void {
-    this.setEditorDiffVisible(!this.overlaysVisible);
+    this.setEditorDiffVisible(!this.decorations.overlaysVisible);
   }
 
   private toggleHideComments(): void {
-    this.setHideComments(!this.hideComments);
+    this.setHideComments(!this.decorations.hideComments);
   }
 
   private setEditorDiffVisible(visible: boolean): void {
-    this.overlaysVisible = visible;
+    this.decorations.overlaysVisible = visible;
     this.updateEditorContext();
     this.refreshVisibleDecorations();
-    this.flashStatus(this.overlaysVisible ? "IntentumDiff: overlays shown" : "IntentumDiff: overlays hidden");
+    this.flashStatus(this.decorations.overlaysVisible ? "IntentumDiff: overlays shown" : "IntentumDiff: overlays hidden");
   }
 
   private setHideComments(hidden: boolean): void {
-    this.hideComments = hidden;
+    this.decorations.hideComments = hidden;
     // Saved like the other display toggles, so the next settings change (or the visible-types
     // picker) does not silently bring comments back.
     void updateSettingWhereDefined("visualization.hideComments", hidden);
     this.updateEditorContext();
     this.refreshVisibleDecorations();
     void this.diffSurfaces.refreshOpenSemanticOnly();
-    this.flashStatus(this.hideComments ? "IntentumDiff: comments hidden" : "IntentumDiff: comments shown");
+    this.flashStatus(this.decorations.hideComments ? "IntentumDiff: comments hidden" : "IntentumDiff: comments shown");
   }
 
   private async configureVisibleChangeTypes(): Promise<void> {
-    const config = vscode.workspace.getConfiguration("intentumdiff");
-    const shownNow = new Map(VISIBLE_CHANGE_TYPES.map((type) => [
-      type.setting,
-      type.inverted ? !readRenamedSetting(config, type.setting, false) : config.get(type.setting, true),
-    ]));
-    const picked = await vscode.window.showQuickPick(
-      VISIBLE_CHANGE_TYPES.map((type) => ({ ...type, picked: shownNow.get(type.setting) })),
-      {
-        canPickMany: true,
-        title: "IntentumDiff visible change types",
-      },
-    );
-    if (!picked) {
-      return;
+    if (await pickVisibleChangeTypes()) {
+      this.decorations.readSettings();
+      this.refreshVisibleDecorations();
+      void this.diffSurfaces.refreshOpenSemanticOnly();
     }
-    // Only what changed, at the scope that defines it (user settings when nothing does), so
-    // accepting unchanged writes nothing and the picker also works with no folder open.
-    for (const write of visibleChangeTypeWrites(shownNow, new Set(picked.map((item) => item.setting)))) {
-      await updateSettingWhereDefined(write.setting, write.value);
-    }
-    this.readVisualSettings();
-    this.refreshVisibleDecorations();
-    void this.diffSurfaces.refreshOpenSemanticOnly();
   }
 
   private restartAll(): void {
@@ -956,42 +774,7 @@ class PysdController implements vscode.Disposable {
 
   /** Quick pick of HEAD, recent commits, branches and tags; writes intentumdiff.ref for the workspace. */
   private async pickBaseRef(): Promise<void> {
-    const folder = vscode.window.activeTextEditor
-      ? vscode.workspace.getWorkspaceFolder(vscode.window.activeTextEditor.document.uri)
-      : vscode.workspace.workspaceFolders?.[0];
-    const current = readLiveServerSettings().ref;
-    type RefItem = vscode.QuickPickItem & { ref?: string; custom?: boolean };
-    const refs = folder ? await listGitRefs(folder) : [];
-    const kindLabel = { branch: "branch", remote: "remote branch", tag: "tag" } as const;
-    const items: RefItem[] = [
-      { label: "HEAD", description: "uncommitted changes (default)", ref: "HEAD" },
-      { label: "HEAD~1", description: "also the last commit", ref: "HEAD~1" },
-      { label: "@{u}", description: "unpushed commits", ref: "@{u}" },
-      ...(refs.length > 0 ? [{ label: "Branches and tags", kind: vscode.QuickPickItemKind.Separator } as RefItem] : []),
-      ...refs.map((ref): RefItem => ({ label: ref.name, description: kindLabel[ref.kind], ref: refForSetting(ref, refs) })),
-      { label: "Other ref or commit…", description: "type a branch, tag or SHA", custom: true },
-    ].map((item) => item.ref === current ? { ...item, description: `${item.description} · current` } : item);
-    const picked = await vscode.window.showQuickPick(items, {
-      title: "IntentumDiff: compare the working tree with…",
-      placeHolder: `Current base: ${current}`,
-      matchOnDescription: true,
-    });
-    if (!picked) {
-      return;
-    }
-    const ref = picked.custom
-      ? (await vscode.window.showInputBox({ title: "Base ref", prompt: "A branch, tag, commit SHA or rev expression", value: current }))?.trim()
-      : picked.ref;
-    if (!ref || ref === current) {
-      return;
-    }
-    if (folder && !(await resolveGitRef(folder, ref))) {
-      void vscode.window.showWarningMessage(`IntentumDiff: "${ref}" is not a commit in ${folder.name}.`);
-      return;
-    }
-    // A ref change restarts the engine and re-runs the review (see the configuration listener).
-    await vscode.workspace.getConfiguration("intentumdiff").update("ref", ref, vscode.ConfigurationTarget.Workspace);
-    this.flashStatus(`IntentumDiff: comparing with ${ref}`);
+    await pickBaseRef((text) => this.flashStatus(text));
   }
 
   private async toggleReviewGroupBy(): Promise<void> {
@@ -1687,7 +1470,7 @@ class PysdController implements vscode.Disposable {
       relativePath: context.relativePath,
       baseScheme: context.baseUri.scheme,
       modifiedScheme: context.modifiedUri.scheme,
-      contextLines: readSemanticOnlyOptions(this.hideComments).contextLines,
+      contextLines: readSemanticOnlyOptions(this.decorations.hideComments).contextLines,
       selectedChangeCount: context.semanticProjection?.selectedChangeIndexes.length,
     };
   }
@@ -1719,17 +1502,7 @@ class PysdController implements vscode.Disposable {
 
   /** The engine install command on the clipboard, with the next step one click away. */
   private async copyEngineInstallCommand(): Promise<void> {
-    await vscode.env.clipboard.writeText(PYTHON_INSTALL_COMMAND);
-    const next = await vscode.window.showInformationMessage(
-      `Copied "${PYTHON_INSTALL_COMMAND}". Run it in a terminal, then restart the engine.`,
-      "Open Terminal",
-      "Restart LiveServer",
-    );
-    if (next === "Open Terminal") {
-      await vscode.commands.executeCommand("workbench.action.terminal.new");
-    } else if (next === "Restart LiveServer") {
-      this.restartAll();
-    }
+    await copyEngineInstallCommand(() => this.restartAll());
   }
 
   /** The folder's engine session, or undefined when it cannot start: the manager refuses after
@@ -2201,7 +1974,7 @@ class PysdController implements vscode.Disposable {
     const openDiffTabs = this.openDiffTabUris();
     this.diffSurfaces.retainOpen((uri) => openDiffTabs.has(uri));
     this.navigationIndexes.clear();
-    this.semanticLineHintCache.clear();
+    this.decorations.forgetLineHints();
     this.reviewTree.clear();
     this.reviewDashboardProvider?.refresh();
     this.emptyContentProvider.clear();
@@ -2631,7 +2404,7 @@ class PysdController implements vscode.Disposable {
       void vscode.window.showInformationMessage("IntentumDiff: no semantic diff is active.");
       return;
     }
-    const targets = selectedChanges(context.diff, readSemanticOnlyOptions(this.hideComments))
+    const targets = selectedChanges(context.diff, readSemanticOnlyOptions(this.decorations.hideComments))
       .map(({ change, index }) => ({
         change,
         index,
@@ -3119,42 +2892,13 @@ class PysdController implements vscode.Disposable {
     this.scheduleReviewRefresh(reason, { forceFull, allowHidden });
   }
 
-  private applyCachedDecorations(editor: vscode.TextEditor): void {
-    this.applyDecorations(
-      editor,
-      this.filterDecorations(this.decorationCache.get(editor.document.uri.toString()) ?? []),
-    );
-    this.applySemanticLineHints(editor);
-  }
 
-  private applyDecorations(editor: vscode.TextEditor, decorations: DecorationLike[]): void {
-    const byKind = new Map<DecorationLike["kind"], vscode.DecorationOptions[]>();
-    for (const decoration of decorations) {
-      const options = toDecorationOption(decoration, editor.document);
-      if (decoration.kind === "inlineDeletionWord") {
-        options.range = wordRangeForInlineDeletion(editor, options.range);
-      }
-      const current = byKind.get(decoration.kind) ?? [];
-      current.push(options);
-      byKind.set(decoration.kind, current);
-    }
-    const strips = this.lineHighlight === "line";
-    for (const [kind, decorationType] of Object.entries(this.decorationTypes)) {
-      const stripped = strips && this.lineStripTypes[kind as DecorationLike["kind"]] !== undefined;
-      editor.setDecorations(decorationType, stripped ? [] : byKind.get(kind as DecorationLike["kind"]) ?? []);
-    }
-    for (const [kind, decorationType] of Object.entries(this.lineStripTypes)) {
-      if (decorationType) {
-        editor.setDecorations(decorationType, strips ? byKind.get(kind as DecorationLike["kind"]) ?? [] : []);
-      }
-    }
-  }
 
   private async toggleLineHighlight(): Promise<void> {
-    const next: LineHighlightStyle = this.lineHighlight === "line" ? "range" : "line";
+    const next: LineHighlightStyle = this.decorations.lineHighlight === "line" ? "range" : "line";
     // Write where the effective value comes from, so a workspace override can't mask the toggle.
     await updateSettingWhereDefined("visualization.lineHighlight", next);
-    this.readVisualSettings();
+    this.decorations.readSettings();
     this.refreshVisibleDecorations();
     this.flashStatus(next === "line" ? "IntentumDiff: whole-line highlights" : "IntentumDiff: exact-range highlights");
   }
@@ -3219,16 +2963,11 @@ class PysdController implements vscode.Disposable {
 
   private clearVisuals(): void {
     this.diagnostics.clear();
-    this.decorationCache.clear();
-    this.semanticLineHintCache.clear();
+    this.decorations.clearAll();
     this.liveIntentContexts.clear();
     this.pendingLiveStatus.clear();
     this.intentCodeLens.refresh();
     this.intentInlayHints.refresh();
-    for (const editor of vscode.window.visibleTextEditors) {
-      this.applyDecorations(editor, []);
-      editor.setDecorations(this.semanticLineHintDecoration, []);
-    }
   }
 
   private applyDiffVisuals(uri: vscode.Uri, diff: SemanticDiff): void {
@@ -3238,69 +2977,21 @@ class PysdController implements vscode.Disposable {
         "IntentumDiff fallback diff is disabled for this file.",
         vscode.DiagnosticSeverity.Warning,
       )]);
-      this.setDecorationsForUri(uri, []);
+      this.decorations.setForUri(uri, []);
       return;
     }
-    this.diagnostics.set(uri, this.overlaysVisible ? diffToDiagnostics(diff).map((diagnostic) => toVsDiagnostic(
+    this.diagnostics.set(uri, this.decorations.overlaysVisible ? diffToDiagnostics(diff).map((diagnostic) => toVsDiagnostic(
       diagnostic,
       vscode.workspace.textDocuments.find((document) => document.uri.toString() === uri.toString()),
     )) : []);
-    this.setDecorationsForUri(uri, diffToModifiedDecorations(diff));
+    this.decorations.setForUri(uri, diffToModifiedDecorations(diff));
   }
 
   private applyBaseDiffVisuals(uri: vscode.Uri, diff: SemanticDiff): void {
-    this.setDecorationsForUri(uri, diffToBaseDecorations(diff));
+    this.decorations.setForUri(uri, diffToBaseDecorations(diff));
   }
 
-  private filterDecorations(decorations: DecorationLike[]): DecorationLike[] {
-    if (!this.overlaysVisible) {
-      return [];
-    }
-    const config = vscode.workspace.getConfiguration("intentumdiff");
-    const showAdditions = config.get("visualization.showAdditions", true);
-    const showDeletions = config.get("visualization.showDeletions", true);
-    const showModifications = config.get("visualization.showModifications", true);
-    const inlineDeletionMarkers = config.get("visualization.inlineDeletionMarkers", true);
-    const movedCode = config.get("visualization.movedCode", true);
-    return decorations.filter((decoration) => {
-      if (this.hideComments && decoration.isComment === true) {
-        return false;
-      }
-      if (!showAdditions && decoration.kind === "addition") {
-        return false;
-      }
-      if (!showDeletions && (
-        decoration.kind === "deletion"
-        || decoration.kind === "inlineDeletionWord"
-        || decoration.kind === "inlineDeletionGap"
-      )) {
-        return false;
-      }
-      if (!showModifications && decoration.kind === "modification") {
-        return false;
-      }
-      if (!inlineDeletionMarkers && (
-        decoration.kind === "inlineDeletionWord"
-        || decoration.kind === "inlineDeletionGap"
-      )) {
-        return false;
-      }
-      if (!movedCode && (
-        decoration.kind === "move"
-        || decoration.kind === "refactoring"
-      )) {
-        return false;
-      }
-      return true;
-    });
-  }
 
-  private readVisualSettings(): void {
-    const config = vscode.workspace.getConfiguration("intentumdiff");
-    this.hideComments = readRenamedSetting(config, "visualization.hideComments", false);
-    this.lineHighlight = normalizeLineHighlight(config.get("visualization.lineHighlight"));
-    void vscode.commands.executeCommand("setContext", "intentumdiff.lineHighlight", this.lineHighlight);
-  }
 
   private setNoGitRepository(value: boolean): void {
     if (this.noGitRepository === value) {
@@ -3367,7 +3058,7 @@ class PysdController implements vscode.Disposable {
     const mode = native ?? this.diffSurfaces.active();
     const modeLine = mode
       ? `\n\nDiff mode: ${mode.mode === "semanticOnly"
-        ? `semantic-only (${readSemanticOnlyOptions(this.hideComments).contextLines} context lines)`
+        ? `semantic-only (${readSemanticOnlyOptions(this.decorations.hideComments).contextLines} context lines)`
         : "full VS Code diff"}`
       : "";
     this.showStatus(presentation.text, presentation.severity, presentation.tooltip + modeLine);
@@ -3391,8 +3082,8 @@ class PysdController implements vscode.Disposable {
 
   private updateEditorContext(): void {
     const activeContext = this.diffSurfaces.active();
-    void vscode.commands.executeCommand("setContext", "intentumdiff.editorDiffVisible", this.overlaysVisible);
-    void vscode.commands.executeCommand("setContext", "intentumdiff.hideComments", this.hideComments);
+    void vscode.commands.executeCommand("setContext", "intentumdiff.editorDiffVisible", this.decorations.overlaysVisible);
+    void vscode.commands.executeCommand("setContext", "intentumdiff.hideComments", this.decorations.hideComments);
     void vscode.commands.executeCommand("setContext", "intentumdiff.inSemanticDiff", activeContext !== undefined);
     void vscode.commands.executeCommand("setContext", "intentumdiff.semanticOnlyDiffVisible", activeContext?.mode === "semanticOnly");
     this.refreshComparisonStatus();
@@ -3400,48 +3091,19 @@ class PysdController implements vscode.Disposable {
 
   private refreshVisibleDecorations(): void {
     for (const editor of vscode.window.visibleTextEditors) {
-      this.applyCachedDecorations(editor);
-      if (!this.overlaysVisible) {
+      this.decorations.applyCached(editor);
+      if (!this.decorations.overlaysVisible) {
         this.diagnostics.delete(editor.document.uri);
       }
     }
   }
 
-  private applySemanticLineHints(editor: vscode.TextEditor): void {
-    editor.setDecorations(
-      this.semanticLineHintDecoration,
-      this.semanticLineHintCache.get(editor.document.uri.toString()) ?? [],
-    );
-  }
 
-  private setDecorationsForUri(uri: vscode.Uri, decorations: DecorationLike[]): void {
-    this.decorationCache.set(uri.toString(), decorations);
-    for (const editor of vscode.window.visibleTextEditors) {
-      if (editor.document.uri.toString() === uri.toString()) {
-        this.applyDecorations(editor, this.filterDecorations(decorations));
-      }
-    }
-  }
 
-  private setSemanticLineHintsForUri(uri: vscode.Uri, decorations: vscode.DecorationOptions[]): void {
-    this.semanticLineHintCache.set(uri.toString(), decorations);
-    for (const editor of vscode.window.visibleTextEditors) {
-      if (editor.document.uri.toString() === uri.toString()) {
-        this.applySemanticLineHints(editor);
-      }
-    }
-  }
 
   private clearDocumentVisuals(uri: vscode.Uri): void {
     this.diagnostics.delete(uri);
-    this.decorationCache.delete(uri.toString());
-    this.semanticLineHintCache.delete(uri.toString());
-    for (const editor of vscode.window.visibleTextEditors) {
-      if (editor.document.uri.toString() === uri.toString()) {
-        this.applyDecorations(editor, []);
-        editor.setDecorations(this.semanticLineHintDecoration, []);
-      }
-    }
+    this.decorations.clearUri(uri);
   }
 
   private handleProtocolError(error: { code: string; message: string }): void {
@@ -3461,19 +3123,3 @@ class PysdController implements vscode.Disposable {
   }
 }
 
-type LineHighlightStyle = "range" | "line";
-
-function normalizeLineHighlight(value: unknown): LineHighlightStyle {
-  return value === "line" ? "line" : "range";
-}
-
-function lineStrip(color: string): vscode.TextEditorDecorationType {
-  return vscode.window.createTextEditorDecorationType({
-    isWholeLine: true,
-    borderStyle: "solid",
-    borderWidth: "0 0 0 3px",
-    borderColor: new vscode.ThemeColor(`intentumdiff.semanticChanges.${color}`),
-    overviewRulerColor: new vscode.ThemeColor(`intentumdiff.semanticChanges.${color}`),
-    overviewRulerLane: vscode.OverviewRulerLane.Right,
-  });
-}
