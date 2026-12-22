@@ -63,10 +63,19 @@ export function assetHotspot(hotspot: ReviewAssetHotspot, index: number): string
     : "unknown bounds";
   const key = assetHotspotKey(hotspot, index);
   return `<li class="asset-hotspot severity-${escapeHtml(hotspot.severity ?? "low")}" data-asset-hotspot="${escapeHtml(key)}" role="button" tabindex="0" aria-pressed="false">
-    <strong><span class="asset-hotspot-badge">${index + 1}</span>${escapeHtml(hotspot.label ?? hotspot.id ?? "Hotspot")}</strong>
+    <strong><span class="asset-hotspot-badge">${index + 1}</span>${escapeHtml(hotspot.label ?? hotspot.id ?? "Hotspot")}${severityChip(hotspot.severity)}</strong>
     <span>${escapeHtml(formatPercent(hotspot.changed_pixel_percentage))} · ${escapeHtml(location)} · ${escapeHtml(String(hotspot.pixel_count ?? 0))} pixels</span>
     <p>${escapeHtml(hotspot.summary ?? "Changed region detected by Rust.")}</p>
   </li>`;
+}
+
+/** The engine's severity for a region, as a small label; nothing when the engine gave none. */
+function severityChip(severity: string | undefined): string {
+  if (!severity) {
+    return "";
+  }
+  const label = severity.charAt(0).toUpperCase() + severity.slice(1);
+  return `<span class="asset-hotspot-severity severity-${escapeHtml(severity)}">${escapeHtml(label)}</span>`;
 }
 
 export function resolveAsset(path: string | undefined, options: RenderOptions): string | undefined {
@@ -172,7 +181,8 @@ export function assetModeViewer(
   const contactSheet = resolveAsset(artifacts.contact_sheet, options);
   const hasLayers = before !== undefined && after !== undefined;
   const overlay = assetChangeOverlay(hotspots, comparisonDimensions);
-  const defaultMode = differenceSrc ? "difference" : hasLayers ? "side-by-side" : "difference";
+  // Open on the actual picture when both layers exist; the heatmap is one click away.
+  const defaultMode = hasLayers ? "side-by-side" : differenceSrc ? "difference" : "side-by-side";
 
   const modeButton = (mode: string, label: string, enabled: boolean): string =>
     `<button type="button" role="tab" class="asset-mode-btn${mode === defaultMode ? " is-active" : ""}"`

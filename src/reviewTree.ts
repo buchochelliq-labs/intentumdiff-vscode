@@ -27,6 +27,7 @@ import {
   type ReviewIntentGroup,
 } from "./reviewIntentGroups";
 import type { SemanticChange } from "./types";
+import { ENGINE_STATUS_PATH, engineFailureHint, isReviewStatusPath } from "./engineFailure";
 import { equivalenceProof, incompleteMessage, isEquivalentReview } from "./reviewCompleteness";
 
 export type ReviewDiffSurface = "native" | "panel";
@@ -155,6 +156,9 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
       return item;
     }
     if (element.kind === "file") {
+      if (isEngineStatusFile(element.file)) {
+        return engineStatusItem(element.file);
+      }
       const entries = reviewEntriesForFile(element.file);
       const item = new vscode.TreeItem(
         element.file.relativePath,
@@ -363,7 +367,25 @@ function payloadFor(file: ReviewFile, entry?: ReviewEntry): OpenReviewPayload {
 }
 
 function isReviewStatusFile(file: ReviewFile): boolean {
-  return file.relativePath === ".intentumdiff-review";
+  return isReviewStatusPath(file.relativePath);
+}
+
+function isEngineStatusFile(file: ReviewFile): boolean {
+  return file.relativePath === ENGINE_STATUS_PATH;
+}
+
+/** The engine failure row: one plain cause, one fix, click opens the output log. */
+function engineStatusItem(file: ReviewFile): vscode.TreeItem {
+  const hint = engineFailureHint(file.error);
+  const item = new vscode.TreeItem("Engine couldn't start", vscode.TreeItemCollapsibleState.None);
+  item.description = hint.cause;
+  item.tooltip = [hint.cause, `Fix: ${hint.fix}`, file.error ? `\nEngine said: ${file.error}` : undefined]
+    .filter((line): line is string => !!line)
+    .join("\n");
+  item.contextValue = "intentumdiffEngineStatus";
+  item.iconPath = new vscode.ThemeIcon("error", themeColor("intentumdiff.semanticChanges.guardrail"));
+  item.command = { command: "intentumdiff.showOutput", title: "Show IntentumDiff Output" };
+  return item;
 }
 
 function isImageReviewFile(file: ReviewFile): boolean {
@@ -460,7 +482,7 @@ const INTENT_GROUP_ICONS: Record<ReviewIntentCategory, [icon: string, color: str
   refactor: ["symbol-variable", "refactoring"],
   moved: ["diff-renamed", "movedCode"],
   content: ["note", "schemaStatus"],
-  visual: ["file-media", "meaningful"],
+  visual: ["file-media", "visual"],
   files: ["files", "fileWithGroups"],
   attention: ["warning", "incomplete"],
   pending: ["sync", "muted"],
@@ -531,7 +553,7 @@ function entryIcon(entry: ReviewEntry): vscode.ThemeIcon {
     return new vscode.ThemeIcon("database", themeColor("intentumdiff.semanticChanges.schemaStatus"));
   }
   if (entry.kind === "asset") {
-    return new vscode.ThemeIcon("file-media", themeColor("intentumdiff.semanticChanges.meaningful"));
+    return new vscode.ThemeIcon("file-media", themeColor("intentumdiff.semanticChanges.visual"));
   }
   if (entry.kind === "refactoring") {
     return new vscode.ThemeIcon("symbol-variable", themeColor("intentumdiff.semanticChanges.refactoring"));

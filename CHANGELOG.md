@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.0.6 — pre-release (unreleased)
+
+Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-python
+`0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
+redesign: configurable highlights, onboarding and settings, and image review.
+
+- When the engine can't start, the Changes view shows "Engine couldn't start" with the
+  cause in plain words (not found, can't be run, too old, not responding) and the one fix;
+  the engine's own message is in the tooltip. Clicking it opens the output log. It used to
+  show the raw error and try to open a diff of a file that doesn't exist.
+- Region numbers on an image diff use the theme's badge colours, so they are readable in
+  dark themes.
+- An image review opens on the before and after pictures side by side when the engine
+  produced both; the heatmap is under Difference. (It used to open on the heatmap.)
+- Each changed region shows the engine's severity as a label: High, Medium or Low.
+- Next and previous (the arrows above the image, or Alt+] / Alt+[) step through the changed
+  regions. In an image review they used to do nothing.
+- Images have their own colour, `intentumdiff.semanticChanges.visual`, in the Changes tree
+  and the Intent Review overview, instead of sharing another category's.
+- New command "Compare With Branch, Tag or Commit…" (also in the Changes view title bar): a
+  quick pick of HEAD, HEAD~1, unpushed commits, recent branches and tags, or any ref you
+  type. It checks that the ref is a commit, then sets `intentumdiff.ref` for the workspace.
+- The empty Changes view offers actions instead of describing a setting: Review Changes,
+  Compare With…, and a link to the walkthrough.
+- The walkthrough's steps run their action (pick a base ref, run the review, open Intent
+  Review), and a new step explains the intent explainer choices and what each one may send.
+- While a review runs, the Changes view shows VS Code's progress bar over the last result.
+- Settings are grouped into sections: Comparison, Review, Display, Intent explainer, and
+  Engine and diagnostics. No setting was renamed.
+- Line highlights are configurable: `intentumdiff.visualization.lineHighlight` is `range`
+  (default: the exact changed range, down to a single argument) or `line` (a strip in the
+  change category colour at the start of each changed line). A button in IntentumDiff diff
+  editors and the command "Toggle Exact-Range / Whole-Line Highlights" switch between them.
+- The Semantic Changes tree in Source Control is off by default; the IntentumDiff side bar
+  has the tree. Turn the Source Control copy back on with
+  `intentumdiff.review.showInSourceControl`.
+- Show/Hide comment changes is back in every file editor's title bar and in the Command
+  Palette, not only in diff editors.
+- Intent Review's per-file evidence uses the same plain words as the overview: the engine's
+  description or the changed name ("g", not "Meaningful change: g -> g"), then a plain
+  impact ("Changes a literal value"). The engine rule id stays as small secondary text.
+- Four settings moved to the section they belong to:
+  `intentumdiff.diff.defaultMode` is now `intentumdiff.review.nativeDiffMode`,
+  `intentumdiff.diff.contextLines` is now `intentumdiff.review.nativeDiffContextLines`,
+  `intentumdiff.diff.hideComments` is now `intentumdiff.visualization.hideComments`, and
+  `intentumdiff.diff.fallbackDiff` is now `intentumdiff.visualization.fallbackDiff`.
+  Values in your user settings move to the new key the first time the extension starts.
+  Workspace and folder values are not rewritten (they live in your repository); they keep
+  working, and VS Code marks the old key as deprecated so you can rename it when convenient.
+- Changed images open in their own read-only editor, "IntentumDiff Image Diff", one tab per
+  image, instead of sharing the single review panel. It shows the same comparison (side by
+  side, onion, swipe, difference, regions). It is also under "Open With…" for any PNG, JPG
+  or WEBP; an image with no changes says so and offers VS Code's own image viewer. A deleted
+  image still opens in the review panel. VS Code's image preview stays the default editor.
+
 ## 0.0.5 — pre-release (unreleased)
 
 Ships on the pre-release channel, like 0.0.4. The review is reorganised around intent: what a

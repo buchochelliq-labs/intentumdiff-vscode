@@ -198,36 +198,45 @@ export class ReviewPanelWebviewController implements vscode.Disposable {
     if (!this.panel || !this.currentModel) {
       return;
     }
-    const folderUri = vscode.Uri.parse(this.currentModel.file.folderUri);
-    const mediaUri = vscode.Uri.joinPath(this.extensionUri, "media");
-    const codiconsRoot = vscode.Uri.joinPath(this.extensionUri, "node_modules", "@vscode", "codicons", "dist");
-    this.panel.webview.options = {
-      enableScripts: true,
-      localResourceRoots: [folderUri, mediaUri, codiconsRoot],
-    };
-    const nonce = createNonce();
-    const highlightUri = this.panel.webview
-      .asWebviewUri(vscode.Uri.joinPath(mediaUri, "highlight", "highlight.min.js"))
-      .toString();
-    const codiconsUri = this.panel.webview
-      .asWebviewUri(vscode.Uri.joinPath(codiconsRoot, "codicon.css"))
-      .toString();
-    this.panel.webview.html = renderPanelHtml(this.currentModel, {
-      nonce,
-      cspSource: this.panel.webview.cspSource,
-      highlightUri,
-      codiconsUri,
-      resolveResourceUri: (resourcePath) => {
-        if (/^vscode-resource:/u.test(resourcePath) || /^https?:/iu.test(resourcePath) || /^data:/iu.test(resourcePath)) {
-          return resourcePath;
-        }
-        return this.panel?.webview.asWebviewUri(vscode.Uri.file(resourcePath)).toString() ?? resourcePath;
-      },
-    });
+    renderReviewPanelInto(this.panel.webview, this.currentModel, this.extensionUri);
   }
 }
 
-function createNonce(): string {
+/** Render a review panel model into any webview (the review panel, or an image diff editor). */
+export function renderReviewPanelInto(
+  webview: vscode.Webview,
+  model: ReviewPanelModel,
+  extensionUri: vscode.Uri,
+): void {
+  const folderUri = vscode.Uri.parse(model.file.folderUri);
+  const mediaUri = vscode.Uri.joinPath(extensionUri, "media");
+  const codiconsRoot = vscode.Uri.joinPath(extensionUri, "node_modules", "@vscode", "codicons", "dist");
+  webview.options = {
+    enableScripts: true,
+    localResourceRoots: [folderUri, mediaUri, codiconsRoot],
+  };
+  const nonce = createNonce();
+  const highlightUri = webview
+    .asWebviewUri(vscode.Uri.joinPath(mediaUri, "highlight", "highlight.min.js"))
+    .toString();
+  const codiconsUri = webview
+    .asWebviewUri(vscode.Uri.joinPath(codiconsRoot, "codicon.css"))
+    .toString();
+  webview.html = renderPanelHtml(model, {
+    nonce,
+    cspSource: webview.cspSource,
+    highlightUri,
+    codiconsUri,
+    resolveResourceUri: (resourcePath) => {
+      if (/^vscode-resource:/u.test(resourcePath) || /^https?:/iu.test(resourcePath) || /^data:/iu.test(resourcePath)) {
+        return resourcePath;
+      }
+      return webview.asWebviewUri(vscode.Uri.file(resourcePath)).toString();
+    },
+  });
+}
+
+export function createNonce(): string {
   const alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let result = "";
   for (let index = 0; index < 32; index += 1) {

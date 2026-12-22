@@ -10,6 +10,7 @@ import {
   type ReviewIntentGroup,
 } from "./reviewIntentGroups";
 import { impactForNodeType } from "./intentExplain";
+import { isReviewStatusPath } from "./engineFailure";
 import type { ReviewEntry, ReviewFile } from "./reviewModel";
 import { commandAttributes, escapeHtml } from "./reviewWebviewHtml";
 import type { ReviewWebviewPayload } from "./reviewWebviewModel";
@@ -75,7 +76,7 @@ const HINTS: Partial<Record<ReviewIntentCategory, string>> = {
 const ROWS_SHOWN = 8;
 
 export function buildReviewOverviewModel(files: readonly ReviewFile[]): ReviewOverviewModel {
-  const groups = groupReviewEntriesByIntent(files.filter((file) => file.relativePath !== ".intentumdiff-review"));
+  const groups = groupReviewEntriesByIntent(files.filter((file) => !isReviewStatusPath(file.relativePath)));
   const byCategory = new Map(groups.map((group) => [group.category, group]));
   const count = (category: ReviewIntentCategory): number => byCategory.get(category)?.items.length ?? 0;
   const segments = SEGMENT_CATEGORIES
@@ -102,9 +103,9 @@ export function buildReviewOverviewModel(files: readonly ReviewFile[]): ReviewOv
 
 function rowsFor(group: ReviewIntentGroup): ReviewOverviewRow[] {
   return group.items.map(({ file, entry }) => ({
-    label: rowLabel(group, entry),
+    label: plainEntryLabel(entry, group.label),
     location: entry.position ? `${file.relativePath}:${entry.position.start_line + 1}` : file.relativePath,
-    detail: rowDetail(entry),
+    detail: plainEntryDetail(entry),
     severity: entry.severity,
     command: group.category === "visual" ? "openCustomDiff" : "openNativeDiff",
     payload: {
@@ -123,7 +124,7 @@ function rowsFor(group: ReviewIntentGroup): ReviewOverviewRow[] {
  * category); a bare one becomes "<Category> change" (a prose edit is not "Meaningful"), and a
  * label pair that did not change ("g -> g") is named once.
  */
-function rowLabel(group: ReviewIntentGroup, entry: ReviewEntry): string {
+export function plainEntryLabel(entry: ReviewEntry, categoryLabel: string): string {
   const described = entry.change?.description?.trim();
   if (entry.group && described) {
     return described;
@@ -136,7 +137,13 @@ function rowLabel(group: ReviewIntentGroup, entry: ReviewEntry): string {
   if (pair && pair[1] === pair[2]) {
     return pair[1];
   }
-  return match[1] ?? `${group.label} change`;
+  return match[1] ?? `${categoryLabel} change`;
+}
+
+/** The engine rule id behind an entry, for secondary display; undefined when it has none. */
+export function entryRuleId(entry: ReviewEntry): string | undefined {
+  const description = entry.description?.trim();
+  return description && RULE_ID.test(description) ? description : undefined;
 }
 
 /** Engine rule ids such as `refinement.entity_child_content_changed (90%)`: internal, never shown. */
@@ -146,7 +153,7 @@ const RULE_ID = /^[a-z0-9_]+(?:\.[a-z0-9_]+)+(?: \(\d+%(?: hidden)?\))?$/u;
  * A plain-language impact ("Changes a literal value") in place of the engine's rule id; other
  * descriptions (an asset provider, a guardrail message) are already prose and pass through.
  */
-function rowDetail(entry: ReviewEntry): string | undefined {
+export function plainEntryDetail(entry: ReviewEntry): string | undefined {
   const description = entry.description?.trim();
   if (!description || !RULE_ID.test(description)) {
     return description || undefined;

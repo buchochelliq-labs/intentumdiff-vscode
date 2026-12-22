@@ -26,7 +26,7 @@ start, that is reported as an error (there is no automatic fallback to the other
 
 - **The native diff editor is primary** — diffs open with `vscode.diff` (left: read-only
   `intentumdiff-base:` from `git show`; right: the real working-tree file). Editing re-runs the
-  engine (debounced) and refreshes intent live. No webview diff editors (see "Editing
+  engine (debounced) and refreshes intent live. No webview text diff editors; the one exception is the read-only image editor below (see "Editing
   boundary" below for the review panel's verified hunk actions). An open comparison
   records its identity (baseline ref + working-tree right side); every live or review result
   for the same file and baseline reconciles it in place (CodeLens, status, navigation and the
@@ -37,6 +37,11 @@ start, that is reported as an error (there is no automatic fallback to the other
 - **One review webview** (dashboard, Intent/Risk/Evidence/Notes/Release-Notes tabs, per-hunk
   staging, the perceptual image diff) — all artifacts come from the engine; **no image
   processing in the webview**.
+- **Images get their own read-only editor** (`intentumdiff.imageDiff`, `src/imageDiffEditor.ts`):
+  `vscode.diff` can't compare binaries, so a changed image opens in a custom read-only editor
+  that renders the same engine artifacts as the review panel, one tab per image. It is
+  registered with priority `option`, so VS Code's image preview stays the default. This is
+  the only webview editor; text never opens in one.
 
 ### Editing boundary (decision for #134)
 

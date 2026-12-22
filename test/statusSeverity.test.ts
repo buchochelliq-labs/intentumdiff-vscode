@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { statusForOwner, statusSeverityForDiff } from "../src/statusOwnership";
+import { isReviewInProgressStatus, statusForOwner, statusSeverityForDiff } from "../src/statusOwnership";
 import type { SemanticDiff } from "../src/types";
 
 const owner = (diff?: SemanticDiff, extra: { pending?: boolean; error?: boolean } = {}) =>
@@ -32,4 +32,19 @@ test("status severity: a workspace-owned outcome keeps its severity (#157 review
   // A file the user is looking at still owns the status over the workspace outcome.
   const clean = { language: "typescript", changes: [], change_groups: [] } as SemanticDiff;
   assert.equal(statusForOwner("IntentumDiff: review 2 error", owner(clean), undefined, undefined, "error").severity, undefined);
+});
+
+test("a queued or running workspace review shows view progress; a settled one does not", () => {
+  assert.equal(isReviewInProgressStatus("IntentumDiff: review queued"), true);
+  assert.equal(isReviewInProgressStatus("IntentumDiff: reviewing 0/2"), true);
+  assert.equal(isReviewInProgressStatus("IntentumDiff: reviewing 3 pending"), true);
+  for (const settled of [
+    "IntentumDiff: review 4 changes",
+    "IntentumDiff: review 1 guardrail",
+    "IntentumDiff: review 2 error",
+    "$(warning) IntentumDiff: review 1 incomplete",
+    "IntentumDiff",
+  ]) {
+    assert.equal(isReviewInProgressStatus(settled), false, settled);
+  }
 });

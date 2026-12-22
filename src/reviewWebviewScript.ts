@@ -315,6 +315,11 @@ export function script(): string {
         .filter((value, index, values) => value && values.indexOf(value) === index);
     }
     function moveSelection(delta) {
+      // An image review has no diff rows: next/previous step through its changed regions.
+      if (document.querySelector(".asset-review-grid .asset-hotspot[data-asset-hotspot]")) {
+        cycleAssetHotspot(delta < 0 ? "prev" : "next");
+        return;
+      }
       const targets = selectableTargets();
       if (!targets.length) return;
       const current = Math.max(0, targets.indexOf(state.selectedTarget));

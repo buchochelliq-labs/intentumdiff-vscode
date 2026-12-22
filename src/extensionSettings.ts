@@ -19,6 +19,7 @@ import { normalizeReviewGroupBy, type ReviewGroupBy } from "./reviewIntentGroups
 import type { ReviewDiffSurface } from "./reviewTree";
 import { DEFAULT_REVIEW_FUEL_POLICY, type ReviewFuelPolicy } from "./reviewWebviewModel";
 import type { SemanticOnlyOptions } from "./semanticOnlyDiff";
+import { readRenamedSetting } from "./settingsMigration";
 import type { LiveServerSettings } from "./types";
 
 export type NativeDiffMode = "full" | "semanticOnly";
@@ -79,7 +80,7 @@ export function readReviewMaxAutoRetries(): number {
 }
 
 export function readDiffMode(): NativeDiffMode {
-  return vscode.workspace.getConfiguration("intentumdiff").get<string>("diff.defaultMode", "full") === "semanticOnly"
+  return readRenamedSetting<string>(vscode.workspace.getConfiguration("intentumdiff"), "review.nativeDiffMode", "full") === "semanticOnly"
     ? "semanticOnly"
     : "full";
 }
@@ -123,7 +124,7 @@ export function readFuelPolicy(): ReviewFuelPolicy {
 export function readSemanticOnlyOptions(hideComments: boolean): SemanticOnlyOptions {
   const config = vscode.workspace.getConfiguration("intentumdiff");
   return {
-    contextLines: Math.max(0, config.get("diff.contextLines", 3)),
+    contextLines: Math.max(0, readRenamedSetting(config, "review.nativeDiffContextLines", 3)),
     showAdditions: config.get("visualization.showAdditions", true),
     showDeletions: config.get("visualization.showDeletions", true),
     showModifications: config.get("visualization.showModifications", true),
@@ -138,5 +139,5 @@ export function readReviewDiffContextLines(): number {
 }
 
 export function fallbackDiffEnabled(): boolean {
-  return vscode.workspace.getConfiguration("intentumdiff").get("diff.fallbackDiff", true);
+  return readRenamedSetting(vscode.workspace.getConfiguration("intentumdiff"), "visualization.fallbackDiff", true);
 }
