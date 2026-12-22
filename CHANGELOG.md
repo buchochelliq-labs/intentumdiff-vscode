@@ -13,6 +13,11 @@ redesign: configurable highlights, onboarding and settings, and image review.
   so a repository's `.vscode/settings.json` can no longer send your summaries and key
   elsewhere. **IntentumDiff: Revoke LLM Consent** withdraws consent; clearing the key does
   too. Consent given to an earlier version is asked for again once.
+- **Configure Visible Change Types** works again. It failed with "movedCode is not a
+  registered configuration" because `intentumdiff.visualization.movedCode` was never
+  registered; it is now a setting under Display. The picker writes only the types you
+  changed, at the scope that already defines each one (your user settings otherwise), so it
+  no longer fills the repository's `.vscode/settings.json` and works with no folder open.
 - Documented that installing IntentumDiff turns on **Hide Unchanged Regions** in every diff
   editor, Git's included (VS Code applies an extension's defaults globally), with the four
   values it sets and how to turn it back off. It was never written down.
