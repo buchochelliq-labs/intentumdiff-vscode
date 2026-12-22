@@ -49,6 +49,11 @@ redesign: configurable highlights, onboarding and settings, and image review.
   Values in your user settings move to the new key the first time the extension starts.
   Workspace and folder values are not rewritten (they live in your repository); they keep
   working, and VS Code marks the old key as deprecated so you can rename it when convenient.
+- Changed images open in their own read-only editor, "IntentumDiff Image Diff", one tab per
+  image, instead of sharing the single review panel. It shows the same comparison (side by
+  side, onion, swipe, difference, regions). It is also under "Open With…" for any PNG, JPG
+  or WEBP; an image with no changes says so and offers VS Code's own image viewer. A deleted
+  image still opens in the review panel. VS Code's image preview stays the default editor.
 
 ## 0.0.5 — pre-release (unreleased)
 

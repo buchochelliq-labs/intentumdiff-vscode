@@ -74,7 +74,8 @@
     "onCommand:intentumdiff.revealActiveFileInReview",
     "onCommand:intentumdiff.reportIncompleteReview",
     "onView:intentumdiff.review",
-    "onView:intentumdiff.semanticChanges"
+    "onView:intentumdiff.semanticChanges",
+    "onCustomEditor:intentumdiff.imageDiff"
   ],
   "main": "./out/src/extension.js",
   "contributes": {
@@ -518,6 +519,27 @@
         "command": "intentumdiff.reportIncompleteReview",
         "title": "IntentumDiff: Report Incomplete Review…",
         "icon": "$(report)"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "intentumdiff.imageDiff",
+        "displayName": "IntentumDiff Image Diff",
+        "selector": [
+          {
+            "filenamePattern": "*.png"
+          },
+          {
+            "filenamePattern": "*.jpg"
+          },
+          {
+            "filenamePattern": "*.jpeg"
+          },
+          {
+            "filenamePattern": "*.webp"
+          }
+        ],
+        "priority": "option"
       }
     ],
     "viewsContainers": {

@@ -287,10 +287,10 @@ test("image assets are routed to asset review instead of text semantic diff", ()
   // (the engine drops them from commit_diff.file_diffs, so they'd hang "pending").
   assert.match(extensionSource, /reconcileSkippedReviewFiles\(folder, request\.snapshot\)/u);
   assert.match(assetDiffSource, /export function nonTextAssetReviewDiff\(file: ReviewRefreshFile\): SemanticDiff/u);
-  // The image-fallback message moved with the open flow to
-  // diffSurfaceController.ts (issue #79 stage 2).
+  // Images open in the read-only image diff editor (never a text diff); see
+  // imageDiffEditor.test.ts for the editor and the deleted-image fallback.
   const diffSurfaceSource = readFileSync(path.join(__dirname, "..", "..", "src", "diffSurfaceController.ts"), "utf8");
-  assert.match(diffSurfaceSource, /image assets open in the custom review panel/u);
+  assert.match(diffSurfaceSource, /await this\.host\.openImageDiff\(filePayload\);/u);
   assert.match(webviewSource, /localResourceRoots: \[folderUri, mediaUri, codiconsRoot\]/u);
   assert.match(webviewSource, /webview\.asWebviewUri\(vscode\.Uri\.file\(resourcePath\)\)/u);
   assert.match(modelSource, /Working tree image/u);
