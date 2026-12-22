@@ -18,12 +18,12 @@ redesign: configurable highlights, onboarding and settings, and image review.
   registered; it is now a setting under Display. The picker writes only the types you
   changed, at the scope that already defines each one (your user settings otherwise), so it
   no longer fills the repository's `.vscode/settings.json` and works with no folder open.
-- Keyboard and screen-reader fixes in the review webviews. Arrow keys, Home and End scroll
-  the Intent Review page again (they were captured even with nothing to step through). The
-  closed Filters and Selection panels no longer take Tab focus while invisible, and no
-  longer make the page scroll sideways. Review tabs are announced as tabs with the selected
-  one marked, and group, file, panel and filter toggles announce whether they are expanded,
-  pinned or active.
+- When the engine fails, the status bar says so in the error colour instead of staying on
+  "IntentumDiff: diffing", and the engine's own error output (the last 20 lines it printed)
+  is written to the IntentumDiff output log on every exit. It was only logged with tracing
+  on. An engine too old for LiveServer and a broken install are now named as such. After
+  three failed starts in a row the extension stops restarting the engine on every edit;
+  **IntentumDiff: Restart LiveServer** tries again.
 - When the engine can't start, the Changes view shows "Engine couldn't start" with the
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to
