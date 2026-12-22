@@ -645,7 +645,7 @@
         {
           "command": "intentumdiff.openReviewPanel",
           "when": "isInDiffEditor",
-          "group": "navigation@-10"
+          "group": "1_intentumdiff@0"
         },
         {
           "command": "intentumdiff.reviewPanel.openNativeDiff",
@@ -720,57 +720,57 @@
         {
           "command": "intentumdiff.hideEditorDiff",
           "when": "isInDiffEditor && resourceScheme == file && intentumdiff.editorDiffVisible",
-          "group": "navigation@3"
+          "group": "1_intentumdiff@1"
         },
         {
           "command": "intentumdiff.showEditorDiff",
           "when": "isInDiffEditor && resourceScheme == file && !intentumdiff.editorDiffVisible",
-          "group": "navigation@3"
+          "group": "1_intentumdiff@1"
         },
         {
           "command": "intentumdiff.hideCommentChanges",
           "when": "resourceScheme == file && !intentumdiff.hideComments",
-          "group": "navigation@4"
+          "group": "1_intentumdiff@2"
         },
         {
           "command": "intentumdiff.showCommentChanges",
           "when": "resourceScheme == file && intentumdiff.hideComments",
-          "group": "navigation@4"
+          "group": "1_intentumdiff@2"
         },
         {
           "command": "intentumdiff.toggleLineHighlight",
           "when": "intentumdiff.inSemanticDiff",
-          "group": "navigation@5"
+          "group": "1_intentumdiff@3"
         },
         {
           "command": "intentumdiff.configureVisibleChangeTypes",
           "when": "resourceScheme == file",
-          "group": "navigation@5"
+          "group": "1_intentumdiff@4"
         },
         {
           "command": "intentumdiff.hideEditorDiff",
           "when": "resourceScheme =~ /^intentumdiff-/ && intentumdiff.editorDiffVisible",
-          "group": "navigation@3"
+          "group": "1_intentumdiff@1"
         },
         {
           "command": "intentumdiff.showEditorDiff",
           "when": "resourceScheme =~ /^intentumdiff-/ && !intentumdiff.editorDiffVisible",
-          "group": "navigation@3"
+          "group": "1_intentumdiff@1"
         },
         {
           "command": "intentumdiff.hideCommentChanges",
           "when": "resourceScheme =~ /^intentumdiff-/ && !intentumdiff.hideComments",
-          "group": "navigation@4"
+          "group": "1_intentumdiff@2"
         },
         {
           "command": "intentumdiff.showCommentChanges",
           "when": "resourceScheme =~ /^intentumdiff-/ && intentumdiff.hideComments",
-          "group": "navigation@4"
+          "group": "1_intentumdiff@2"
         },
         {
           "command": "intentumdiff.configureVisibleChangeTypes",
           "when": "resourceScheme =~ /^intentumdiff-/",
-          "group": "navigation@5"
+          "group": "1_intentumdiff@4"
         }
       ],
       "view/item/context": [

@@ -104,7 +104,7 @@ test("extension contributes both review trees and custom review webviews", () =>
   const editorTitleRows = packageJson.contributes?.menus?.["editor/title"] ?? [];
   assert.ok(editorTitleRows.some((row) => row.command === "intentumdiff.openReviewPanel"
     && row.when === "isInDiffEditor"
-    && row.group === "navigation@-10"));
+    && row.group === "1_intentumdiff@0"), "Open Custom Review is in every diff's … menu");
   // Native diff editor title-bar intent navigation (bell 4): prev/next intent +
   // semantic-only<->full toggle, gated on an active IntentumDiff diff. Commands carry
   // icons so they render as title-bar buttons.
