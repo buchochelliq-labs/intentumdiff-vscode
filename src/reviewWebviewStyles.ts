@@ -862,6 +862,10 @@ export function styles(): string {
       .dashboard-workspace { padding-top:40px; }
       .dashboard-board, .dashboard-app[data-left-pinned="true"] .dashboard-board, .dashboard-app[data-right-pinned="true"] .dashboard-board { padding:0; }
       .dashboard-dock, .dashboard-dock-right { width:100%; }
+      /* Full width, a pinned dock must not swallow clicks meant for the other dock's tab; its
+         own tab and panel still take them. */
+      .dashboard-app[data-left-pinned="true"] .dashboard-dock-left,
+      .dashboard-app[data-right-pinned="true"] .dashboard-dock-right { pointer-events:none; }
       .dashboard-dock-tab { top:0; width:auto; min-height:30px; padding:0 12px; writing-mode:horizontal-tb; }
       .dashboard-dock-left .dashboard-dock-tab { left:0; }
       .dashboard-dock-right .dashboard-dock-tab { right:0; }

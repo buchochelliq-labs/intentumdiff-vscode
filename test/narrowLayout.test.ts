@@ -29,3 +29,7 @@ test("in a narrow editor Intent Review's Filters and Selection sit above the boa
   assert.match(narrowBlock, /\.dashboard-dock-tab \{[^}]*writing-mode:horizontal-tb; \}/u);
   assert.match(narrowBlock, /\.dashboard-board, [^{]*\{ padding:0; \}/u);
 });
+
+test("in a narrow editor a pinned dock leaves the other dock's tab clickable (#196 review)", () => {
+  assert.match(narrowBlock, /\.dashboard-app\[data-right-pinned="true"\] \.dashboard-dock-right \{ pointer-events:none; \}/u);
+});
