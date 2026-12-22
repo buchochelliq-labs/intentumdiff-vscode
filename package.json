@@ -934,7 +934,7 @@
             "maximum": 10,
             "description": "How many unchanged context lines to keep around each intent hunk in the IntentumDiff semantic panel before collapsing. 0 shows only the intent hunks; higher values show more surrounding code."
           },
-          "intentumdiff.diff.defaultMode": {
+          "intentumdiff.review.nativeDiffMode": {
             "type": "string",
             "enum": [
               "full",
@@ -943,11 +943,28 @@
             "default": "full",
             "description": "Native diff mode used by Semantic Changes entries. 'full' opens the existing VS Code diff; 'semanticOnly' opens a filtered native diff containing only semantic change chunks."
           },
+          "intentumdiff.diff.defaultMode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "semanticOnly"
+            ],
+            "default": "full",
+            "description": "Native diff mode used by Semantic Changes entries. 'full' opens the existing VS Code diff; 'semanticOnly' opens a filtered native diff containing only semantic change chunks.",
+            "markdownDeprecationMessage": "Renamed to `#intentumdiff.review.nativeDiffMode#`. This key still works; where both are set at the same scope, the new one wins."
+          },
+          "intentumdiff.review.nativeDiffContextLines": {
+            "type": "number",
+            "default": 3,
+            "minimum": 0,
+            "markdownDescription": "Context lines to include around each semantic change in semantic-only native diffs (VS Code's diff editor). The Intent Review panel uses `#intentumdiff.review.diffContextLines#` instead."
+          },
           "intentumdiff.diff.contextLines": {
             "type": "number",
             "default": 3,
             "minimum": 0,
-            "description": "Context lines to include around each semantic change in semantic-only native diffs."
+            "description": "Context lines to include around each semantic change in semantic-only native diffs.",
+            "markdownDeprecationMessage": "Renamed to `#intentumdiff.review.nativeDiffContextLines#`. This key still works; where both are set at the same scope, the new one wins."
           }
         }
       },
@@ -988,15 +1005,27 @@
             "default": "range",
             "description": "How the semantic overlay marks changed code. The overview ruler shows the category colour either way."
           },
-          "intentumdiff.diff.hideComments": {
+          "intentumdiff.visualization.hideComments": {
             "type": "boolean",
             "default": false,
             "description": "Hide changes whose semantic nodes are comments."
           },
-          "intentumdiff.diff.fallbackDiff": {
+          "intentumdiff.diff.hideComments": {
+            "type": "boolean",
+            "default": false,
+            "description": "Hide changes whose semantic nodes are comments.",
+            "markdownDeprecationMessage": "Renamed to `#intentumdiff.visualization.hideComments#`. This key still works; where both are set at the same scope, the new one wins."
+          },
+          "intentumdiff.visualization.fallbackDiff": {
             "type": "boolean",
             "default": true,
             "description": "Show fallback token/text diffs when a semantic parser falls back. Disable to surface a warning instead."
+          },
+          "intentumdiff.diff.fallbackDiff": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show fallback token/text diffs when a semantic parser falls back. Disable to surface a warning instead.",
+            "markdownDeprecationMessage": "Renamed to `#intentumdiff.visualization.fallbackDiff#`. This key still works; where both are set at the same scope, the new one wins."
           }
         }
       },

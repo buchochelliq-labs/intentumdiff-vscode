@@ -426,10 +426,14 @@ test("settings are grouped into titled sections, each key exactly once", () => {
 test("settings toggles write where the value is defined, never straight to user settings (#171 review)", () => {
   const extensionSource = readFileSync(extensionSourcePath, "utf8");
   // Every toggle goes through updateSettingWhereDefined; a direct Global write is masked by a
-  // workspace value. Only the executable path (machine-scoped by design) writes Global.
+  // workspace value. Only the executable path (machine-scoped by design) and the one-time
+  // migration of renamed keys in the user's own settings write Global.
   const globalWrites = extensionSource.split("\n")
     .filter((line) => line.includes(".update(") && line.includes("ConfigurationTarget.Global"));
-  assert.ok(globalWrites.every((line) => line.includes('"executable"')), globalWrites.join("\n"));
+  assert.ok(
+    globalWrites.every((line) => line.includes('"executable"') || /\bstep\.(?:to|from)\b/u.test(line)),
+    globalWrites.join("\n"),
+  );
   for (const key of ["visualization.lineHighlight", "review.groupBy", "review.groupFilesBy"]) {
     assert.match(extensionSource, new RegExp(`updateSettingWhereDefined\\("${key.replace(/\./gu, "\\.")}"`, "u"), key);
   }

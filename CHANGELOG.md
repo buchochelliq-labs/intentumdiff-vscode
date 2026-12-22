@@ -41,6 +41,14 @@ redesign: configurable highlights, onboarding and settings, and image review.
 - Intent Review's per-file evidence uses the same plain words as the overview: the engine's
   description or the changed name ("g", not "Meaningful change: g -> g"), then a plain
   impact ("Changes a literal value"). The engine rule id stays as small secondary text.
+- Four settings moved to the section they belong to:
+  `intentumdiff.diff.defaultMode` is now `intentumdiff.review.nativeDiffMode`,
+  `intentumdiff.diff.contextLines` is now `intentumdiff.review.nativeDiffContextLines`,
+  `intentumdiff.diff.hideComments` is now `intentumdiff.visualization.hideComments`, and
+  `intentumdiff.diff.fallbackDiff` is now `intentumdiff.visualization.fallbackDiff`.
+  Values in your user settings move to the new key the first time the extension starts.
+  Workspace and folder values are not rewritten (they live in your repository); they keep
+  working, and VS Code marks the old key as deprecated so you can rename it when convenient.
 
 ## 0.0.5 — pre-release (unreleased)
 
