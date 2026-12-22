@@ -27,6 +27,7 @@ import {
   type ReviewIntentGroup,
 } from "./reviewIntentGroups";
 import type { SemanticChange } from "./types";
+import { ENGINE_STATUS_PATH, engineFailureHint, isReviewStatusPath } from "./engineFailure";
 import { equivalenceProof, incompleteMessage, isEquivalentReview } from "./reviewCompleteness";
 
 export type ReviewDiffSurface = "native" | "panel";
@@ -155,6 +156,9 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
       return item;
     }
     if (element.kind === "file") {
+      if (isEngineStatusFile(element.file)) {
+        return engineStatusItem(element.file);
+      }
       const entries = reviewEntriesForFile(element.file);
       const item = new vscode.TreeItem(
         element.file.relativePath,
@@ -363,7 +367,25 @@ function payloadFor(file: ReviewFile, entry?: ReviewEntry): OpenReviewPayload {
 }
 
 function isReviewStatusFile(file: ReviewFile): boolean {
-  return file.relativePath === ".intentumdiff-review";
+  return isReviewStatusPath(file.relativePath);
+}
+
+function isEngineStatusFile(file: ReviewFile): boolean {
+  return file.relativePath === ENGINE_STATUS_PATH;
+}
+
+/** The engine failure row: one plain cause, one fix, click opens the output log. */
+function engineStatusItem(file: ReviewFile): vscode.TreeItem {
+  const hint = engineFailureHint(file.error);
+  const item = new vscode.TreeItem("Engine couldn't start", vscode.TreeItemCollapsibleState.None);
+  item.description = hint.cause;
+  item.tooltip = [hint.cause, `Fix: ${hint.fix}`, file.error ? `\nEngine said: ${file.error}` : undefined]
+    .filter((line): line is string => !!line)
+    .join("\n");
+  item.contextValue = "intentumdiffEngineStatus";
+  item.iconPath = new vscode.ThemeIcon("error", themeColor("intentumdiff.semanticChanges.guardrail"));
+  item.command = { command: "intentumdiff.showOutput", title: "Show IntentumDiff Output" };
+  return item;
 }
 
 function isImageReviewFile(file: ReviewFile): boolean {

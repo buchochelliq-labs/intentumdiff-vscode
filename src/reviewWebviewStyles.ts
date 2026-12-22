@@ -525,7 +525,7 @@ export function styles(): string {
     .asset-lasso.severity-low .asset-lasso-ants { stroke:var(--vscode-charts-yellow); }
     @keyframes asset-ants { to { stroke-dashoffset:-10; } }
     .asset-markers { position:absolute; inset:0; pointer-events:none; }
-    .asset-marker { position:absolute; transform:translate(-50%,-50%); min-width:20px; height:20px; padding:0 4px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; font-size:11px; font-weight:600; color:var(--bright-fg-strong); background:var(--vscode-charts-red); border:2px solid color-mix(in srgb, var(--text) 85%, transparent); box-shadow:0 1px 4px color-mix(in srgb, var(--shadow) 50%, transparent); cursor:pointer; pointer-events:auto; appearance:none; }
+    .asset-marker { position:absolute; transform:translate(-50%,-50%); min-width:20px; height:20px; padding:0 4px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; font-size:11px; font-weight:600; color:var(--vscode-button-foreground, var(--bright-fg-strong)); background:var(--vscode-charts-red); border:2px solid color-mix(in srgb, var(--text) 85%, transparent); box-shadow:0 1px 4px color-mix(in srgb, var(--shadow) 50%, transparent); cursor:pointer; pointer-events:auto; appearance:none; }
     .asset-marker.severity-low { background:var(--vscode-charts-yellow); }
     /* Hotspot selection: pulse the chosen region, dim the others (spotlight). */
     .asset-viewer[data-asset-selected] .asset-lasso:not(.is-selected) { opacity:.28; }
@@ -631,7 +631,7 @@ export function styles(): string {
     .asset-hotspot { padding:10px; border-radius:8px; border:1px solid color-mix(in srgb, var(--cyan) 18%, transparent); background:var(--vscode-editor-background); color:var(--vscode-foreground); cursor:pointer; transition:border-color .12s ease, background .12s ease; }
     .asset-hotspot:hover { border-color:color-mix(in srgb, var(--purple) 50%, transparent); }
     .asset-hotspot strong { display:flex; align-items:center; gap:7px; color:var(--bright-fg-strong); }
-    .asset-hotspot-badge { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:999px; background:var(--intent,var(--purple-strong)); color:var(--bright-fg-strong); font-size:11px; font-weight:700; flex:none; }
+    .asset-hotspot-badge { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:999px; background:var(--vscode-badge-background, var(--chip-bg)); color:var(--vscode-badge-foreground, var(--text)); font-size:11px; font-weight:700; flex:none; }
     .asset-hotspot span { color:var(--muted); font-size:12px; }
     .asset-hotspot p { margin:6px 0 0; color:var(--muted); }
     .asset-hotspot.severity-high { border-color:color-mix(in srgb, var(--red) 46%, transparent); box-shadow:inset 3px 0 0 color-mix(in srgb, var(--red) 80%, transparent); }

@@ -11,6 +11,7 @@ import {
   reviewTargetForChange,
   type SemanticChangeTargetSide,
 } from "./mapper";
+import { isReviewStatusPath } from "./engineFailure";
 import { kindForChange } from "./intentCodeLens";
 import {
   EQUIVALENT_REVIEW_LABEL,
@@ -58,7 +59,7 @@ export interface ReviewFile {
 export function shouldInvalidateOnCommitReviewFailure(
   file: ReviewFile, folderUri: string, streamedPaths: ReadonlySet<string>,
 ): boolean {
-  return file.folderUri === folderUri && file.relativePath !== ".intentumdiff-review"
+  return file.folderUri === folderUri && !isReviewStatusPath(file.relativePath)
     && (file.status === "pending"
       || (file.status === "ready" && streamedPaths.has(file.relativePath)));
 }
@@ -127,7 +128,7 @@ export function summarizeReview(files: ReviewFile[]): ReviewSummary {
   const summary: ReviewSummary = {
     // The synthetic `.intentumdiff-review` placeholder (review-level status/error carrier) is not
     // a workspace file — counting it made the tree/summary claim one more file than exists.
-    fileCount: files.filter((f) => f.relativePath !== ".intentumdiff-review").length,
+    fileCount: files.filter((f) => !isReviewStatusPath(f.relativePath)).length,
     readyCount: 0,
     skippedCount: 0,
     errorCount: 0,

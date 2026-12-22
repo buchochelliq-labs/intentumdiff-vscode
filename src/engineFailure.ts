@@ -1,0 +1,75 @@
+// Plain-language cause and single fix for an engine (LiveServer) start or run failure.
+//
+// Pure and vscode-free so it is unit-testable. The extension keeps the engine's message
+// verbatim in the tooltip and output log; this only picks the headline a reader sees first.
+
+/** Synthetic review entry that carries an engine failure for a workspace folder. */
+export const ENGINE_STATUS_PATH = ".intentumdiff-liveserver";
+
+/** Synthetic review entry that carries review-level status for a workspace folder. */
+export const REVIEW_STATUS_PATH = ".intentumdiff-review";
+
+/** True for the synthetic status rows, which are never real files to diff or group. */
+export function isReviewStatusPath(relativePath: string): boolean {
+  return relativePath === REVIEW_STATUS_PATH || relativePath === ENGINE_STATUS_PATH;
+}
+
+export interface EngineFailureHint {
+  cause: string;
+  fix: string;
+}
+
+// Order matters: the first match wins. The session manager rewrites a spawn ENOENT into the
+// friendlier messages from config.ts (enoentFailureDetails), so match those, not only raw errors.
+const HINTS: Array<[RegExp, EngineFailureHint]> = [
+  [
+    /bundled IntentumDiff engine is missing/iu,
+    {
+      cause: "The engine bundled with the extension is missing",
+      fix: "Reinstall the IntentumDiff extension.",
+    },
+  ],
+  [
+    /\bENOENT\b|not found|no such file|is not recognized|cannot find|command not found|could not find|does not exist|engine is missing/iu,
+    {
+      cause: "The IntentumDiff engine wasn't found",
+      fix: "Install IntentumDiff, or set intentumdiff.executable to its path.",
+    },
+  ],
+  [
+    /\bEACCES\b|permission denied|not executable/iu,
+    {
+      cause: "The IntentumDiff engine can't be run",
+      fix: "Make the file executable, or set intentumdiff.executable to another install.",
+    },
+  ],
+  [
+    /unsupported_protocol|protocol v\d|protocol version/iu,
+    {
+      cause: "The IntentumDiff engine is too old for this extension",
+      fix: "Update IntentumDiff to a release that speaks LiveServer protocol v2.",
+    },
+  ],
+  [
+    /timed? ?out|\bETIMEDOUT\b/iu,
+    {
+      cause: "The IntentumDiff engine didn't respond",
+      fix: "Restart it with \"IntentumDiff: Restart LiveServer\"; see the output log if it repeats.",
+    },
+  ],
+];
+
+const FALLBACK: EngineFailureHint = {
+  cause: "The IntentumDiff engine stopped",
+  fix: "Open the IntentumDiff output log for the engine's message.",
+};
+
+export function engineFailureHint(message: string | undefined): EngineFailureHint {
+  const text = message ?? "";
+  for (const [pattern, hint] of HINTS) {
+    if (pattern.test(text)) {
+      return hint;
+    }
+  }
+  return FALLBACK;
+}
