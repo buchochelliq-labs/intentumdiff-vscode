@@ -67,7 +67,7 @@ never in `settings.json`.
 - VS Code 1.90 or newer
 - A workspace folder backed by git
 
-**Which runtime the extension uses (0.0.3):**
+**Which runtime the extension uses (engine 0.0.3):**
 
 | Platform | Default (`intentumdiff.liveServer.engine: auto`) |
 |---|---|
@@ -85,10 +85,14 @@ Full guide: **https://buchochelliq-labs.github.io/intentumdiff-docs/getting-star
 
 1. Install the Python runtime: `pip install --pre intentumdiff-python`.
 2. Install **IntentumDiff** from the VS Code Marketplace or Open VSX, extension ID
-   `buchochelliq-labs.intentumdiff`. 0.0.3 is on the **pre-release channel**: on the
-   extension page, choose "Switch to Pre-Release Version".
+   `buchochelliq-labs.intentumdiff`. The extension ships on the **pre-release channel**:
+   on the extension page, choose "Switch to Pre-Release Version".
 
-Both steps are needed: the extension is a front end and the engine does the work.
+Both steps are needed: the extension is a front end and the engine does the work. If the
+engine isn't found, the notification has **Copy Install Command**, and the walkthrough
+(**Help → Welcome → Get started with IntentumDiff**) starts with installing it. If you installed the
+engine while VS Code was open and it still isn't found, restart VS Code so it picks up the
+new `PATH`.
 
 ### It changes one VS Code default: every diff hides unchanged regions
 
@@ -151,55 +155,76 @@ engine gives one (for example `proof: <rule>` next to the entry).
 
 ## Settings
 
-The `intentumdiff.*` setting namespace is retained as a compatibility alias for the
-first public IntentumDiff release.
+Open **Settings** and search for `intentumdiff`; settings are grouped into Comparison,
+Review, Display, Intent explainer, and Engine and diagnostics. The ones you are most likely
+to change:
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `intentumdiff.executable` | `intentumdiff` | Command or absolute path for the IntentumDiff executable; `intentumdiff` remains a supported compatibility command |
-| `intentumdiff.ref` | `HEAD` | Git ref to compare live buffers against |
-| `intentumdiff.enabled` | `true` | Enables live semantic diffing |
-| `intentumdiff.debounceMs` | `250` | Debounce before sending a diff request |
-| `intentumdiff.fuel` | `null` | Optional `--fuel` override for active-file live diffs. Defaults to IntentumDiff's bounded parser fuel; use `"inf"` only in trusted workspaces. |
-| `intentumdiff.trace` | `false` | Writes protocol/server logs to the output channel |
-| `intentumdiff.schemas.fetchMode` | `"cache-only"` | Controls runtime JSON/YAML schema fetches: `auto`, `cache-only`, or `off`; workspace values are ignored |
-| `intentumdiff.schemas.cacheTtlHours` | `24` | Hours before cached remote schemas are considered stale |
-| `intentumdiff.schemas.allowPrivateHosts` | `false` | Allows schema URLs on private/internal hosts; workspace values are ignored |
-| `intentumdiff.visualization.fallbackDiff` | `true` | Shows fallback token/text diffs when semantic parsing falls back |
-| `intentumdiff.visualization.hideComments` | `false` | Hides changes whose semantic nodes are comments |
-| `intentumdiff.visualization.showAdditions` | `true` | Shows addition decorations |
-| `intentumdiff.visualization.showDeletions` | `true` | Shows deletion decorations and inline deletion markers |
-| `intentumdiff.visualization.showModifications` | `true` | Shows modification decorations |
-| `intentumdiff.visualization.inlineDeletionMarkers` | `true` | Shows subtle modified-editor markers for inline deletions |
-| `intentumdiff.visualization.movedCode` | `true` | Shows move/refactoring decorations |
-| `intentumdiff.intent.explainer` | `"deterministic"` | Intent "why" source: `deterministic` (offline, local) or `llm` (opt-in AI enrichment) |
-| `intentumdiff.intent.llm.provider` | `"vscode-lm"` | LLM backend when the explainer is on: `vscode-lm` (your Copilot, no key), `anthropic` (BYOK), or `openai-compatible` (BYOK or local) |
-| `intentumdiff.intent.llm.codeSharing` | `"signatures"` | Privacy level of the LLM payload: `signatures` (names/types, no bodies), `facts` (most private, no identifiers), or `full` (source — **local endpoints only**; cloud auto-downgrades) |
-| `intentumdiff.intent.llm.baseUrl` | `""` | Base URL for the anthropic / openai-compatible provider (e.g. `http://localhost:11434` for Ollama). Blank = provider default |
-| `intentumdiff.intent.llm.model` | `""` | Model id (BYOK) or family filter (vscode-lm). Blank = a sensible default |
+| `intentumdiff.ref` | `HEAD` | Git ref to compare against. **Compare With Branch, Tag or Commit…** sets it for you |
+| `intentumdiff.enabled` | `true` | Live semantic diff feedback while you type |
+| `intentumdiff.debounceMs` | `250` | Delay before a live diff request is sent |
+| `intentumdiff.review.groupBy` | `"intent"` | Group the Semantic Changes tree by intent or by file |
+| `intentumdiff.review.groupFilesBy` | `"auto"` | How files are grouped in Intent Review |
+| `intentumdiff.review.diffSurface` | `"native"` | What a tree selection opens: VS Code's native diff, or the review panel |
+| `intentumdiff.review.showInSourceControl` | `false` | Also show the Semantic Changes tree in the Source Control view |
+| `intentumdiff.review.nativeDiffMode` | `"full"` | `full` diff, or a semantic-only diff of just the changed regions |
+| `intentumdiff.review.nativeDiffContextLines` | `3` | Context lines around each change in a semantic-only diff |
+| `intentumdiff.visualization.lineHighlight` | `"range"` | Highlight the exact changed range, or a strip on each changed `line` |
+| `intentumdiff.visualization.showAdditions` / `showDeletions` / `showModifications` / `movedCode` | `true` | Which change types are decorated (**Configure Visible Change Types** sets these) |
+| `intentumdiff.visualization.inlineDeletionMarkers` | `true` | Markers where removed text used to be |
+| `intentumdiff.visualization.hideComments` | `false` | Hide changes that are only to comments |
+| `intentumdiff.visualization.fallbackDiff` | `true` | Show a plain token/text diff when a parser falls back |
+| `intentumdiff.intent.explainer` | `"deterministic"` | Intent "why": `deterministic` (offline) or `llm` (opt-in) |
+| `intentumdiff.intent.llm.provider` | `"vscode-lm"` | `vscode-lm` (your Copilot, no key), `anthropic` (BYOK) or `openai-compatible` (BYOK or local). User settings only |
+| `intentumdiff.intent.llm.baseUrl` | `""` | Endpoint for `anthropic` / `openai-compatible` (e.g. `http://localhost:11434` for Ollama). User settings only |
+| `intentumdiff.intent.llm.model` | `""` | Model id (BYOK) or family filter (vscode-lm) |
+| `intentumdiff.intent.llm.codeSharing` | `"signatures"` | What the LLM may see: `signatures`, `facts` (most private) or `full` (local endpoints only) |
+| `intentumdiff.executable` | `"intentumdiff"` | Command or absolute path of the engine. User settings only |
+| `intentumdiff.liveServer.engine` | `"auto"` | `auto`, `python` or `native` runtime |
+| `intentumdiff.trace` | `false` | Write protocol traffic and engine output to the IntentumDiff output log |
+| `intentumdiff.schemas.fetchMode` | `"cache-only"` | JSON/YAML schema fetching: `auto`, `cache-only` or `off`. User settings only |
+
+Engine tuning (`intentumdiff.fuel`, `intentumdiff.diagnostics.fuel*`,
+`intentumdiff.review.maxAutoRetries`, `intentumdiff.review.pollIntervalMs`,
+`intentumdiff.schemas.cacheTtlHours`, `intentumdiff.schemas.allowPrivateHosts`) is under
+Engine and diagnostics. The old `intentumdiff.diff.*` keys still work and are marked
+deprecated; see the [changelog](CHANGELOG.md) for their new names.
 
 See **[PRIVACY.md](PRIVACY.md)** for exactly what the intent explainer sends at
 each `codeSharing` level and the local-only guarantee for `full`.
 
 ## Commands
 
-- `IntentumDiff: Toggle Live Semantic Diff`
-- `IntentumDiff: Toggle Semantic Diff Overlay`
-- `IntentumDiff: Configure Visible Change Types`
-- `IntentumDiff: Show Comment Changes` / `IntentumDiff: Hide Comment Changes`
-- `IntentumDiff: Restart LiveServer`
+Reviewing:
+
+- `IntentumDiff: Refresh Semantic Review` · `Clear Semantic Review` · `Reveal Active File in Semantic Review`
+- `IntentumDiff: Compare With Branch, Tag or Commit…`
+- `IntentumDiff: Open Intent Review` · `Open Custom Review`
+- `IntentumDiff: Group Changes by Intent or by File` · `Cycle Review File Grouping`
+- `IntentumDiff: Next Semantic Change` / `Previous Semantic Change`
+- `IntentumDiff: Open Semantic-Only Native Diff` · `Open Full VS Code Diff` · `Expand` / `Collapse Semantic Diff Context`
 - `IntentumDiff: Diff Active File`
-- `IntentumDiff: Refresh Semantic Review`
-- `IntentumDiff: Open Semantic Diff`
-- `IntentumDiff: Clear Semantic Review`
-- `IntentumDiff: Reveal Active File in Semantic Review`
-- `IntentumDiff: Show Output`
+- `IntentumDiff: Report Incomplete Review…`
+
+Display:
+
+- `IntentumDiff: Toggle Live Semantic Diff` · `Toggle Semantic Diff Overlay`
+- `IntentumDiff: Configure Visible Change Types`
+- `IntentumDiff: Toggle Exact-Range / Whole-Line Highlights`
+- `IntentumDiff: Toggle Comment Changes` (also `Show` / `Hide Comment Changes`)
+
+Engine and intent explainer:
+
+- `IntentumDiff: Copy Engine Install Command` · `Restart LiveServer` · `Show Output`
+- `IntentumDiff: Open Diagnostics` · `Export Diagnostics Report`
 - `IntentumDiff: Set Intent Explainer Key (BYOK)` — stores a cloud LLM key in VS Code SecretStorage
-- `IntentumDiff: Clear Intent Explainer Key`
+- `IntentumDiff: Clear Intent Explainer Key` · `Revoke LLM Consent`
 
 ## Semantic Changes Side Panel
 
-Open the Source Control sidebar and expand **Semantic Changes**. The view
+Click the **IntentumDiff** icon in the Activity Bar to open **Semantic Changes**. (To also
+show it in the Source Control view, turn on `intentumdiff.review.showInSourceControl`.) The view
 auto-refreshes saved working-tree semantic changes against `intentumdiff.ref` when it
 becomes visible, then keeps itself current from file saves, creates, deletes,
 renames, Git status changes, and a fallback poll. Use the refresh button when
