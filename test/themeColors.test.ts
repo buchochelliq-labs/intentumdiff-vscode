@@ -390,3 +390,15 @@ test("theme-native ratchet: chrome hex literals never increase (issue #27)", () 
     "review-panel chrome must stay free of hardcoded hex (issue #27 ratchet driven to zero under #84)",
   );
 });
+
+test("settings toggles write where the value is defined, never straight to user settings (#171 review)", () => {
+  const extensionSource = readFileSync(extensionSourcePath, "utf8");
+  // Every toggle goes through updateSettingWhereDefined; a direct Global write is masked by a
+  // workspace value. Only the executable path (machine-scoped by design) writes Global.
+  const globalWrites = extensionSource.split("\n")
+    .filter((line) => line.includes(".update(") && line.includes("ConfigurationTarget.Global"));
+  assert.ok(globalWrites.every((line) => line.includes('"executable"')), globalWrites.join("\n"));
+  for (const key of ["visualization.lineHighlight", "review.groupBy", "review.groupFilesBy"]) {
+    assert.match(extensionSource, new RegExp(`updateSettingWhereDefined\\("${key.replace(/\./gu, "\\.")}"`, "u"), key);
+  }
+});

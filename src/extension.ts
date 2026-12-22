@@ -2949,8 +2949,8 @@ class PysdController implements vscode.Disposable {
 
   private async toggleLineHighlight(): Promise<void> {
     const next: LineHighlightStyle = this.lineHighlight === "line" ? "range" : "line";
-    await vscode.workspace.getConfiguration("intentumdiff")
-      .update("visualization.lineHighlight", next, vscode.ConfigurationTarget.Global);
+    // Write where the effective value comes from, so a workspace override can't mask the toggle.
+    await updateSettingWhereDefined("visualization.lineHighlight", next);
     this.readVisualSettings();
     this.refreshVisibleDecorations();
     this.flashStatus(next === "line" ? "IntentumDiff: whole-line highlights" : "IntentumDiff: exact-range highlights");
