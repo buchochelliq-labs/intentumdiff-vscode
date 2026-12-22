@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import * as path from "node:path";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isReviewInProgressStatus, statusForOwner, statusSeverityForDiff } from "../src/statusOwnership";
+import { statusForOwner, statusSeverityForDiff } from "../src/statusOwnership";
 import type { SemanticDiff } from "../src/types";
 
 const owner = (diff?: SemanticDiff, extra: { pending?: boolean; error?: boolean } = {}) =>
@@ -35,16 +37,14 @@ test("status severity: a workspace-owned outcome keeps its severity (#157 review
 });
 
 test("a queued or running workspace review shows view progress; a settled one does not", () => {
-  assert.equal(isReviewInProgressStatus("IntentumDiff: review queued"), true);
-  assert.equal(isReviewInProgressStatus("IntentumDiff: reviewing 0/2"), true);
-  assert.equal(isReviewInProgressStatus("IntentumDiff: reviewing 3 pending"), true);
-  for (const settled of [
-    "IntentumDiff: review 4 changes",
-    "IntentumDiff: review 1 guardrail",
-    "IntentumDiff: review 2 error",
-    "$(warning) IntentumDiff: review 1 incomplete",
-    "IntentumDiff",
-  ]) {
-    assert.equal(isReviewInProgressStatus(settled), false, settled);
-  }
+  // The status text is translated (l10n), so whether a review is running is passed explicitly
+  // rather than parsed out of the text (#201 review).
+  const source = readFileSync(path.join(__dirname, "..", "..", "src", "extension.ts"), "utf8");
+  const calls = [...source.matchAll(/this\.setWorkspaceStatus\(([\s\S]*?)\);\n/gu)].map((match) => match[1]);
+  const running = calls.filter((call) => /, true$/u.test(call.trim()));
+  assert.equal(running.length, 3, "queued, reviewing 0/N and reviewing N pending");
+  assert.ok(running.every((call) => /review queued|reviewing/u.test(call)));
+  assert.ok(calls.filter((call) => !running.includes(call)).every((call) => !/review queued|reviewing /u.test(call)), "settled statuses do not claim progress");
+  assert.match(source, /if \(inProgress\) \{\s*this\.beginReviewProgress\(\);\s*\} else \{\s*this\.endReviewProgress\(\);/u);
+  assert.doesNotMatch(source, /isReviewInProgressStatus/u);
 });

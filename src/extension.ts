@@ -1,4 +1,4 @@
-import { isReviewInProgressStatus, statusForOwner, type StatusContext, type StatusSeverity } from "./statusOwnership";
+import { statusForOwner, type StatusContext, type StatusSeverity } from "./statusOwnership";
 import { panelReviewFile } from "./reviewPanelState";
 import * as path from "path";
 import { execFile } from "child_process";
@@ -1837,7 +1837,7 @@ class PysdController implements vscode.Disposable {
     }
     this.reviewDispatching = true;
     this.cancelPendingReviewRefresh();
-    this.setWorkspaceStatus(l10n.t("IntentumDiff: review queued"));
+    this.setWorkspaceStatus(l10n.t("IntentumDiff: review queued"), undefined, undefined, true);
     try {
       this.clearReview({ preserveRefreshState: true });
       this.baseContentProvider.clear();
@@ -1872,7 +1872,7 @@ class PysdController implements vscode.Disposable {
         return;
       }
 
-      this.setWorkspaceStatus(l10n.t("IntentumDiff: reviewing 0/{0}", reviewable.length));
+      this.setWorkspaceStatus(l10n.t("IntentumDiff: reviewing 0/{0}", reviewable.length), undefined, undefined, true);
       for (const folder of reviewable) {
         const folderUri = folder.uri.toString();
         this.setReviewPlaceholder(
@@ -2848,7 +2848,7 @@ class PysdController implements vscode.Disposable {
   private finishReviewIfIdle(): void {
     const pendingCount = this.reviewRequests.size + this.incrementalReviewRequests.size;
     if (pendingCount > 0) {
-      this.setWorkspaceStatus(l10n.t("IntentumDiff: reviewing {0} pending", pendingCount));
+      this.setWorkspaceStatus(l10n.t("IntentumDiff: reviewing {0} pending", pendingCount), undefined, undefined, true);
       return;
     }
     this.updateReviewTree();
@@ -3002,11 +3002,13 @@ class PysdController implements vscode.Disposable {
     void vscode.commands.executeCommand("setContext", "intentumdiff.noGitRepository", value);
   }
 
-  private setWorkspaceStatus(text: string, tooltip?: string, severity?: StatusSeverity): void {
+  /** `inProgress` says a review is still running (queued or in flight); it drives the Changes
+   *  view's progress bar. It is passed explicitly: the text is translated, so it can't be parsed. */
+  private setWorkspaceStatus(text: string, tooltip?: string, severity?: StatusSeverity, inProgress = false): void {
     this.workspaceStatus = text;
     this.workspaceStatusTooltip = tooltip;
     this.workspaceStatusSeverity = severity;
-    if (isReviewInProgressStatus(text)) {
+    if (inProgress) {
       this.beginReviewProgress();
     } else {
       this.endReviewProgress();
