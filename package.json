@@ -1295,6 +1295,10 @@
         "intentumdiff.intent.llm.model",
         "intentumdiff.intent.llm.codeSharing"
       ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "IntentumDiff compares files with their git history using a local engine, so it needs a folder on disk. Open the repository locally, or in a container or remote that has one."
     }
   },
   "dependencies": {
