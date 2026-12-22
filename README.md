@@ -90,6 +90,25 @@ Full guide: **https://buchochelliq-labs.github.io/intentumdiff-docs/getting-star
 
 Both steps are needed: the extension is a front end and the engine does the work.
 
+### It changes one VS Code default: every diff hides unchanged regions
+
+IntentumDiff relies on VS Code's own diff editor, and turns on **Hide Unchanged Regions** so
+a review opens on the changes. VS Code applies an extension's defaults to **every** diff
+editor, not only IntentumDiff's, so after installing you will also see Git's and other
+extensions' diffs collapse unchanged code:
+
+| Setting | IntentumDiff's default | VS Code's default |
+|---|---|---|
+| `diffEditor.hideUnchangedRegions.enabled` | `true` | `false` |
+| `diffEditor.hideUnchangedRegions.contextLineCount` | `1` | `3` |
+| `diffEditor.hideUnchangedRegions.minimumLineCount` | `2` | `3` |
+| `diffEditor.hideUnchangedRegions.revealLineCount` | `10` | `20` |
+
+To get the old behaviour back everywhere, set `"diffEditor.hideUnchangedRegions.enabled": false`
+in your user settings; your own value always wins over an extension's default. You can also
+toggle it per diff with **Toggle Collapse Unchanged Regions** (the diff editor's title bar or the Command Palette). VS Code
+has no way to scope this to IntentumDiff's diffs only.
+
 ## Incomplete reviews
 
 Sometimes the engine finds that the old and new file differ but cannot explain

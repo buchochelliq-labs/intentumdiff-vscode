@@ -13,6 +13,9 @@ redesign: configurable highlights, onboarding and settings, and image review.
   so a repository's `.vscode/settings.json` can no longer send your summaries and key
   elsewhere. **IntentumDiff: Revoke LLM Consent** withdraws consent; clearing the key does
   too. Consent given to an earlier version is asked for again once.
+- Documented that installing IntentumDiff turns on **Hide Unchanged Regions** in every diff
+  editor, Git's included (VS Code applies an extension's defaults globally), with the four
+  values it sets and how to turn it back off. It was never written down.
 - When the engine can't start, the Changes view shows "Engine couldn't start" with the
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to
