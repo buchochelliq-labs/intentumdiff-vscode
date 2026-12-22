@@ -78,3 +78,11 @@ test("rendered webviews use codicons, not custom chrome SVG", () => {
     assert.deepEqual(chrome.match(/<svg\b[^>]*>/gu) ?? [], [], `${surface}: custom <svg> in chrome`);
   }
 });
+
+test("image hotspot badges use the theme's badge colour pair, readable in every theme", () => {
+  const { styles } = require("../src/reviewWebviewStyles") as typeof import("../src/reviewWebviewStyles");
+  const css = styles();
+  const badge = /\.asset-hotspot-badge\s*\{[^}]*\}/u.exec(css)?.[0] ?? "";
+  assert.match(badge, /background:var\(--vscode-badge-background/u);
+  assert.match(badge, /color:var\(--vscode-badge-foreground/u);
+});
