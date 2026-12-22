@@ -57,3 +57,42 @@ test("a visible image diff editor keeps the review refreshing, and opening one s
   assert.match(resolve, /this\.editors\.delete\(editor\);\s*this\.host\.onVisibilityChanged\(\);/u);
   assert.match(resolve, /this\.host\.onVisibilityChanged\(\);\s*await this\.render\(editor\);/u);
 });
+
+test("Alt+] / Alt+[ step through an image's changed regions in the image editor", async () => {
+  const Module = require("node:module") as { _load: (request: string, parent: unknown, isMain: boolean) => unknown };
+  const originalLoad = Module._load;
+  Module._load = (request, parent, isMain) => request === "vscode"
+    ? { window: { registerCustomEditorProvider: () => ({ dispose() {} }) }, commands: { executeCommand: async () => undefined }, Uri: { joinPath: () => ({}) } }
+    : originalLoad(request, parent, isMain);
+  try {
+    const { ImageDiffEditorProvider } = require("../src/imageDiffEditor") as typeof import("../src/imageDiffEditor");
+    const host = { modelForUri: async () => undefined, handleMessage() {}, compareRef: () => "HEAD", onVisibilityChanged() {} };
+    const provider = new ImageDiffEditorProvider({} as never, host);
+    const panel = (active: boolean) => {
+      const posted: unknown[] = [];
+      return {
+        posted, active, visible: true,
+        webview: { options: {}, html: "", cspSource: "c", postMessage: async (message: unknown) => { posted.push(message); return true; }, onDidReceiveMessage: () => ({ dispose() {} }) },
+        onDidDispose: () => ({ dispose() {} }), onDidChangeViewState: () => ({ dispose() {} }),
+      };
+    };
+    const background = panel(false);
+    const focused = panel(true);
+    await provider.resolveCustomEditor({ uri: { fsPath: "/a.png" } } as never, background as never);
+    assert.equal(provider.postToActive("nextChange"), false, "no image editor has focus: the review panel gets it");
+    await provider.resolveCustomEditor({ uri: { fsPath: "/b.png" } } as never, focused as never);
+    assert.equal(provider.postToActive("previousChange"), true);
+    assert.deepEqual(focused.posted, [{ command: "previousChange" }]);
+    assert.deepEqual(background.posted, []);
+  } finally {
+    Module._load = originalLoad;
+  }
+  const keys = (pkg as unknown as { contributes: { keybindings: Array<{ command: string; key: string; when: string }> } }).contributes.keybindings
+    .filter((binding) => binding.when === "activeCustomEditorId == 'intentumdiff.imageDiff'");
+  assert.deepEqual(keys.map((binding) => [binding.key, binding.command]).sort(), [
+    ["alt+[", "intentumdiff.reviewPanel.previousChange"],
+    ["alt+]", "intentumdiff.reviewPanel.nextChange"],
+  ]);
+  const extension = readFileSync(path.join(root, "src", "extension.ts"), "utf8");
+  assert.match(extension, /if \(!this\.imageDiffEditors\?\.postToActive\("nextChange"\)\) \{\s*this\.reviewPanelController\?\.postPanelCommand\("nextChange"\);/u);
+});
