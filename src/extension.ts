@@ -371,6 +371,8 @@ class PysdController implements vscode.Disposable {
   private paused = false;
   private overlaysVisible = true;
   private hideComments = false;
+  /** "range" marks the exact changed range; "line" draws a strip at the start of each changed line. */
+  private lineHighlight: LineHighlightStyle = "range";
 
   // Category accents (overview-ruler ticks, borders, inline markers) use the
   // contributed intentumdiff.semanticChanges.* tokens so the live overlay shares
@@ -438,6 +440,16 @@ class PysdController implements vscode.Disposable {
       overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.incomplete"),
       overviewRulerLane: vscode.OverviewRulerLane.Full,
     }),
+  };
+
+  // The whole-line alternative to the range styles above: a 3 px strip in the category colour
+  // at the start of each changed line, plus the same overview-ruler tick.
+  private readonly lineStripTypes: Partial<Record<DecorationLike["kind"], vscode.TextEditorDecorationType>> = {
+    addition: lineStrip("addition"),
+    deletion: lineStrip("deletion"),
+    modification: lineStrip("modification"),
+    move: lineStrip("movedCode"),
+    refactoring: lineStrip("refactoring"),
   };
 
   private readonly semanticLineHintDecoration = vscode.window.createTextEditorDecorationType({
@@ -597,6 +609,7 @@ class PysdController implements vscode.Disposable {
       vscode.commands.registerCommand("intentumdiff.exportDiagnostics", () => this.telemetry.exportDiagnosticsReport()),
       vscode.commands.registerCommand("intentumdiff.cycleReviewGrouping", () => this.cycleReviewGrouping()),
       vscode.commands.registerCommand("intentumdiff.toggleReviewGroupBy", () => this.toggleReviewGroupBy()),
+      vscode.commands.registerCommand("intentumdiff.toggleLineHighlight", () => this.toggleLineHighlight()),
       vscode.commands.registerCommand(
         "intentumdiff.openReviewPanel",
         (payload?: OpenReviewPayload | ReviewTreeNode | ReviewWebviewPayload) => this.openReviewPanel(payload),
@@ -784,8 +797,8 @@ class PysdController implements vscode.Disposable {
     this.clearTimers();
     this.serverSessions.disposeAll();
     this.clearVisuals();
-    for (const decorationType of Object.values(this.decorationTypes)) {
-      decorationType.dispose();
+    for (const decorationType of [...Object.values(this.decorationTypes), ...Object.values(this.lineStripTypes)]) {
+      decorationType?.dispose();
     }
     this.semanticLineHintDecoration.dispose();
   }
@@ -2922,12 +2935,25 @@ class PysdController implements vscode.Disposable {
       current.push(options);
       byKind.set(decoration.kind, current);
     }
+    const strips = this.lineHighlight === "line";
     for (const [kind, decorationType] of Object.entries(this.decorationTypes)) {
-      editor.setDecorations(
-        decorationType,
-        byKind.get(kind as DecorationLike["kind"]) ?? [],
-      );
+      const stripped = strips && this.lineStripTypes[kind as DecorationLike["kind"]] !== undefined;
+      editor.setDecorations(decorationType, stripped ? [] : byKind.get(kind as DecorationLike["kind"]) ?? []);
     }
+    for (const [kind, decorationType] of Object.entries(this.lineStripTypes)) {
+      if (decorationType) {
+        editor.setDecorations(decorationType, strips ? byKind.get(kind as DecorationLike["kind"]) ?? [] : []);
+      }
+    }
+  }
+
+  private async toggleLineHighlight(): Promise<void> {
+    const next: LineHighlightStyle = this.lineHighlight === "line" ? "range" : "line";
+    await vscode.workspace.getConfiguration("intentumdiff")
+      .update("visualization.lineHighlight", next, vscode.ConfigurationTarget.Global);
+    this.readVisualSettings();
+    this.refreshVisibleDecorations();
+    this.flashStatus(next === "line" ? "IntentumDiff: whole-line highlights" : "IntentumDiff: exact-range highlights");
   }
 
   private resolveDocument(document: vscode.TextDocument):
@@ -3069,6 +3095,8 @@ class PysdController implements vscode.Disposable {
   private readVisualSettings(): void {
     const config = vscode.workspace.getConfiguration("intentumdiff");
     this.hideComments = config.get("diff.hideComments", false);
+    this.lineHighlight = normalizeLineHighlight(config.get("visualization.lineHighlight"));
+    void vscode.commands.executeCommand("setContext", "intentumdiff.lineHighlight", this.lineHighlight);
   }
 
   private setWorkspaceStatus(text: string, tooltip?: string, severity?: StatusSeverity): void {
@@ -3189,4 +3217,21 @@ class PysdController implements vscode.Disposable {
       this.output.appendLine(message);
     }
   }
+}
+
+type LineHighlightStyle = "range" | "line";
+
+function normalizeLineHighlight(value: unknown): LineHighlightStyle {
+  return value === "line" ? "line" : "range";
+}
+
+function lineStrip(color: string): vscode.TextEditorDecorationType {
+  return vscode.window.createTextEditorDecorationType({
+    isWholeLine: true,
+    borderStyle: "solid",
+    borderWidth: "0 0 0 3px",
+    borderColor: new vscode.ThemeColor(`intentumdiff.semanticChanges.${color}`),
+    overviewRulerColor: new vscode.ThemeColor(`intentumdiff.semanticChanges.${color}`),
+    overviewRulerLane: vscode.OverviewRulerLane.Right,
+  });
 }
