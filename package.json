@@ -86,6 +86,18 @@
         "description": "Review the intent behind your changes: pick a base ref, run a semantic review, read the intent, mind the guardrails, and pipe out release notes.",
         "steps": [
           {
+            "id": "intentumdiff.gettingStarted.installEngine",
+            "title": "Install the engine",
+            "description": "IntentumDiff's engine runs on your machine. Install it once with pip (it is a pre-release, so --pre is needed):\npip install --pre intentumdiff-python\n[Copy install command](command:intentumdiff.copyEngineInstallCommand)\n[Check the engine](command:intentumdiff.restartServer)",
+            "media": {
+              "markdown": "media/walkthroughs/install-engine.md"
+            },
+            "completionEvents": [
+              "onCommand:intentumdiff.copyEngineInstallCommand",
+              "onCommand:intentumdiff.restartServer"
+            ]
+          },
+          {
             "id": "intentumdiff.gettingStarted.baseRef",
             "title": "Choose what to compare",
             "description": "Compare your working tree with HEAD (the default), a branch, a tag or a commit.\n[Pick a base ref](command:intentumdiff.pickBaseRef)",
@@ -371,6 +383,10 @@
         "title": "IntentumDiff: Restart LiveServer"
       },
       {
+        "command": "intentumdiff.copyEngineInstallCommand",
+        "title": "IntentumDiff: Copy Engine Install Command"
+      },
+      {
         "command": "intentumdiff.diffActiveFile",
         "title": "IntentumDiff: Diff Active File"
       },
@@ -575,11 +591,11 @@
     "viewsWelcome": [
       {
         "view": "intentumdiff.review",
-        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded.\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with `intentumdiff.ref` (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)"
+        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded. Needs the IntentumDiff engine: pip install --pre intentumdiff-python ([copy](command:intentumdiff.copyEngineInstallCommand)).\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with the intentumdiff.ref setting (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)"
       },
       {
         "view": "intentumdiff.semanticChanges",
-        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded.\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with `intentumdiff.ref` (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)"
+        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded. Needs the IntentumDiff engine: pip install --pre intentumdiff-python ([copy](command:intentumdiff.copyEngineInstallCommand)).\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with the intentumdiff.ref setting (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)"
       }
     ],
     "menus": {
