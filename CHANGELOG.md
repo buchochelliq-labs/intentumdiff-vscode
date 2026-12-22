@@ -13,6 +13,12 @@ redesign: configurable highlights, onboarding and settings, and image review.
   so a repository's `.vscode/settings.json` can no longer send your summaries and key
   elsewhere. **IntentumDiff: Revoke LLM Consent** withdraws consent; clearing the key does
   too. Consent given to an earlier version is asked for again once.
+- No more dead ends on files IntentumDiff couldn't review. Opening a file the engine failed
+  on or skipped shows its plain native diff and says why there is no semantic view, instead
+  of a notification and nothing else; its review page offers **Open native diff**, and no
+  longer offers Retry for a skipped file, which could never succeed. Changed images open in
+  their own image editor from the Changes tree and the Intent Review page too, not in the
+  shared review panel.
 - When the engine can't start, the Changes view shows "Engine couldn't start" with the
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to
