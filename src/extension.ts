@@ -150,6 +150,7 @@ import {
   type SemanticOnlyProjection,
 } from "./semanticOnlyDiff";
 import { IMAGE_DIFF_VIEW_TYPE, ImageDiffEditorProvider } from "./imageDiffEditor";
+import { GitWorkTreeCache } from "./gitWorkTree";
 import { keysAffecting, planGlobalMigration, readRenamedSetting, renamedSettingScopes } from "./settingsMigration";
 import { VISIBLE_CHANGE_TYPES, visibleChangeTypeWrites } from "./visibleChangeTypes";
 import type { CommitDiff, DecorationLike, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
@@ -323,6 +324,8 @@ class PysdController implements vscode.Disposable {
   private readonly diffSurfaces: DiffSurfaceController;
   // Live diffs keyed by working-file URI so intent CodeLens appears on the
   // editing buffer (not only inside the diff editor).
+  private readonly gitWorkTrees = new GitWorkTreeCache();
+  private noGitRepository = false;
   private readonly liveIntentContexts = new Map<string, { diff: SemanticDiff; folderUri: string; relativePath: string }>();
   private readonly navigationIndexes = new Map<string, number>();
   private readonly reviewFiles = new Map<string, ReviewFile>();
@@ -1416,9 +1419,14 @@ class PysdController implements vscode.Disposable {
     if (existing) {
       clearTimeout(existing);
     }
+    const folderPath = target.folder.uri.fsPath;
     const timer = setTimeout(() => {
       this.timers.delete(key);
-      this.diffDocument(document);
+      void this.gitWorkTrees.check(folderPath).then((state) => {
+        if (state !== "not-a-repository") {
+          this.diffDocument(document);
+        }
+      });
     }, readLiveServerSettings().debounceMs);
     this.timers.set(key, timer);
   }
@@ -1720,6 +1728,11 @@ class PysdController implements vscode.Disposable {
    *  repeated failed starts. Every caller then fails the same way a crash does (pending files
    *  become errors, the engine row shows the cause), instead of leaving files "Analyzing". */
   private ensureSession(folder: vscode.WorkspaceFolder): ServerSession | undefined {
+    // Outside a git repository there is nothing to compare against; don't start the engine
+    // just to report that as an error.
+    if (this.gitWorkTrees.peek(folder.uri.fsPath) === "not-a-repository") {
+      return undefined;
+    }
     try {
       return this.serverSessions.ensure(folder);
     } catch (error) {
@@ -2056,8 +2069,29 @@ class PysdController implements vscode.Disposable {
         return;
       }
 
-      this.setWorkspaceStatus(`IntentumDiff: reviewing 0/${folders.length}`);
-      for (const folder of folders) {
+      // Ask git afresh on every review, so a `git init` since the last one is noticed.
+      this.gitWorkTrees.clear();
+      const states = await Promise.all(folders.map((folder) => this.gitWorkTrees.check(folder.uri.fsPath)));
+      if (this.reviewGeneration !== dispatchGeneration) {
+        return;
+      }
+      const reviewable = folders.filter((_, index) => states[index] !== "not-a-repository");
+      for (const folder of folders.filter((_, index) => states[index] === "not-a-repository")) {
+        this.output.appendLine(`Semantic review: skipped ${folder.name}: not inside a git repository.`);
+      }
+      this.setNoGitRepository(reviewable.length === 0);
+      if (reviewable.length === 0) {
+        // Not an error: there is simply no git history to compare with. The Changes view
+        // explains it and offers to initialize a repository.
+        this.setWorkspaceStatus(
+          "IntentumDiff: not a git repository",
+          "IntentumDiff reviews changes against git history. Initialize a repository, or open a folder inside one.",
+        );
+        return;
+      }
+
+      this.setWorkspaceStatus(`IntentumDiff: reviewing 0/${reviewable.length}`);
+      for (const folder of reviewable) {
         const folderUri = folder.uri.toString();
         this.setReviewPlaceholder(
           folder,
@@ -3258,6 +3292,14 @@ class PysdController implements vscode.Disposable {
     this.hideComments = readRenamedSetting(config, "visualization.hideComments", false);
     this.lineHighlight = normalizeLineHighlight(config.get("visualization.lineHighlight"));
     void vscode.commands.executeCommand("setContext", "intentumdiff.lineHighlight", this.lineHighlight);
+  }
+
+  private setNoGitRepository(value: boolean): void {
+    if (this.noGitRepository === value) {
+      return;
+    }
+    this.noGitRepository = value;
+    void vscode.commands.executeCommand("setContext", "intentumdiff.noGitRepository", value);
   }
 
   private setWorkspaceStatus(text: string, tooltip?: string, severity?: StatusSeverity): void {

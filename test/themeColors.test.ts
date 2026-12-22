@@ -400,10 +400,11 @@ test("theme-native ratchet: chrome hex literals never increase (issue #27)", () 
 
 test("onboarding offers actions: welcome views, walkthrough steps and a base-ref picker", () => {
   const contributes = packageJson.contributes as typeof packageJson.contributes & {
-    viewsWelcome?: Array<{ view: string; contents: string }>;
+    viewsWelcome?: Array<{ view: string; contents: string; when?: string }>;
     walkthroughs?: Array<{ steps: Array<{ id: string; description: string; completionEvents?: string[]; media?: { markdown?: string } }> }>;
   };
-  for (const view of contributes?.viewsWelcome ?? []) {
+  // The not-a-repository welcome offers git init instead (gitWorkTree.test.ts).
+  for (const view of (contributes?.viewsWelcome ?? []).filter((entry) => entry.when !== "intentumdiff.noGitRepository")) {
     assert.match(view.contents, /\(command:intentumdiff\.refreshReview\)/u, `${view.view} offers a review`);
     assert.match(view.contents, /\(command:intentumdiff\.pickBaseRef\)/u, `${view.view} offers a base-ref pick`);
   }
