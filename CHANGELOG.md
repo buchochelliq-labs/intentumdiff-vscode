@@ -28,6 +28,47 @@ redesign: configurable highlights, onboarding and settings, and image review.
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to
   show the raw error and try to open a diff of a file that doesn't exist.
+- New users are told to install the engine. The walkthrough starts with **Install the
+  engine** (`pip install --pre intentumdiff-python`, with Copy and Check buttons), the empty
+  Changes view names the prerequisite, and the "IntentumDiff was not found" notification
+  has **Copy Install Command**, which then offers to open a terminal or restart the engine.
+  The not-found message now says to restart VS Code if a fresh install still isn't on its
+  PATH, instead of "reload the window", which keeps the old PATH.
+- The review panel shows only what the engine reported. The Intent tab's "Score" and
+  "Overall confidence" percentage are gone: they were computed by the extension, not the
+  engine, and read 89% for a file with no changes. The Release Notes headline says
+  "Incomplete review" when the engine could not explain a change, and "No changes in this
+  file." when there are none, instead of "formatting or noise only". A change the engine put
+  only in a style or noise group is no longer counted as a semantic change, and a block with
+  no semantic line is labelled "Text change", not "Semantic hunk".
+- Keyboard and screen-reader fixes in the review webviews. Arrow keys, Home and End scroll
+  the Intent Review page again (they were captured even with nothing to step through). The
+  closed Filters and Selection panels no longer take Tab focus while invisible, and no
+  longer make the page scroll sideways. Review tabs are announced as tabs with the selected
+  one marked, and group, file, panel and filter toggles announce whether they are expanded,
+  pinned or active.
+- No more dead ends on files IntentumDiff couldn't review. Opening a file the engine failed
+  on or skipped shows its plain native diff and says why there is no semantic view, instead
+  of a notification and nothing else; its review page offers **Open native diff**, and no
+  longer offers Retry for a skipped file, which could never succeed. Changed images open in
+  their own image editor from the Changes tree and the Intent Review page too, not in the
+  shared review panel.
+- The LLM explainer says why it fell back to the built-in explanation instead of failing
+  silently: no API key stored, the host rejecting the key (with the HTTP status), a server
+  error, no Copilot model, a timeout or a network error. Each reason is shown once per
+  session, with **Set Key** or **Open Settings**, and written to the IntentumDiff output
+  log every time. Closing a hover while it waits is not reported.
+- Documented that installing IntentumDiff turns on **Hide Unchanged Regions** in every diff
+  editor, Git's included (VS Code applies an extension's defaults globally), with the four
+  values it sets and how to turn it back off. It was never written down.
+- Clearer states when there is nothing to review. With no folder open the status bar says
+  "no folder open" instead of "review clean". When the workspace review fails, the Changes
+  view says "Review couldn't run" with the reason in plain words (the folder isn't a git
+  repository, the repository has no commits yet, the base ref doesn't exist), not the raw
+  engine message. **Open Semantic Diff** and **Open Semantic Change**, which only work on a
+  tree row, are no longer listed in the Command Palette. **Show/Hide Comment Changes**
+  writes where the setting is already set, like the other display toggles, and counts read
+  "1 group", "1 guardrail" instead of "1 groups".
 - Region numbers on an image diff use the theme's badge colours, so they are readable in
   dark themes.
 - An image review opens on the before and after pictures side by side when the engine
@@ -73,7 +114,7 @@ redesign: configurable highlights, onboarding and settings, and image review.
   or WEBP; an image with no changes says so and offers VS Code's own image viewer. A deleted
   image still opens in the review panel. VS Code's image preview stays the default editor.
 
-## 0.0.5 — pre-release (unreleased)
+## 0.0.5 — 2026-12-22 (pre-release)
 
 Ships on the pre-release channel, like 0.0.4. The review is reorganised around intent: what a
 change does comes first, the files it touches second.
@@ -119,7 +160,7 @@ change does comes first, the files it touches second.
   palette that ignored light themes) now derive from `--vscode-*` tokens. A new test fails on
   any colour literal or custom SVG in the rendered panel, dashboard or diagnostics HTML.
 
-## 0.0.4 — pre-release (unreleased)
+## 0.0.4 — 2026-12-04 (pre-release)
 
 Ships on the pre-release channel, like 0.0.3.
 
@@ -140,7 +181,7 @@ Ships on the pre-release channel, like 0.0.3.
   unchanged; an orchestrated one never reads repository variables and publishes only on a tag
   the orchestrator made.
 
-## 0.0.3 — pre-release (unreleased)
+## 0.0.3 — 2026-11-18 (pre-release)
 
 Ships on the Marketplace and Open VSX **pre-release channel**, like 0.0.2: install it with
 "Switch to Pre-Release Version" on the extension page.
