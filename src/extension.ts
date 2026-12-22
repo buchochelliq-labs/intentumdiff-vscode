@@ -151,6 +151,7 @@ import {
 } from "./semanticOnlyDiff";
 import { IMAGE_DIFF_VIEW_TYPE, ImageDiffEditorProvider } from "./imageDiffEditor";
 import { keysAffecting, planGlobalMigration, readRenamedSetting } from "./settingsMigration";
+import { VISIBLE_CHANGE_TYPES, visibleChangeTypeWrites } from "./visibleChangeTypes";
 import type { CommitDiff, DecorationLike, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
 import {
   DiagnosticsParserCall,
@@ -881,21 +882,12 @@ class PysdController implements vscode.Disposable {
 
   private async configureVisibleChangeTypes(): Promise<void> {
     const config = vscode.workspace.getConfiguration("intentumdiff");
-    const options = [
-      { label: "Additions", setting: "visualization.showAdditions" },
-      { label: "Deletions", setting: "visualization.showDeletions" },
-      { label: "Modifications", setting: "visualization.showModifications" },
-      { label: "Moves and Refactorings", setting: "visualization.movedCode" },
-      { label: "Inline Deletion Markers", setting: "visualization.inlineDeletionMarkers" },
-      { label: "Comment Changes", setting: "visualization.hideComments", inverted: true },
-    ];
+    const shownNow = new Map(VISIBLE_CHANGE_TYPES.map((type) => [
+      type.setting,
+      type.inverted ? !readRenamedSetting(config, type.setting, false) : config.get(type.setting, true),
+    ]));
     const picked = await vscode.window.showQuickPick(
-      options.map((option) => ({
-        ...option,
-        picked: option.inverted
-          ? !readRenamedSetting(config, option.setting, false)
-          : config.get(option.setting, true),
-      })),
+      VISIBLE_CHANGE_TYPES.map((type) => ({ ...type, picked: shownNow.get(type.setting) })),
       {
         canPickMany: true,
         title: "IntentumDiff visible change types",
@@ -904,12 +896,11 @@ class PysdController implements vscode.Disposable {
     if (!picked) {
       return;
     }
-    const visible = new Set(picked.map((item) => item.setting));
-    await Promise.all(options.map((option) => config.update(
-      option.setting,
-      option.inverted ? !visible.has(option.setting) : visible.has(option.setting),
-      vscode.ConfigurationTarget.Workspace,
-    )));
+    // Only what changed, at the scope that defines it (user settings when nothing does), so
+    // accepting unchanged writes nothing and the picker also works with no folder open.
+    for (const write of visibleChangeTypeWrites(shownNow, new Set(picked.map((item) => item.setting)))) {
+      await updateSettingWhereDefined(write.setting, write.value);
+    }
     this.readVisualSettings();
     this.refreshVisibleDecorations();
     void this.diffSurfaces.refreshOpenSemanticOnly();
