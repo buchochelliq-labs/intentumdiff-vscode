@@ -5,6 +5,7 @@
 import * as path from "path";
 import { writeFile } from "fs/promises";
 import * as vscode from "vscode";
+import { l10n } from "./l10n";
 import {
   createDiagnosticsNonce,
   diagnosticsReportMarkdown,
@@ -219,8 +220,8 @@ export class ReviewTelemetryService {
       { label: "JSON", description: "Machine-readable diagnostics report", extension: "json" },
       { label: "Markdown", description: "Human-readable diagnostics summary", extension: "md" },
     ], {
-      title: "Export IntentumDiff diagnostics",
-      placeHolder: "Choose report format",
+      title: l10n.t("Export IntentumDiff diagnostics"),
+      placeHolder: l10n.t("Choose report format"),
     });
     if (!selected) {
       return;
@@ -242,6 +243,6 @@ export class ReviewTelemetryService {
       ? `${JSON.stringify(report, null, 2)}\n`
       : diagnosticsReportMarkdown(report);
     await writeFile(uri.fsPath, content, "utf8");
-    void vscode.window.showInformationMessage(`IntentumDiff diagnostics exported to ${uri.fsPath}`);
+    void vscode.window.showInformationMessage(l10n.t("IntentumDiff diagnostics exported to {0}", uri.fsPath));
   }
 }

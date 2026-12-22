@@ -6,6 +6,7 @@ import * as vm from "node:vm";
 import { JSDOM } from "jsdom";
 import type { ReviewFile } from "../src/reviewModel";
 import { buildReviewPanelModel, renderPanelHtml } from "../src/reviewWebviewModel";
+import { l10nModule } from "./l10nStub";
 
 const file = (status: "error" | "skipped", extra: Partial<ReviewFile>): ReviewFile =>
   ({ folderName: "repo", folderUri: "file:///repo", relativePath: "src/broken.ts", status, ...extra } as ReviewFile);
@@ -32,7 +33,7 @@ test("a skipped file offers its native diff and no Retry, which could never succ
 function load(name: string, overrides: Record<string, unknown>): any {
   const source = readFileSync(path.join(__dirname, "../src", `${name}.js`), "utf8");
   const exports = {};
-  vm.runInNewContext(source, { exports, require: (id: string) => overrides[id] ?? {}, setTimeout, clearTimeout, console });
+  vm.runInNewContext(source, { exports, require: (id: string) => overrides[id] ?? (id === "./l10n" ? l10nModule : {}), setTimeout, clearTimeout, console });
   return exports;
 }
 

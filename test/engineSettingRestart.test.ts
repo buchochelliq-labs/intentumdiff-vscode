@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import * as vm from "node:vm";
 import * as ts from "typescript";
+import { l10nModule } from "./l10nStub";
 
 test("changing the runtime engine disposes the old server and schedules a fresh review", () => {
   const source = readFileSync(path.join(__dirname, "../src/extension.js"), "utf8");
@@ -20,7 +21,7 @@ test("changing the runtime engine disposes the old server and schedules a fresh 
   assert.ok(callback, "use the configuration callback actually registered by activate()");
   const exports: any = {};
   vm.runInNewContext(source + "\nexports.Controller = PysdController;", {
-    exports, require: (name: string) => name === "vscode" ? { window: {} } : {},
+    exports, require: (name: string) => name === "vscode" ? { window: {} } : name === "./l10n" ? l10nModule : {},
   });
   const calls: string[] = [];
   const controller = Object.create(exports.Controller.prototype);

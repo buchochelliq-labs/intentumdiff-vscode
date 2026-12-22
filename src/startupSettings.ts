@@ -2,6 +2,7 @@
 // where it takes effect, moving renamed user settings, and warning about the retired
 // pre-rebrand extension. Extracted from extension.ts.
 import * as vscode from "vscode";
+import { l10n } from "./l10n";
 import { settingWriteScope } from "./config";
 import { planGlobalMigration, renamedSettingScopes } from "./settingsMigration";
 
@@ -38,9 +39,7 @@ export function warnAboutRetiredExtension(): void {
   const uninstall = "Show me how";
   void vscode.window
     .showWarningMessage(
-      "The older 'IntentDiff' extension is still installed. It registers the same commands as " +
-        "IntentumDiff, so results may come from whichever loads first. Uninstall it to avoid " +
-        "confusing behaviour.",
+      l10n.t("The older 'IntentDiff' extension is still installed. It registers the same commands as IntentumDiff, so results may come from whichever loads first. Uninstall it to avoid confusing behaviour."),
       uninstall,
     )
     .then((choice) => {

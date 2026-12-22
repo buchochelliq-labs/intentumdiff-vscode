@@ -4,6 +4,7 @@
 // refresh. Review state, visuals, and editor-context flags stay host-side.
 import * as path from "path";
 import * as vscode from "vscode";
+import { l10n } from "./l10n";
 import { assertSafeRelativePath, baseRelativePathFor } from "./baseUri";
 import type { BaseContentProvider } from "./baseContentProvider";
 import type { EmptyContentProvider } from "./emptyContentProvider";
@@ -178,14 +179,14 @@ export class DiffSurfaceController {
         crossFileChange: payload.crossFileChange,
         message: "Cross-file summary has no single target file to open.",
       }, null, 2));
-      void vscode.window.showInformationMessage("IntentumDiff: cross-file summary has no single target file.");
+      void vscode.window.showInformationMessage(l10n.t("IntentumDiff: cross-file summary has no single target file."));
       return;
     }
     try {
       assertSafeRelativePath(payload.relativePath);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      void vscode.window.showWarningMessage(`IntentumDiff: cannot open semantic diff: ${message}`);
+      void vscode.window.showWarningMessage(l10n.t("IntentumDiff: cannot open semantic diff: {0}", message));
       return;
     }
     const filePayload: OpenFileReviewPayload = { ...payload, relativePath: payload.relativePath };
@@ -197,12 +198,12 @@ export class DiffSurfaceController {
     if (file?.status === "skipped" || file?.status === "error") {
       const reason = file.skippedReason ?? file.error ?? "it could not be reviewed semantically";
       if (isReviewStatusPath(filePayload.relativePath)) {
-        void vscode.window.showInformationMessage(`IntentumDiff: ${reason}`);
+        void vscode.window.showInformationMessage(l10n.t("IntentumDiff: {0}", reason));
         return;
       }
-      vscode.window.setStatusBarMessage(`IntentumDiff: no semantic view for ${filePayload.relativePath}, showing the plain diff`, 5000);
+      vscode.window.setStatusBarMessage(l10n.t("IntentumDiff: no semantic view for {0}, showing the plain diff", filePayload.relativePath), 5000);
       void vscode.window.showInformationMessage(
-        `IntentumDiff couldn't review ${filePayload.relativePath} (${reason}). Showing the plain diff.`,
+        l10n.t("IntentumDiff couldn't review {0} ({1}). Showing the plain diff.", filePayload.relativePath, reason),
       );
       unreviewed = true;
     }
@@ -238,7 +239,7 @@ export class DiffSurfaceController {
     if (mode === "semanticOnly" && !file?.diff) {
       // The full diff opens regardless, so this is narration of a successful fallback.
       // Status bar, not a notification. (#24)
-      vscode.window.setStatusBarMessage("IntentumDiff: showing full diff while the semantic review finishes…", 3000);
+      vscode.window.setStatusBarMessage(l10n.t("IntentumDiff: showing full diff while the semantic review finishes…"), 3000);
     }
     await this.openFullNativeDiff(filePayload, file?.diff, baseUri, modifiedUri, ref, title);
   }
