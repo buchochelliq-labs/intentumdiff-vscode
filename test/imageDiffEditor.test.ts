@@ -16,7 +16,7 @@ test("the image diff editor is offered under Open With for the image types the e
   // "option" keeps VS Code's own image preview as the default.
   assert.equal(editor.priority, "option");
   assert.deepEqual(editor.selector.map((s) => s.filenamePattern).sort(), ["*.jpeg", "*.jpg", "*.png", "*.webp"]);
-  assert.ok(pkg.activationEvents.includes("onCustomEditor:intentumdiff.imageDiff"));
+  // Contributing the custom editor is enough: VS Code activates the extension for it (1.74+).
 });
 
 test("the empty state is plain, escaped, theme-native and offers the default viewer", () => {
