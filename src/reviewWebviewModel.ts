@@ -66,6 +66,7 @@ import {
 import { buildReleaseNotes, releaseNotesSummary } from "./releaseNotes";
 import { explainChange, explainGroup, type IntentExplanation } from "./intentExplain";
 import { contentClassForDiff } from "./contentClass";
+import { buildReviewOverviewModel, renderReviewOverview, type ReviewOverviewModel } from "./reviewOverview";
 
 export type ReviewWebviewCommand =
   | "openCustomDiff"
@@ -141,6 +142,8 @@ export function normalizeReviewView(value: unknown, fallback: ReviewPanelView = 
 
 export interface ReviewDashboardModel {
   summary: ReviewSummary;
+  /** Intent-first overview; absent on the empty model. */
+  overview?: ReviewOverviewModel;
   files: ReviewDashboardFile[];
   fileGroups: ReviewDashboardFileGroup[];
   crossFileEntries: ReviewDashboardCrossFile[];
@@ -403,6 +406,7 @@ export function buildReviewDashboardModel(
   });
   return {
     summary,
+    overview: buildReviewOverviewModel(files),
     files: dashboardFiles,
     fileGroups,
     crossFileEntries: crossFileEntries.map((entry) => ({
@@ -1128,18 +1132,19 @@ function dashboardCockpit(model: ReviewDashboardModel): string {
     <main class="dashboard-workspace">
       ${dashboardDock("left", "Filters", "filter", dashboardFilters(model))}
       <section class="dashboard-board" aria-label="Changed files">
-        ${dashboardFuelPanel(model)}
-        ${dashboardTimelinePanel(model)}
+        ${renderReviewOverview(model.overview)}
         <div class="dashboard-board-heading">
           <div>
-            <h2>Changed files</h2>
-            <p>Top signals are shown first. Expand a file for full evidence.</p>
+            <h2>By file</h2>
+            <p>Expand a file for its full evidence.</p>
           </div>
           <span class="dashboard-board-count">${model.files.length}</span>
         </div>
         <div class="dashboard-file-list">
           ${fileList}
         </div>
+        ${dashboardFuelPanel(model)}
+        ${dashboardTimelinePanel(model)}
       </section>
       ${dashboardDock("right", "Selection", "detail", dashboardDetails(model))}
     </main>
@@ -1186,8 +1191,8 @@ function dashboardTopbar(model: ReviewDashboardModel): string {
   return `<header class="dashboard-topbar">
     <div class="dashboard-title">
       <p class="eyebrow brand-eyebrow">${iconSvg("brand")}<span>IntentumDiff review</span></p>
-      <h1>Semantic review cockpit</h1>
-      <p>Compact overview, docked context, and file-first review flow.</p>
+      <h1>Intent review</h1>
+      <p>What changed, grouped by what it does. Files and engine diagnostics follow.</p>
     </div>
     <nav class="dashboard-pills" aria-label="Review summary">
       ${dashboardSummaryPill("Files", summary.fileCount, "files")}
@@ -1388,7 +1393,7 @@ function fuelSparkline(values: number[]): string {
   const peak = Math.max(...safeValues, 1);
   const bars = safeValues.map((value, index) => {
     const height = Math.max(6, Math.min(100, value / peak * 100));
-    return `<i style="--bar-height:${height.toFixed(1)}%" title="${escapeHtml(`sample ${index + 1}: ${formatFuel(value)} fuel`)}"></i>`;
+    return `<i data-style="--bar-height:${height.toFixed(1)}%" title="${escapeHtml(`sample ${index + 1}: ${formatFuel(value)} fuel`)}"></i>`;
   }).join("");
   return `<span class="fuel-sparkline" aria-label="Recent fuel usage">${bars}</span>`;
 }
@@ -2097,7 +2102,7 @@ function fuelTimelineRow(call: FuelTelemetryCall, index: number, peakFuel: numbe
       <strong>${escapeHtml(`${index + 1}. ${call.language} ${call.func}${filename}`)}</strong>
       <span>${escapeHtml(call.status)}</span>
     </header>
-    ${consumed === undefined ? "" : `<div class="fuel-bar" style="--bar-width:${width.toFixed(1)}%"><i></i></div>`}
+    ${consumed === undefined ? "" : `<div class="fuel-bar" data-style="--bar-width:${width.toFixed(1)}%"><i></i></div>`}
     <footer>
       <span>${consumed === undefined ? "Unmetered" : `${escapeHtml(formatFuel(consumed))} fuel`}${call.callCount > 1 ? ` over ${call.callCount} calls` : ""}</span>
       <span>${percent !== undefined ? escapeHtml(`${percent.toFixed(percent < 10 ? 2 : 1)}% budget`) : "budget n/a"}</span>
@@ -2281,9 +2286,10 @@ function statLabel(kind: keyof DiffStats): string {
 }
 
 function page(title: string, body: string, options: RenderOptions): string {
-  // Inline style="--custom-property:..." attributes (fuel/overview/change bars)
-  // require 'unsafe-inline' in style-src; scripts stay nonce-locked.
-  const csp = `default-src 'none'; img-src ${options.cspSource} data:; style-src 'nonce-${options.nonce}' 'unsafe-inline' ${options.cspSource}; font-src ${options.cspSource}; script-src 'nonce-${options.nonce}' ${options.cspSource};`;
+  // No inline style="" attributes: with a nonce in style-src, CSP3 ignores 'unsafe-inline',
+  // so the browser drops them. Per-element values (bar widths, marker positions) are emitted
+  // as data-style="" and applied through CSSOM by the nonce'd script (applyDataStyles).
+  const csp = `default-src 'none'; img-src ${options.cspSource} data:; style-src 'nonce-${options.nonce}' ${options.cspSource}; font-src ${options.cspSource}; script-src 'nonce-${options.nonce}' ${options.cspSource};`;
   return `<!doctype html>
 <html lang="en">
 <head>

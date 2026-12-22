@@ -390,3 +390,48 @@ function installVscodeMock(): typeof vscodeTypes {
 
   return mock;
 }
+
+test("grouped by intent, the tree lists changes by what they do across files", () => {
+  const docsFile: ReviewFile = {
+    folderName: "repo",
+    folderUri: "file:///repo",
+    relativePath: "docs/guide.md",
+    status: "ready",
+    diff: {
+      language: "markdown",
+      change_groups: [{ kind: "MEANINGFUL_CHANGE", raw_change_indices: [0], old_labels: ["intro"], new_labels: ["intro"] }],
+      changes: [{ change_type: "MODIFICATION", description: "Reword intro" }],
+    },
+  };
+  const provider = new SemanticReviewTreeProvider();
+  provider.setGroupBy("intent");
+  provider.setFiles([reviewFile, docsFile]);
+
+  const groups = provider.getChildren();
+  assert.deepEqual(
+    groups.map((node) => node.kind === "intentGroup" ? node.group.category : node.kind),
+    ["guardrail", "behavior", "refactor", "moved", "content", "evidence"],
+  );
+
+  // Review-first groups open expanded; formatting, noise and raw evidence stay collapsed.
+  const [guardrails, behavior, , , content, evidence] = groups;
+  assert.equal(provider.getTreeItem(guardrails).collapsibleState, vscode.TreeItemCollapsibleState.Expanded);
+  assert.equal(provider.getTreeItem(evidence).collapsibleState, vscode.TreeItemCollapsibleState.Collapsed);
+  assert.equal(themeIconColorId(provider.getTreeItem(behavior).iconPath), "intentumdiff.semanticChanges.meaningful");
+
+  // A row under an intent group names its file and still opens the diff at its line.
+  const [behaviorRow] = provider.getChildren(behavior);
+  assert.ok(behaviorRow?.kind === "entry");
+  const behaviorItem = provider.getTreeItem(behaviorRow);
+  assert.match(String(behaviorItem.description), /^app\.py/u);
+  assert.equal(behaviorItem.command?.command, "intentumdiff.openSemanticDiff");
+  assert.equal((behaviorItem.command?.arguments?.[0] as { relativePath?: string }).relativePath, "src/app.py");
+
+  // A meaningful change in prose is a content edit, never "Behavior".
+  const contentRows = provider.getChildren(content);
+  assert.deepEqual(contentRows.map((node) => node.kind === "entry" ? node.file.relativePath : ""), ["docs/guide.md"]);
+
+  // Switching back restores the per-file tree.
+  provider.setGroupBy("file");
+  assert.ok(provider.getChildren().every((node) => node.kind !== "intentGroup"));
+});

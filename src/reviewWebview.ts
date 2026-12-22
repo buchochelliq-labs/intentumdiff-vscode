@@ -11,9 +11,20 @@ import {
 
 type MessageHandler = (message: ReviewWebviewMessage) => void | Promise<void>;
 
-export class ReviewDashboardWebviewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
-  private view: vscode.WebviewView | undefined;
-  private readonly disposables: vscode.Disposable[] = [];
+function disposeAll(disposables: vscode.Disposable[]): void {
+  for (const disposable of disposables.splice(0)) {
+    disposable.dispose();
+  }
+}
+
+/**
+ * The intent review page, hosted in the editor area. One panel at most: opening it again
+ * reveals the existing tab. The side bar keeps the native Changes tree.
+ */
+export class ReviewOverviewPanel implements vscode.Disposable {
+  private panel: vscode.WebviewPanel | undefined;
+  /** Listeners on the current panel only; disposed with it, so reopening does not pile them up. */
+  private readonly panelDisposables: vscode.Disposable[] = [];
 
   constructor(
     private readonly getModel: () => ReviewDashboardModel,
@@ -23,72 +34,91 @@ export class ReviewDashboardWebviewProvider implements vscode.WebviewViewProvide
   ) {}
 
   get visible(): boolean {
-    return this.view?.visible === true;
+    return this.panel?.visible === true;
   }
 
-  resolveWebviewView(webviewView: vscode.WebviewView): void {
-    this.view = webviewView;
-    webviewView.webview.options = {
-      enableScripts: true,
-      localResourceRoots: [],
-    };
-    this.disposables.push(
-      webviewView.webview.onDidReceiveMessage((message: unknown) => {
+  open(): void {
+    if (this.panel) {
+      this.panel.reveal(vscode.ViewColumn.Active, false);
+      return;
+    }
+    const codiconsRoot = this.extensionUri
+      ? vscode.Uri.joinPath(this.extensionUri, "node_modules", "@vscode", "codicons", "dist")
+      : undefined;
+    const panel = vscode.window.createWebviewPanel(
+      "intentumdiff.reviewOverview",
+      "Intent Review",
+      vscode.ViewColumn.Active,
+      {
+        enableScripts: true,
+        retainContextWhenHidden: true,
+        localResourceRoots: codiconsRoot ? [codiconsRoot] : [],
+      },
+    );
+    if (this.extensionUri) {
+      panel.iconPath = {
+        light: vscode.Uri.joinPath(this.extensionUri, "resources", "review-icon-light.svg"),
+        dark: vscode.Uri.joinPath(this.extensionUri, "resources", "review-icon-dark.svg"),
+      };
+    }
+    this.panel = panel;
+    let lastVisible = panel.visible;
+    this.panelDisposables.push(
+      panel.webview.onDidReceiveMessage((message: unknown) => {
         if (isReviewWebviewMessage(message)) {
           void this.handleMessage(message);
         }
       }),
-      webviewView.onDidDispose(() => {
-        if (this.view === webviewView) {
-          this.view = undefined;
+      // No re-render here: the page is retained while hidden and refresh() runs whenever the
+      // review data changes, so rebuilding on focus would only reset scroll and expanded rows.
+      // The event also fires for active-state changes, so report visibility only when it flips.
+      panel.onDidChangeViewState(() => {
+        if (panel.visible !== lastVisible) {
+          lastVisible = panel.visible;
+          this.handleVisibilityChange?.(lastVisible);
+        }
+      }),
+      panel.onDidDispose(() => {
+        if (this.panel === panel) {
+          this.panel = undefined;
+          disposeAll(this.panelDisposables);
         }
         this.handleVisibilityChange?.(false);
       }),
-      webviewView.onDidChangeVisibility(() => {
-        this.handleVisibilityChange?.(webviewView.visible);
-        if (webviewView.visible) {
-          this.refresh();
-        }
-      }),
     );
-    this.handleVisibilityChange?.(webviewView.visible);
+    this.handleVisibilityChange?.(panel.visible);
     this.refresh();
   }
 
   refresh(): void {
-    if (!this.view) {
+    if (!this.panel) {
       return;
     }
     const nonce = createNonce();
-    let codiconsUri: string | undefined;
-    if (this.extensionUri) {
-      const codiconsRoot = vscode.Uri.joinPath(this.extensionUri, "node_modules", "@vscode", "codicons", "dist");
-      this.view.webview.options = {
-        ...this.view.webview.options,
-        localResourceRoots: [...(this.view.webview.options.localResourceRoots ?? []), codiconsRoot],
-      };
-      codiconsUri = this.view.webview.asWebviewUri(vscode.Uri.joinPath(codiconsRoot, "codicon.css")).toString();
-    }
-    this.view.webview.html = renderDashboardHtml(this.getModel() ?? buildEmptyReviewDashboardModel(), {
+    const codiconsUri = this.extensionUri
+      ? this.panel.webview.asWebviewUri(
+        vscode.Uri.joinPath(this.extensionUri, "node_modules", "@vscode", "codicons", "dist", "codicon.css"),
+      ).toString()
+      : undefined;
+    this.panel.webview.html = renderDashboardHtml(this.getModel() ?? buildEmptyReviewDashboardModel(), {
       nonce,
-      cspSource: this.view.webview.cspSource,
+      cspSource: this.panel.webview.cspSource,
       codiconsUri,
     });
   }
 
   dispose(): void {
-    for (const disposable of this.disposables) {
-      disposable.dispose();
-    }
-    this.disposables.length = 0;
-    this.view = undefined;
+    disposeAll(this.panelDisposables);
+    this.panel?.dispose();
+    this.panel = undefined;
   }
 }
 
 export class ReviewPanelWebviewController implements vscode.Disposable {
   private panel: vscode.WebviewPanel | undefined;
   private currentModel: ReviewPanelModel | undefined;
-  private readonly disposables: vscode.Disposable[] = [];
+  /** Listeners on the current panel only; disposed with it, so reopening does not pile them up. */
+  private readonly panelDisposables: vscode.Disposable[] = [];
 
   constructor(
     private readonly extensionUri: vscode.Uri,
@@ -117,7 +147,8 @@ export class ReviewPanelWebviewController implements vscode.Disposable {
         light: vscode.Uri.joinPath(this.extensionUri, "resources", "review-icon-light.svg"),
         dark: vscode.Uri.joinPath(this.extensionUri, "resources", "review-icon-dark.svg"),
       };
-      this.disposables.push(
+      const panel = this.panel;
+      this.panelDisposables.push(
         this.panel.webview.onDidReceiveMessage((message: unknown) => {
           if (isReviewWebviewMessage(message)) {
             void this.handleMessage(message);
@@ -125,8 +156,11 @@ export class ReviewPanelWebviewController implements vscode.Disposable {
         }),
         this.panel.onDidChangeViewState(() => this.onActiveChange()),
         this.panel.onDidDispose(() => {
-          this.panel = undefined;
-          this.currentModel = undefined;
+          if (this.panel === panel) {
+            this.panel = undefined;
+            this.currentModel = undefined;
+            disposeAll(this.panelDisposables);
+          }
           this.onActiveChange();
         }),
       );
@@ -154,10 +188,7 @@ export class ReviewPanelWebviewController implements vscode.Disposable {
   }
 
   dispose(): void {
-    for (const disposable of this.disposables) {
-      disposable.dispose();
-    }
-    this.disposables.length = 0;
+    disposeAll(this.panelDisposables);
     this.panel?.dispose();
     this.panel = undefined;
     this.currentModel = undefined;

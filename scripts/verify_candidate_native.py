@@ -9,9 +9,14 @@ import stat
 import tarfile
 import zipfile
 
-COMPONENT_WHEEL_SHA256 = 'af0358a96a58a5c54b5f4daa105ecbc1343c35e5322cb5cf8595a13c4adbe29c'
-COMPONENT_CORE_COMMIT = '97bb60cf98e4155c2a7e5fec6404432a89c4aede'
-COMPONENT_PYTHON_COMMIT = '04285041a4f399cd274d78965bf6530add140ff3'
+# The parser components bundled in the native build must come from the same Python
+# 0.0.3b5 candidate that the Python leg pins (verify_candidate_wheel.py).
+COMPONENT_WHEEL_SHA256 = '677e19a1bf3befeb25ec39000c147f4987dab252fe58327c11e986f8aeaf3dec'
+COMPONENT_CORE_COMMIT = '05bbdab9445f88996754cc39d41a43ac5186af0f'
+COMPONENT_PYTHON_COMMIT = '72aab9714b9d71ef84c94818f41fffbb97ea9c64'
+COMPONENT_ARTIFACT_ID = 17423442056
+COMPONENT_WORKFLOW_RUN = 50761148233
+COMPONENT_ARCHIVE_SHA256 = '531cd68572bb0a6899f020fce907ca57290af1c327db86282bda96dc1a4c630e'
 TARBALL = 'intentumdiff-live-server-linux-x64.tar.gz'
 ROOT = 'intentumdiff-live-server'
 
@@ -110,9 +115,9 @@ def verify(archive_path, destination, *, expected_archive_sha256,
     if (components != provenance['components'] or components['wheel_sha256'] != COMPONENT_WHEEL_SHA256
             or components['component_core_commit'] != COMPONENT_CORE_COMMIT
             or components['python_commit'] != COMPONENT_PYTHON_COMMIT
-            or components.get('artifact_id') != 15291472606
-            or components.get('workflow_run') != 46212183468
-            or components.get('archive_sha256') != 'bb2196f6725737a3fe441fb531db40d5b666ba0a81780d2e51efeea686d6ca21'):
+            or components.get('artifact_id') != COMPONENT_ARTIFACT_ID
+            or components.get('workflow_run') != COMPONENT_WORKFLOW_RUN
+            or components.get('archive_sha256') != COMPONENT_ARCHIVE_SHA256):
         raise ValueError('Component provenance mismatch')
     wasm = json.loads(members['wasm/wasm_provenance.json'])
     artifacts = wasm['artifacts']

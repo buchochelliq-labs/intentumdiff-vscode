@@ -317,12 +317,73 @@ export function buildIntentLenses(diff: SemanticDiff, side: IntentSide): IntentL
   return lenses;
 }
 
-/** Rendered CodeLens title, e.g. `$(lightbulb) Meaningful · Behavior · Rename foo`. */
-export function lensTitle(lens: IntentLens): string {
-  const risk = lens.category.risk === "behavior" ? " · Behavior" : "";
-  // Non-code "content" changes already carry a content label (Docs/Config/…), so no
-  // extra risk suffix is added — the label itself says it isn't runtime behavior.
-  return `$(${lens.category.icon}) ${lens.category.label}${risk} · ${lens.why}`;
+/** Longest "what" shown in a CodeLens title; the tooltip carries the full text. */
+export const LENS_WHAT_MAX = 60;
+
+/**
+ * The category name shown in the editor, matching the Semantic Changes tree: a code
+ * change with behavior risk reads "Behavior", a refactoring reads "Refactor". Non-code
+ * content keeps its content label (Docs/Config/…). The engine-facing `label` is unchanged.
+ */
+export function intentDisplayLabel(category: IntentCategory): string {
+  if (category.risk === "behavior") {
+    return "Behavior";
+  }
+  if (category.kind === "REFACTORING") {
+    return "Refactor";
+  }
+  return category.label;
+}
+
+/** The display name for a change in a file of this content class: never "Behavior" for non-code. */
+export function intentDisplayLabelForContent(category: IntentCategory, contentClass: ContentClass): string {
+  return intentDisplayLabel(categoryForContent(category, contentClass));
+}
+
+/** Cut `text` to `max` characters at a word boundary where possible, ending in "…". */
+export function shortenWhat(text: string, max: number = LENS_WHAT_MAX): string {
+  const clean = text.replace(/\s+/gu, " ").trim();
+  if (clean.length <= max) {
+    return clean;
+  }
+  const cut = clean.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/** Rendered CodeLens title, e.g. `$(lightbulb) Behavior · Guard null input`. */
+export function lensTitle(lens: IntentLens, what: string = lens.why): string {
+  return `$(${lens.category.icon}) ${intentDisplayLabel(lens.category)} · ${shortenWhat(what)}`;
+}
+
+/**
+ * What a refactoring left behind that the diff no longer shows on this side: the old
+ * name next to a renamed symbol ("was total"), or the new name on the base side
+ * ("now subtotal"). Read from the engine's group labels or the change's node labels;
+ * undefined for every other kind, so inlay hints only appear where they add something.
+ */
+export function refactorResidue(diff: SemanticDiff, groupIndex: number, side: IntentSide): string | undefined {
+  let oldLabel: string | undefined;
+  let newLabel: string | undefined;
+  if (groupIndex >= 0) {
+    const group = (diff.change_groups ?? [])[groupIndex];
+    if (!group || group.kind !== "REFACTORING") {
+      return undefined;
+    }
+    oldLabel = group.old_labels?.find((label) => label.trim())?.trim();
+    newLabel = group.new_labels?.find((label) => label.trim())?.trim();
+  } else {
+    const change = (diff.changes ?? [])[-groupIndex - 1];
+    if (!change || kindForChange(change) !== "REFACTORING") {
+      return undefined;
+    }
+    oldLabel = change.old_node?.label?.trim() || undefined;
+    newLabel = change.new_node?.label?.trim() || undefined;
+  }
+  if (!oldLabel || !newLabel || oldLabel === newLabel) {
+    return undefined;
+  }
+  return side === "modified" ? `was ${oldLabel}` : `now ${newLabel}`;
 }
 
 /** The bits of an opened diff the provider needs, resolved per document URI. */

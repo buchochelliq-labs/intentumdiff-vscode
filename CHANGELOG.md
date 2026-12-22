@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.0.5 — pre-release (unreleased)
+
+Ships on the pre-release channel, like 0.0.4. The review is reorganised around intent: what a
+change does comes first, the files it touches second.
+
+- Runs on intentumdiff-python `0.0.3b5` (core `05bbdab`); install it with
+  `pip install --pre intentumdiff-python`. Acceptance pins the published b5 Linux wheel
+  (python `72aab97`, run 50761148233, wheel sha256 `677e19a1…3dec`, the same bytes PyPI
+  serves).
+- Intent CodeLens titles use the same names as the Changes tree and stay short: "Behavior ·
+  Guard null input" instead of "Meaningful · Behavior · Guard null input", with the
+  description cut at about 60 characters (the tooltip keeps the full text). Hovers and the
+  "Explain intent" quick action use the same names.
+- Inline hints no longer repeat each line's category, which the CodeLens already shows. They
+  now appear only for what a refactoring left behind: "was total" after a renamed symbol, or
+  "now subtotal" on the base side.
+- Stepping through semantic changes (Alt+] / Alt+[) briefly shows "change 3 of 7".
+- Semantic Changes groups a review by what it does, across files: Guardrails and Behavior
+  first, then Refactor, Moved, Content, Visual, added and deleted files and anything that
+  needs attention, with formatting, noise and raw evidence collapsed. Each row names its
+  file and opens the diff at the change. A title-bar button (or
+  `intentumdiff.review.groupBy`: `intent` | `file`) switches back to the per-file tree.
+- The review page opens in the editor area as **Intent Review** instead of living in the side
+  bar, which now holds only the Changes tree. It leads with a one-line summary, a proportion
+  bar, guardrails as a callout and the changes by intent; per-file detail, fuel diagnostics
+  and review history follow.
+- Intent Review's overview rows say what changed in plain words: the engine's description of
+  the change ("Update integer('1') -> integer('2') in function_definition('h')") and its impact
+  ("Changes a literal value"), never an internal rule id such as
+  `refinement.entity_child_content_changed (90%)` or an unchanged pair like "g -> g".
+- One IntentumDiff status bar item. Guardrails, fuel exhaustion and incomplete reviews colour it
+  with the theme's warning background, errors with the error background. Clicking it opens the
+  review, or the output log on an error. Toggle confirmations ("overlays shown", "comments
+  hidden", "semantic context N") flash briefly instead of replacing the review status. The
+  separate diff-mode item is gone: the editor title already toggles semantic-only and full diff,
+  and the mode now shows in the status tooltip.
+- Overlay, comment and change-type buttons appear in diff editors only, not on every file.
+  Commands that only work in a semantic diff or the review panel are hidden from the Command
+  Palette elsewhere. Show/Hide variants stay out of the palette; the Toggle commands remain.
+- New keybindings: Alt+] / Alt+[ step to the next and previous semantic change in an
+  IntentumDiff diff or the review panel. They give way to inline suggestions, which use the
+  same keys.
+- The review webviews follow the editor theme: 353 hard-coded `rgba()` colours (a navy
+  palette that ignored light themes) now derive from `--vscode-*` tokens. A new test fails on
+  any colour literal or custom SVG in the rendered panel, dashboard or diagnostics HTML.
+
 ## 0.0.4 — pre-release (unreleased)
 
 Ships on the pre-release channel, like 0.0.3.

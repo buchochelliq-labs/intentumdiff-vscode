@@ -1,4 +1,4 @@
-import { statusText } from "./mapper";
+import { statusText, summarizeDiff } from "./mapper";
 import { incompleteMessage } from "./reviewCompleteness";
 import type { SemanticDiff } from "./types";
 
@@ -9,7 +9,15 @@ export interface StatusContext {
   pending?: boolean;
   error?: boolean;
 }
-export interface StatusPresentation { text: string; tooltip: string; }
+export type StatusSeverity = "warning" | "error";
+export interface StatusPresentation { text: string; tooltip: string; severity?: StatusSeverity; }
+
+/** Warning-worthy outcomes of a settled review: guardrails, fuel exhaustion, incomplete coverage. */
+export function statusSeverityForDiff(diff: SemanticDiff): StatusSeverity | undefined {
+  const summary = summarizeDiff(diff);
+  const fuelExceeded = (diff.parse_errors ?? []).some((error) => error.includes("FUEL_EXCEEDED"));
+  return summary.guardrailCount > 0 || fuelExceeded || summary.incompleteMessage !== undefined ? "warning" : undefined;
+}
 
 // The visible comparison owns its status, even when background/live work finishes.
 export function statusForOwner(
@@ -17,12 +25,14 @@ export function statusForOwner(
   comparison?: StatusContext,
   live?: StatusContext,
   backgroundTooltip?: string,
+  backgroundSeverity?: StatusSeverity,
 ): StatusPresentation {
   const owner = comparison ?? live;
   if (!owner) {
     return {
       text: background,
       tooltip: backgroundTooltip ? `IntentumDiff workspace review\n\n${backgroundTooltip}` : "IntentumDiff workspace review",
+      severity: backgroundSeverity,
     };
   }
   const settled = !owner.error && !owner.pending && owner.diff !== undefined;
@@ -32,5 +42,6 @@ export function statusForOwner(
   // Core issue 252: an incomplete review carries core's message verbatim in the tooltip.
   const incomplete = settled ? incompleteMessage(owner.diff) : undefined;
   const tooltip = `${owner.relativePath}\nComparison: ${owner.baseline}`;
-  return { text, tooltip: incomplete !== undefined ? `${tooltip}\n\n${incomplete}` : tooltip };
+  const severity: StatusSeverity | undefined = owner.error ? "error" : settled ? statusSeverityForDiff(owner.diff!) : undefined;
+  return { text, tooltip: incomplete !== undefined ? `${tooltip}\n\n${incomplete}` : tooltip, severity };
 }

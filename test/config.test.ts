@@ -7,6 +7,7 @@ import {
   readTrustedExecutable,
   readTrustedSchemaAllowPrivateHosts,
   readTrustedSchemaFetchMode,
+  settingWriteScope,
 } from "../src/config";
 
 test("debounceSeconds converts milliseconds to seconds", () => {
@@ -165,4 +166,13 @@ test("schema private-host opt-in accepts global value", () => {
   });
 
   assert.equal(allow, true);
+});
+
+test("a settings toggle writes where the value is defined, so a workspace value cannot mask it (#161 review)", () => {
+  assert.equal(settingWriteScope(undefined), "global");
+  assert.equal(settingWriteScope({ defaultValue: "intent" }), "global");
+  assert.equal(settingWriteScope({ defaultValue: "intent", globalValue: "file" }), "global");
+  // A workspace value wins over user settings: writing Global here would change nothing.
+  assert.equal(settingWriteScope({ defaultValue: "intent", globalValue: "file", workspaceValue: "intent" }), "workspace");
+  assert.equal(settingWriteScope({ workspaceValue: "intent", workspaceFolderValue: "file" }), "workspaceFolder");
 });

@@ -1,4 +1,4 @@
-import { statusForOwner, type StatusContext } from "./statusOwnership";
+import { statusForOwner, type StatusContext, type StatusSeverity } from "./statusOwnership";
 import { panelReviewFile } from "./reviewPanelState";
 import * as path from "path";
 import { execFile } from "child_process";
@@ -25,6 +25,7 @@ import {
   readReviewMaxAutoRetries,
   readReviewDiffContextLines,
   readReviewDiffSurface,
+  readReviewGroupBy,
   readReviewGroupingMode,
   readSemanticOnlyOptions,
   resolveExecutableForFolder,
@@ -38,6 +39,7 @@ import {
   readTrustedExecutable,
   readTrustedSchemaAllowPrivateHosts,
   readTrustedSchemaFetchMode,
+  settingWriteScope,
 } from "./config";
 import { EMPTY_SCHEME, EmptyContentProvider } from "./emptyContentProvider";
 import {
@@ -101,7 +103,7 @@ import {
   type ReviewTreeNode,
 } from "./reviewTree";
 import {
-  ReviewDashboardWebviewProvider,
+  ReviewOverviewPanel,
   ReviewPanelWebviewController,
 } from "./reviewWebview";
 import { registerReviewTimelineProvider, ReviewTimelineProvider } from "./reviewTimeline";
@@ -216,6 +218,18 @@ interface IncrementalReviewRequest {
 /** The pre-rebrand extension id. Kept as a literal: it is history, not configuration. */
 const RETIRED_EXTENSION_ID = "buchochelliq-labs.intentdiff";
 
+/** Update an `intentumdiff.*` setting at the scope that currently defines it (see
+ *  settingWriteScope), so a toggle is never masked by a workspace value. */
+async function updateSettingWhereDefined(key: string, value: unknown): Promise<void> {
+  const config = vscode.workspace.getConfiguration("intentumdiff");
+  const target = {
+    workspaceFolder: vscode.ConfigurationTarget.WorkspaceFolder,
+    workspace: vscode.ConfigurationTarget.Workspace,
+    global: vscode.ConfigurationTarget.Global,
+  }[settingWriteScope(config.inspect(key))];
+  await config.update(key, value, target);
+}
+
 /**
  * Warn when the pre-rebrand extension is still installed alongside this one.
  *
@@ -267,8 +281,8 @@ class PysdController implements vscode.Disposable {
   private readonly status = vscode.window.createStatusBarItem("intentumdiff.comparisonStatus", vscode.StatusBarAlignment.Left, 20);
   private workspaceStatus = "IntentumDiff";
   private workspaceStatusTooltip: string | undefined;
+  private workspaceStatusSeverity: StatusSeverity | undefined;
   private readonly pendingLiveStatus = new Set<string>();
-  private readonly diffStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 20);
   private readonly reviewTree = new SemanticReviewTreeProvider();
   private readonly reviewTimeline = new ReviewTimelineProvider();
   private readonly baseContentProvider = new BaseContentProvider(this.output);
@@ -307,7 +321,7 @@ class PysdController implements vscode.Disposable {
   private reviewCrossFileEntries: ReviewCrossFileEntry[] = [];
   private reviewView: vscode.TreeView<ReviewTreeNode> | undefined;
   private scmReviewView: vscode.TreeView<ReviewTreeNode> | undefined;
-  private reviewDashboardProvider: ReviewDashboardWebviewProvider | undefined;
+  private reviewDashboardProvider: ReviewOverviewPanel | undefined;
   private reviewPanelController: ReviewPanelWebviewController | undefined;
   private reviewPanelPayload: OpenFileReviewPayload | undefined;
   private reviewViewVisible = false;
@@ -462,7 +476,7 @@ class PysdController implements vscode.Disposable {
       output: this.output,
       extensionPath: context.extensionPath,
       trace: (message) => this.trace(message),
-      setStatusText: (text) => { this.status.text = text; },
+      setStatusText: (text) => this.showStatus(text),
       onDiff: (folder, result) => this.handleDiff(folder, result),
       onReviewResult: (folder, result) => this.handleReviewResult(folder, result),
       onReviewFile: (folder, result) => this.handleReviewFile(folder, result),
@@ -481,10 +495,8 @@ class PysdController implements vscode.Disposable {
       fuelPolicy: () => readFuelPolicy(),
       setTimelineSnapshots: (snapshots) => this.reviewTimeline.setReviewSnapshots(snapshots),
     });
-    this.status.command = "intentumdiff.showOutput";
-    this.status.text = "IntentumDiff";
-    this.status.tooltip = "IntentumDiff";
-    this.diffStatus.name = "IntentumDiff mode";
+    this.status.name = "IntentumDiff";
+    this.showStatus("IntentumDiff", undefined, "IntentumDiff");
   }
 
   activate(): void {
@@ -492,8 +504,7 @@ class PysdController implements vscode.Disposable {
     this.closeStaleBaseDirectoryTabs();
     this.intentLlmExplainer = new IntentLlmExplainer(this.context.secrets, this.context.globalState);
     this.telemetry.restore();
-    this.reviewTree.setGroupingMode(readReviewGroupingMode());
-    this.reviewTree.setDiffSurface(readReviewDiffSurface());
+    this.applyReviewGrouping();
     const reviewView = vscode.window.createTreeView("intentumdiff.review", {
       treeDataProvider: this.reviewTree,
       showCollapseAll: true,
@@ -502,7 +513,7 @@ class PysdController implements vscode.Disposable {
       treeDataProvider: this.reviewTree,
       showCollapseAll: true,
     });
-    const reviewDashboardProvider = new ReviewDashboardWebviewProvider(
+    const reviewDashboardProvider = new ReviewOverviewPanel(
       () => buildReviewDashboardModel(
         [...this.reviewFiles.values()],
         this.reviewCrossFileEntries,
@@ -529,7 +540,6 @@ class PysdController implements vscode.Disposable {
       this.output,
       this.diagnostics,
       this.status,
-      this.diffStatus,
       this.reviewTree,
       this.baseContentProvider,
       this.emptyContentProvider,
@@ -540,9 +550,6 @@ class PysdController implements vscode.Disposable {
       vscode.workspace.registerTextDocumentContentProvider(SEMANTIC_MODIFIED_SCHEME, this.semanticOnlyContentProvider),
       reviewDashboardProvider,
       reviewPanelController,
-      vscode.window.registerWebviewViewProvider("intentumdiff.dashboard", reviewDashboardProvider, {
-        webviewOptions: { retainContextWhenHidden: true },
-      }),
       registerReviewTimelineProvider(vscode.workspace, this.reviewTimeline),
       this.intentCodeLens,
       vscode.languages.registerCodeLensProvider(
@@ -589,6 +596,7 @@ class PysdController implements vscode.Disposable {
       vscode.commands.registerCommand("intentumdiff.openDiagnostics", () => this.telemetry.openDiagnosticsReport()),
       vscode.commands.registerCommand("intentumdiff.exportDiagnostics", () => this.telemetry.exportDiagnosticsReport()),
       vscode.commands.registerCommand("intentumdiff.cycleReviewGrouping", () => this.cycleReviewGrouping()),
+      vscode.commands.registerCommand("intentumdiff.toggleReviewGroupBy", () => this.toggleReviewGroupBy()),
       vscode.commands.registerCommand(
         "intentumdiff.openReviewPanel",
         (payload?: OpenReviewPayload | ReviewTreeNode | ReviewWebviewPayload) => this.openReviewPanel(payload),
@@ -746,6 +754,7 @@ class PysdController implements vscode.Disposable {
           }
         }
         if (event.affectsConfiguration("intentumdiff.review.groupFilesBy")
+          || event.affectsConfiguration("intentumdiff.review.groupBy")
           || event.affectsConfiguration("intentumdiff.review.diffSurface")) {
           this.applyReviewGrouping();
         }
@@ -784,13 +793,14 @@ class PysdController implements vscode.Disposable {
   private toggle(): void {
     this.paused = !this.paused;
     if (this.paused) {
-      this.status.text = "IntentumDiff: paused";
+      this.showStatus("IntentumDiff: paused");
       this.clearTimers();
       this.clearVisuals();
       this.serverSessions.disposeAll();
       return;
     }
-    this.status.text = "IntentumDiff: enabled";
+    this.showStatus("IntentumDiff");
+    this.flashStatus("IntentumDiff: enabled");
     this.scheduleDocument(vscode.window.activeTextEditor?.document);
     this.scheduleReviewRefresh("enabled", { forceFull: true });
   }
@@ -807,7 +817,7 @@ class PysdController implements vscode.Disposable {
     this.overlaysVisible = visible;
     this.updateEditorContext();
     this.refreshVisibleDecorations();
-    this.status.text = this.overlaysVisible ? "IntentumDiff: overlays shown" : "IntentumDiff: overlays hidden";
+    this.flashStatus(this.overlaysVisible ? "IntentumDiff: overlays shown" : "IntentumDiff: overlays hidden");
   }
 
   private setHideComments(hidden: boolean): void {
@@ -815,7 +825,7 @@ class PysdController implements vscode.Disposable {
     this.updateEditorContext();
     this.refreshVisibleDecorations();
     void this.diffSurfaces.refreshOpenSemanticOnly();
-    this.status.text = this.hideComments ? "IntentumDiff: comments hidden" : "IntentumDiff: comments shown";
+    this.flashStatus(this.hideComments ? "IntentumDiff: comments hidden" : "IntentumDiff: comments shown");
   }
 
   private async configureVisibleChangeTypes(): Promise<void> {
@@ -862,7 +872,7 @@ class PysdController implements vscode.Disposable {
     this.clearReview();
     this.baseContentProvider.clear();
     this.emptyContentProvider.clear();
-    this.status.text = "IntentumDiff: restarting";
+    this.showStatus("IntentumDiff: restarting");
     this.scheduleDocument(vscode.window.activeTextEditor?.document);
     this.scheduleReviewRefresh("restart", { forceFull: true });
   }
@@ -876,21 +886,29 @@ class PysdController implements vscode.Disposable {
     this.diffDocument(document);
   }
 
-  private async openReviewDashboard(): Promise<void> {
-    await vscode.commands.executeCommand("workbench.view.extension.intentumdiffActivity");
-    await vscode.commands.executeCommand("intentumdiff.dashboard.focus");
+  private openReviewDashboard(): void {
+    this.reviewDashboardProvider?.open();
   }
 
   private async cycleReviewGrouping(): Promise<void> {
-    const config = vscode.workspace.getConfiguration("intentumdiff");
     const current = readReviewGroupingMode();
     const next = nextReviewFileGroupingMode(current);
-    await config.update("review.groupFilesBy", next, vscode.ConfigurationTarget.Global);
+    await updateSettingWhereDefined("review.groupFilesBy", next);
     this.applyReviewGrouping();
     void vscode.window.showInformationMessage(`IntentumDiff review grouping: ${reviewGroupingModeLabel(next)}`);
   }
 
+  private async toggleReviewGroupBy(): Promise<void> {
+    const next = readReviewGroupBy() === "intent" ? "file" : "intent";
+    await updateSettingWhereDefined("review.groupBy", next);
+    this.applyReviewGrouping();
+    this.flashStatus(`IntentumDiff: changes grouped by ${next}`);
+  }
+
   private applyReviewGrouping(): void {
+    const groupBy = readReviewGroupBy();
+    this.reviewTree.setGroupBy(groupBy);
+    void vscode.commands.executeCommand("setContext", "intentumdiff.reviewGroupBy", groupBy);
     this.reviewTree.setGroupingMode(readReviewGroupingMode());
     this.reviewTree.setDiffSurface(readReviewDiffSurface());
     this.reviewDashboardProvider?.refresh();
@@ -1413,7 +1431,7 @@ class PysdController implements vscode.Disposable {
     const retrySuppression = this.autoReviewRetrySuppression();
     if (retrySuppression) {
       this.reviewRefreshQueued = false;
-      this.status.text = "IntentumDiff: review failed (auto-retry paused)";
+      this.showStatus("IntentumDiff: review failed (auto-retry paused)", "error");
       if (!this.reviewRetrySuppressedLogged) {
         this.reviewRetrySuppressedLogged = true;
         this.output.appendLine(JSON.stringify({
@@ -1572,7 +1590,7 @@ class PysdController implements vscode.Disposable {
     }
     const target = this.resolveDocument(document);
     if (!target) {
-      this.status.text = "IntentumDiff: unavailable";
+      this.showStatus("IntentumDiff: unavailable");
       this.clearDocumentVisuals(document.uri);
       return;
     }
@@ -1586,7 +1604,7 @@ class PysdController implements vscode.Disposable {
     try {
       session = this.serverSessions.ensure(target.folder);
     } catch (error) {
-      this.status.text = "IntentumDiff: error";
+      this.showStatus("IntentumDiff: error", "error");
       const message = error instanceof Error ? error.message : String(error);
       this.output.appendLine(`LiveServer startup failed: ${message}`);
       void this.notifyLiveServerFailure(target.folder, {
@@ -1878,7 +1896,7 @@ class PysdController implements vscode.Disposable {
 
   private async refreshReview(reason: string = "refresh"): Promise<void> {
     if (!this.isEnabled()) {
-      this.status.text = "IntentumDiff: disabled";
+      this.showStatus("IntentumDiff: disabled");
       return;
     }
     if (this.hasInFlightReviewWork()) {
@@ -1896,7 +1914,7 @@ class PysdController implements vscode.Disposable {
       const dispatchGeneration = this.reviewGeneration;
       const folders = vscode.workspace.workspaceFolders ?? [];
       if (folders.length === 0) {
-        this.status.text = "IntentumDiff: review clean";
+        this.showStatus("IntentumDiff: review clean");
         this.output.appendLine("Semantic review: no workspace folders found.");
         return;
       }
@@ -2424,6 +2442,7 @@ class PysdController implements vscode.Disposable {
       positionSide: target.target.side,
       change: target.change,
     });
+    this.flashStatus(`IntentumDiff: change ${next + 1} of ${targets.length}`);
   }
 
   private async adjustSemanticContextLines(delta: 1 | -1): Promise<void> {
@@ -2435,7 +2454,7 @@ class PysdController implements vscode.Disposable {
       return;
     }
     await config.update("diff.contextLines", next, vscode.ConfigurationTarget.Workspace);
-    this.status.text = `IntentumDiff: semantic context ${next}`;
+    this.flashStatus(`IntentumDiff: semantic context ${next}`);
     this.updateEditorContext();
     await this.diffSurfaces.refreshOpenSemanticOnly();
   }
@@ -2849,9 +2868,9 @@ class PysdController implements vscode.Disposable {
       this.reviewCrossFileEntries.map((entry) => entry.change),
     );
     if (summary.guardrailCount > 0) {
-      this.setWorkspaceStatus(`IntentumDiff: review ${summary.guardrailCount} guardrail`);
+      this.setWorkspaceStatus(`IntentumDiff: review ${summary.guardrailCount} guardrail`, undefined, "warning");
     } else if (summary.errorCount > 0) {
-      this.setWorkspaceStatus(`IntentumDiff: review ${summary.errorCount} error`);
+      this.setWorkspaceStatus(`IntentumDiff: review ${summary.errorCount} error`, undefined, "error");
     } else if (summary.crossFileChangeCount > 0) {
       this.setWorkspaceStatus(`IntentumDiff: review ${summary.crossFileChangeCount} cross-file`);
     } else if (summary.incompleteCount > 0) {
@@ -2862,6 +2881,7 @@ class PysdController implements vscode.Disposable {
       this.setWorkspaceStatus(
         `$(warning) IntentumDiff: review ${summary.incompleteCount} incomplete`,
         messages.join("\n\n"),
+        "warning",
       );
     } else {
       this.setWorkspaceStatus(`IntentumDiff: review ${summary.semanticChangeCount} changes`);
@@ -3051,9 +3071,10 @@ class PysdController implements vscode.Disposable {
     this.hideComments = config.get("diff.hideComments", false);
   }
 
-  private setWorkspaceStatus(text: string, tooltip?: string): void {
+  private setWorkspaceStatus(text: string, tooltip?: string, severity?: StatusSeverity): void {
     this.workspaceStatus = text;
     this.workspaceStatusTooltip = tooltip;
+    this.workspaceStatusSeverity = severity;
     this.refreshComparisonStatus();
   }
 
@@ -3072,9 +3093,30 @@ class PysdController implements vscode.Disposable {
     const live: StatusContext | undefined = context
       ? { ...context, baseline: "live file", pending: this.pendingLiveStatus.has(uri!) }
       : uri && this.pendingLiveStatus.has(uri) ? { relativePath: vscode.window.activeTextEditor!.document.uri.fsPath, baseline: "live file", pending: true } : undefined;
-    const presentation = statusForOwner(this.workspaceStatus, comparison, live, this.workspaceStatusTooltip);
-    this.status.text = presentation.text;
-    this.status.tooltip = presentation.tooltip;
+    const presentation = statusForOwner(this.workspaceStatus, comparison, live, this.workspaceStatusTooltip, this.workspaceStatusSeverity);
+    const mode = native ?? this.diffSurfaces.active();
+    const modeLine = mode
+      ? `\n\nDiff mode: ${mode.mode === "semanticOnly"
+        ? `semantic-only (${readSemanticOnlyOptions(this.hideComments).contextLines} context lines)`
+        : "full VS Code diff"}`
+      : "";
+    this.showStatus(presentation.text, presentation.severity, presentation.tooltip + modeLine);
+  }
+
+  /** The one IntentumDiff status bar item: text, tooltip, severity colour and click target. */
+  private showStatus(text: string, severity?: StatusSeverity, tooltip?: string): void {
+    this.status.text = text;
+    if (tooltip !== undefined) {
+      this.status.tooltip = tooltip;
+    }
+    this.status.backgroundColor = severity ? new vscode.ThemeColor(`statusBarItem.${severity}Background`) : undefined;
+    // An error is diagnosed in the output log; otherwise the item opens the review.
+    this.status.command = severity === "error" ? "intentumdiff.showOutput" : "workbench.view.extension.intentumdiffActivity";
+  }
+
+  /** Short-lived confirmation that does not overwrite the persistent review status. */
+  private flashStatus(text: string): void {
+    vscode.window.setStatusBarMessage(text, 2500);
   }
 
   private updateEditorContext(): void {
@@ -3083,43 +3125,7 @@ class PysdController implements vscode.Disposable {
     void vscode.commands.executeCommand("setContext", "intentumdiff.hideComments", this.hideComments);
     void vscode.commands.executeCommand("setContext", "intentumdiff.inSemanticDiff", activeContext !== undefined);
     void vscode.commands.executeCommand("setContext", "intentumdiff.semanticOnlyDiffVisible", activeContext?.mode === "semanticOnly");
-    this.updateDiffStatus(activeContext);
     this.refreshComparisonStatus();
-  }
-
-  private updateDiffStatus(activeContext: OpenedDiffContext | undefined): void {
-    if (!activeContext) {
-      this.diffStatus.hide();
-      return;
-    }
-    const options = readSemanticOnlyOptions(this.hideComments);
-    const visibleFilters = [
-      options.showAdditions ? "additions" : undefined,
-      options.showDeletions ? "deletions" : undefined,
-      options.showModifications ? "modifications" : undefined,
-      options.movedCode ? "moves" : undefined,
-      !options.hideComments ? "comments" : undefined,
-    ].filter((item): item is string => item !== undefined);
-    if (activeContext.mode === "semanticOnly") {
-      this.diffStatus.text = `$(filter) IntentumDiff semantic-only (${options.contextLines} ctx)`;
-      this.diffStatus.command = "intentumdiff.openFullDiff";
-      this.diffStatus.tooltip = [
-        "IntentumDiff semantic-only native diff",
-        `Context lines: ${options.contextLines}`,
-        `Visible: ${visibleFilters.join(", ") || "none"}`,
-        "Click to switch to the full VS Code diff.",
-      ].join("\n");
-    } else {
-      this.diffStatus.text = "$(diff) IntentumDiff full diff";
-      this.diffStatus.command = "intentumdiff.openSemanticOnlyDiff";
-      this.diffStatus.tooltip = [
-        "IntentumDiff full VS Code diff",
-        `Semantic-only context lines: ${options.contextLines}`,
-        `Semantic-only visible filters: ${visibleFilters.join(", ") || "none"}`,
-        "Click to switch to semantic-only diff.",
-      ].join("\n");
-    }
-    this.diffStatus.show();
   }
 
   private refreshVisibleDecorations(): void {
@@ -3169,7 +3175,7 @@ class PysdController implements vscode.Disposable {
   }
 
   private handleProtocolError(error: { code: string; message: string }): void {
-    this.status.text = "IntentumDiff: error";
+    this.showStatus("IntentumDiff: error", "error");
     this.output.appendLine(`IntentumDiff error: ${error.code}: ${error.message}`);
     if (error.code === "unsupported_protocol") {
       void vscode.window.showWarningMessage(

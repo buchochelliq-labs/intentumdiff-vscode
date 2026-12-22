@@ -10,6 +10,21 @@ interface ConfigurationInspection<T> {
   workspaceFolderValue?: T;
 }
 
+export type SettingWriteScope = "workspaceFolder" | "workspace" | "global";
+
+/** Where a toggle must write so the new value actually takes effect: the most specific scope
+ *  that already defines the setting. Writing user settings under a workspace value would
+ *  change nothing while the UI reports the change. */
+export function settingWriteScope(inspection: ConfigurationInspection<unknown> | undefined): SettingWriteScope {
+  if (inspection?.workspaceFolderValue !== undefined) {
+    return "workspaceFolder";
+  }
+  if (inspection?.workspaceValue !== undefined) {
+    return "workspace";
+  }
+  return "global";
+}
+
 interface ConfigurationReader {
   get<T>(section: string, defaultValue: T): T;
   inspect?<T>(section: string): ConfigurationInspection<T> | undefined;
@@ -143,7 +158,7 @@ export interface LiveServerFailureDetails {
  *  three distinct fixes: a missing USER override points at the setting (and the bundled
  *  engine when we ship one — never at the .venv, which would be a downgrade); a missing
  *  bundle means a broken install; a missing python CLI means the workspace .venv. */
-/** The Python runtime ships only as a pre-release (0.0.3b2): there is no installable stable
+/** The Python runtime ships only as a pre-release (0.0.3b5): there is no installable stable
  *  release (0.0.1 is yanked), so plain `pip install` cannot pick it and the advice names `--pre`. */
 export const PYTHON_INSTALL_COMMAND = "pip install --pre intentumdiff-python";
 
