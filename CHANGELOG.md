@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.0.6 — pre-release (unreleased)
+
+Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-python
+`0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
+redesign: configurable highlights, onboarding and settings, and image review.
 
 - An image review opens on the before and after pictures side by side when the engine
   produced both; the heatmap is under Difference. (It used to open on the heatmap.)
