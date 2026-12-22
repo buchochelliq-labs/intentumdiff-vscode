@@ -150,7 +150,7 @@ import {
   type SemanticOnlyProjection,
 } from "./semanticOnlyDiff";
 import { IMAGE_DIFF_VIEW_TYPE, ImageDiffEditorProvider } from "./imageDiffEditor";
-import { keysAffecting, planGlobalMigration, readRenamedSetting } from "./settingsMigration";
+import { keysAffecting, planGlobalMigration, readRenamedSetting, renamedSettingScopes } from "./settingsMigration";
 import { VISIBLE_CHANGE_TYPES, visibleChangeTypeWrites } from "./visibleChangeTypes";
 import type { CommitDiff, DecorationLike, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
 import {
@@ -232,7 +232,7 @@ async function updateSettingWhereDefined(key: string, value: unknown): Promise<v
     workspaceFolder: vscode.ConfigurationTarget.WorkspaceFolder,
     workspace: vscode.ConfigurationTarget.Workspace,
     global: vscode.ConfigurationTarget.Global,
-  }[settingWriteScope(config.inspect(key))];
+  }[settingWriteScope(renamedSettingScopes(config, key))];
   await config.update(key, value, target);
 }
 
@@ -874,6 +874,9 @@ class PysdController implements vscode.Disposable {
 
   private setHideComments(hidden: boolean): void {
     this.hideComments = hidden;
+    // Saved like the other display toggles, so the next settings change (or the visible-types
+    // picker) does not silently bring comments back.
+    void updateSettingWhereDefined("visualization.hideComments", hidden);
     this.updateEditorContext();
     this.refreshVisibleDecorations();
     void this.diffSurfaces.refreshOpenSemanticOnly();
@@ -2044,7 +2047,9 @@ class PysdController implements vscode.Disposable {
       const dispatchGeneration = this.reviewGeneration;
       const folders = vscode.workspace.workspaceFolders ?? [];
       if (folders.length === 0) {
-        this.showStatus("IntentumDiff: review clean");
+        // Settle the status (and end the Changes view's progress bar): with no folder there is
+        // nothing to review, which is not the same as a clean review.
+        this.setWorkspaceStatus("IntentumDiff: no folder open", "Open a folder in a git repository to review its changes.");
         this.output.appendLine("Semantic review: no workspace folders found.");
         return;
       }

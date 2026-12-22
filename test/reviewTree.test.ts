@@ -456,3 +456,16 @@ test("engine failure row says the cause and one fix, and opens the output log", 
   assert.equal(item.command?.command, "intentumdiff.showOutput");
   assert.equal(item.resourceUri, undefined);
 });
+
+test("the review's own row says what happened, never '.intentumdiff-review' (#small-ux)", () => {
+  const provider = new SemanticReviewTreeProvider();
+  const status = (extra: Partial<ReviewFile>) => provider.getTreeItem({ kind: "file", file: {
+    folderName: "repo", folderUri: "file:///repo", relativePath: ".intentumdiff-review", ...extra } as ReviewFile });
+  const failed = status({ status: "error", error: "fatal: not a git repository (or any of the parent directories): .git" });
+  assert.equal(failed.label, "Review couldn't run");
+  assert.equal(failed.description, "This folder isn't a git repository");
+  assert.match(String(failed.tooltip), /Fix: Open a folder inside a git repository/u);
+  assert.equal(failed.command?.command, "intentumdiff.showOutput");
+  assert.equal(status({ status: "pending", pendingMessage: "Starting semantic review..." }).label, "Reviewing…");
+  assert.equal(status({ status: "ready" }).label, "Review finished");
+});

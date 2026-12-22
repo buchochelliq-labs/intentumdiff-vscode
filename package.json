@@ -864,6 +864,14 @@
         {
           "command": "intentumdiff.collapseSemanticDiffContext",
           "when": "intentumdiff.inSemanticDiff"
+        },
+        {
+          "command": "intentumdiff.openSemanticDiff",
+          "when": "false"
+        },
+        {
+          "command": "intentumdiff.openChange",
+          "when": "false"
         }
       ]
     },
