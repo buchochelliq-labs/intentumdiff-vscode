@@ -12,6 +12,18 @@
 - While a review runs, the Changes view shows VS Code's progress bar over the last result.
 - Settings are grouped into sections: Comparison, Review, Display, Intent explainer, and
   Engine and diagnostics. No setting was renamed.
+- Line highlights are configurable: `intentumdiff.visualization.lineHighlight` is `range`
+  (default: the exact changed range, down to a single argument) or `line` (a strip in the
+  change category colour at the start of each changed line). A button in IntentumDiff diff
+  editors and the command "Toggle Exact-Range / Whole-Line Highlights" switch between them.
+- The Semantic Changes tree in Source Control is off by default; the IntentumDiff side bar
+  has the tree. Turn the Source Control copy back on with
+  `intentumdiff.review.showInSourceControl`.
+- Show/Hide comment changes is back in every file editor's title bar and in the Command
+  Palette, not only in diff editors.
+- Intent Review's per-file evidence uses the same plain words as the overview: the engine's
+  description or the changed name ("g", not "Meaningful change: g -> g"), then a plain
+  impact ("Changes a literal value"). The engine rule id stays as small secondary text.
 
 ## 0.0.5 — pre-release (unreleased)
 

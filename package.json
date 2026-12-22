@@ -49,6 +49,7 @@
     "onCommand:intentumdiff.cycleReviewGrouping",
     "onCommand:intentumdiff.toggleReviewGroupBy",
     "onCommand:intentumdiff.pickBaseRef",
+    "onCommand:intentumdiff.toggleLineHighlight",
     "onCommand:intentumdiff.openReviewDashboard",
     "onCommand:intentumdiff.openDiagnostics",
     "onCommand:intentumdiff.exportDiagnostics",
@@ -351,6 +352,11 @@
         "icon": "$(list-filter)"
       },
       {
+        "command": "intentumdiff.toggleLineHighlight",
+        "title": "IntentumDiff: Toggle Exact-Range / Whole-Line Highlights",
+        "icon": "$(symbol-color)"
+      },
+      {
         "command": "intentumdiff.restartServer",
         "title": "IntentumDiff: Restart LiveServer"
       },
@@ -526,7 +532,8 @@
         {
           "id": "intentumdiff.semanticChanges",
           "name": "Semantic Changes",
-          "contextualTitle": "IntentumDiff"
+          "contextualTitle": "IntentumDiff",
+          "when": "config.intentumdiff.review.showInSourceControl"
         }
       ]
     },
@@ -671,13 +678,18 @@
         },
         {
           "command": "intentumdiff.hideCommentChanges",
-          "when": "isInDiffEditor && resourceScheme == file && !intentumdiff.hideComments",
+          "when": "resourceScheme == file && !intentumdiff.hideComments",
           "group": "navigation@4"
         },
         {
           "command": "intentumdiff.showCommentChanges",
-          "when": "isInDiffEditor && resourceScheme == file && intentumdiff.hideComments",
+          "when": "resourceScheme == file && intentumdiff.hideComments",
           "group": "navigation@4"
+        },
+        {
+          "command": "intentumdiff.toggleLineHighlight",
+          "when": "intentumdiff.inSemanticDiff",
+          "group": "navigation@5"
         },
         {
           "command": "intentumdiff.configureVisibleChangeTypes",
@@ -744,14 +756,6 @@
         },
         {
           "command": "intentumdiff.hideEditorDiff",
-          "when": "false"
-        },
-        {
-          "command": "intentumdiff.showCommentChanges",
-          "when": "false"
-        },
-        {
-          "command": "intentumdiff.hideCommentChanges",
           "when": "false"
         },
         {
@@ -896,6 +900,11 @@
             "default": "auto",
             "description": "Controls how IntentumDiff groups files in the Intent Review page, and in Semantic Changes when intentumdiff.review.groupBy is \"file\". Auto stays flat for tiny single-language reviews, then groups mixed, larger, or schema-aware reviews."
           },
+          "intentumdiff.review.showInSourceControl": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also show the Semantic Changes tree in the Source Control view. The IntentumDiff side bar always has it."
+          },
           "intentumdiff.review.diffSurface": {
             "type": "string",
             "enum": [
@@ -956,6 +965,19 @@
             "type": "boolean",
             "default": true,
             "description": "Show subtle modified-editor markers for inline deletions whose removed text no longer exists in the buffer."
+          },
+          "intentumdiff.visualization.lineHighlight": {
+            "type": "string",
+            "enum": [
+              "range",
+              "line"
+            ],
+            "enumDescriptions": [
+              "Highlight the exact changed range, down to a single argument or word.",
+              "Draw a strip in the change category colour at the start of each changed line."
+            ],
+            "default": "range",
+            "description": "How the semantic overlay marks changed code. The overview ruler shows the category colour either way."
           },
           "intentumdiff.diff.hideComments": {
             "type": "boolean",

@@ -113,3 +113,31 @@ test("the review page leads with the overview, before files and engine diagnosti
   // Acceptance (realSuite) waits on this element after opening the review page.
   assert.match(html, /class="dashboard-pills"/u);
 });
+
+test("per-file evidence uses the overview's plain words, with the rule id as secondary text", () => {
+  const ruleFile = file("edit.py", {
+    diff: {
+      language: "python",
+      change_groups: [{
+        kind: "MEANINGFUL_CHANGE", raw_change_indices: [0], old_labels: ["g"], new_labels: ["g"],
+        rule_id: "refinement.entity_child_content_changed", confidence: 0.9,
+      }],
+      changes: [{ change_type: "MODIFICATION", new_node: { node_type: "integer", position: position(1) } }],
+    },
+  } as Partial<ReviewFile>);
+  const dashboard = buildReviewDashboardModel([ruleFile], []);
+  const [entry] = dashboard.files[0].entries;
+  assert.equal(entry.plainLabel, "g");
+  assert.equal(entry.plainDetail, "Changes a literal value");
+  assert.match(entry.ruleId ?? "", /^refinement\.entity_child_content_changed/u);
+
+  const html = renderDashboardHtml(dashboard, { nonce: "n", cspSource: "c" });
+  // The visible row; its hover tooltip (title attribute) keeps the engine's full details on purpose.
+  const signal = /<button class="dashboard-signal[^"]*"[^>]*>([\s\S]*?)<\/button>/u.exec(html)?.[1] ?? "";
+  assert.match(signal, /<strong>g<\/strong>/u, "the plain label leads");
+  assert.doesNotMatch(signal, /g -&gt; g|Meaningful change:/u, "an unchanged label pair is named once");
+  assert.match(signal, /· Changes a literal value<\/small>/u);
+  // The rule id stays available, but only in its own small, non-uppercased line.
+  assert.match(signal, /<small class="dashboard-signal-rule">refinement\.entity_child_content_changed/u);
+  assert.equal((signal.match(/refinement\./gu) ?? []).length, 1);
+});

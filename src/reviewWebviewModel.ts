@@ -66,7 +66,15 @@ import {
 import { buildReleaseNotes, releaseNotesSummary } from "./releaseNotes";
 import { explainChange, explainGroup, type IntentExplanation } from "./intentExplain";
 import { contentClassForDiff } from "./contentClass";
-import { buildReviewOverviewModel, renderReviewOverview, type ReviewOverviewModel } from "./reviewOverview";
+import {
+  buildReviewOverviewModel,
+  entryRuleId,
+  plainEntryDetail,
+  plainEntryLabel,
+  renderReviewOverview,
+  type ReviewOverviewModel,
+} from "./reviewOverview";
+import { reviewIntentCategory, reviewIntentLabel } from "./reviewIntentGroups";
 
 export type ReviewWebviewCommand =
   | "openCustomDiff"
@@ -238,6 +246,11 @@ export interface ReviewWebviewEntry {
   payload?: ReviewWebviewPayload;
   /** Rich intent meaning (what/why/risk) derived once from the underlying change/group. */
   explanation?: IntentExplanation;
+  /** Plain-word label and impact for per-file evidence rows (same wording as the overview). */
+  plainLabel?: string;
+  plainDetail?: string;
+  /** Engine rule id, shown only as small secondary text. */
+  ruleId?: string;
 }
 
 export interface ReviewPanelModel {
@@ -995,6 +1008,9 @@ function dashboardEntry(
     evidenceCount: entry.evidence?.length ?? 0,
     targetId: targetRowIdForEntry(entry, rows),
     explanation: entryExplanation(entry, file.diff),
+    plainLabel: plainEntryLabel(entry, reviewIntentLabel(reviewIntentCategory(file, entry))),
+    plainDetail: plainEntryDetail(entry),
+    ruleId: entryRuleId(entry),
     payload: file.status === "ready" && file.relativePath !== ".intentumdiff-review"
       ? {
         folderUri: file.folderUri,
@@ -1474,13 +1490,19 @@ function dashboardFileDetail(file: ReviewDashboardFile, selected: boolean): stri
   </section>`;
 }
 
+/** Plain impact first; the raw description only when it is already prose (not a rule id). */
+function signalDetail(entry: ReviewWebviewEntry): string | undefined {
+  return entry.ruleId ? entry.plainDetail : entry.description;
+}
+
 function dashboardSignal(entry: ReviewWebviewEntry): string {
   const classes = ["dashboard-signal", `entry-${entry.kind}`, entry.severity ? `severity-${entry.severity}` : ""].join(" ");
   return `<button class="${classes}" type="button" ${entry.payload ? commandAttributes("reveal", entry.payload) : ""} title="${escapeHtml(entry.tooltip)}">
     <span class="entry-dot">${entryIcon(entry.kind)}</span>
     <span>
-      <strong>${escapeHtml(entry.label)}</strong>
-      <small>${escapeHtml(entryKindLabel(entry.kind))}${entry.description ? ` · ${escapeHtml(entry.description)}` : ""}</small>
+      <strong>${escapeHtml(entry.plainLabel ?? entry.label)}</strong>
+      <small>${escapeHtml(entryKindLabel(entry.kind))}${signalDetail(entry) ? ` · ${escapeHtml(signalDetail(entry))}` : ""}</small>
+      ${entry.ruleId ? `<small class="dashboard-signal-rule">${escapeHtml(entry.ruleId)}</small>` : ""}
     </span>
     ${entry.evidenceCount ? `<span class="badge">${entry.evidenceCount}</span>` : ""}
   </button>`;
