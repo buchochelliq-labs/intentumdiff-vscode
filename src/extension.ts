@@ -150,7 +150,7 @@ import {
   type SemanticOnlyProjection,
 } from "./semanticOnlyDiff";
 import { IMAGE_DIFF_VIEW_TYPE, ImageDiffEditorProvider } from "./imageDiffEditor";
-import { keysAffecting, planGlobalMigration, readRenamedSetting } from "./settingsMigration";
+import { keysAffecting, planGlobalMigration, readRenamedSetting, renamedSettingScopes } from "./settingsMigration";
 import { VISIBLE_CHANGE_TYPES, visibleChangeTypeWrites } from "./visibleChangeTypes";
 import type { CommitDiff, DecorationLike, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
 import {
@@ -232,7 +232,7 @@ async function updateSettingWhereDefined(key: string, value: unknown): Promise<v
     workspaceFolder: vscode.ConfigurationTarget.WorkspaceFolder,
     workspace: vscode.ConfigurationTarget.Workspace,
     global: vscode.ConfigurationTarget.Global,
-  }[settingWriteScope(config.inspect(key))];
+  }[settingWriteScope(renamedSettingScopes(config, key))];
   await config.update(key, value, target);
 }
 

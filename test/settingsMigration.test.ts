@@ -5,6 +5,7 @@ import {
   keysAffecting,
   planGlobalMigration,
   readRenamedSetting,
+  renamedSettingScopes,
   type InspectedSetting,
   type SettingsReader,
 } from "../src/settingsMigration";
@@ -95,4 +96,25 @@ test("every renamed key is contributed, with the old one deprecated and pointing
     assert.deepEqual(next.default, old?.default);
     assert.deepEqual(next.enum, old?.enum);
   }
+});
+
+test("a write lands where the old key is set, so the toggle doesn't undo itself", async () => {
+  const { settingWriteScope } = await import("../src/config");
+  // The workspace still sets only the deprecated key.
+  const values: Record<string, InspectedSetting<unknown>> = { "diff.hideComments": { workspaceValue: true } };
+  const config = reader(values);
+  assert.equal(settingWriteScope(config.inspect("visualization.hideComments")), "global", "the bug: new key alone says user settings");
+  const scope = settingWriteScope(renamedSettingScopes(config, "visualization.hideComments"));
+  assert.equal(scope, "workspace");
+  // Writing there takes effect: the new key wins within a scope.
+  values["visualization.hideComments"] = { workspaceValue: false };
+  assert.equal(readRenamedSetting(config, "visualization.hideComments", false), false);
+  // Written to user settings instead, the workspace's old value would still win.
+  values["visualization.hideComments"] = { globalValue: false };
+  assert.equal(readRenamedSetting(config, "visualization.hideComments", false), true);
+});
+
+test("a setting that was never renamed keeps its own scopes", () => {
+  const config = reader({ "review.groupBy": { workspaceFolderValue: "file" } });
+  assert.deepEqual(renamedSettingScopes(config, "review.groupBy"), { workspaceFolderValue: "file" });
 });
