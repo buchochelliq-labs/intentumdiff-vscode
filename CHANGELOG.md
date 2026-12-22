@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Changed images open in their own read-only editor, "IntentumDiff Image Diff", one tab per
+  image, instead of sharing the single review panel. It shows the same comparison (side by
+  side, onion, swipe, difference, regions). It is also under "Open With…" for any PNG, JPG
+  or WEBP; an image with no changes says so and offers VS Code's own image viewer. A deleted
+  image still opens in the review panel. VS Code's image preview stays the default editor.
 - An image review opens on the before and after pictures side by side when the engine
   produced both; the heatmap is under Difference. (It used to open on the heatmap.)
 - Each changed region shows the engine's severity as a label: High, Medium or Low.

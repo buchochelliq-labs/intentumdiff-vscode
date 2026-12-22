@@ -65,6 +65,8 @@ export interface DiffSurfaceHost {
   reviewFileFor(folderUri: string, relativePath: string): ReviewFile | undefined;
   resolvedCommitFor(folderUri: string): string | undefined;
   openReviewPanel(payload: OpenFileReviewPayload): Promise<void>;
+  /** Open a changed image in the read-only image diff editor. */
+  openImageDiff(payload: OpenFileReviewPayload): Promise<void>;
   applyDiffVisuals(uri: vscode.Uri, diff: SemanticDiff): void;
   applyBaseDiffVisuals(uri: vscode.Uri, diff: SemanticDiff): void;
   setDecorationsForUri(uri: vscode.Uri, decorations: DecorationLike[]): void;
@@ -195,10 +197,7 @@ export class DiffSurfaceController {
       return;
     }
     if (isImageLikePath(filePayload.relativePath)) {
-      this.host.output.appendLine(
-        "IntentumDiff: image assets open in the custom review panel; native semantic text diff is not available for binary images.",
-      );
-      await this.host.openReviewPanel(filePayload);
+      await this.host.openImageDiff(filePayload);
       return;
     }
     const workingUri = vscode.Uri.file(path.join(folderUri.fsPath, filePayload.relativePath));

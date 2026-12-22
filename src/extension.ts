@@ -148,6 +148,7 @@ import {
   type SemanticOnlyOptions,
   type SemanticOnlyProjection,
 } from "./semanticOnlyDiff";
+import { IMAGE_DIFF_VIEW_TYPE, ImageDiffEditorProvider } from "./imageDiffEditor";
 import type { CommitDiff, DecorationLike, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
 import {
   DiagnosticsParserCall,
@@ -326,6 +327,7 @@ class PysdController implements vscode.Disposable {
   private scmReviewView: vscode.TreeView<ReviewTreeNode> | undefined;
   private reviewDashboardProvider: ReviewOverviewPanel | undefined;
   private reviewPanelController: ReviewPanelWebviewController | undefined;
+  private imageDiffEditors: ImageDiffEditorProvider | undefined;
   private reviewPanelPayload: OpenFileReviewPayload | undefined;
   private reviewViewVisible = false;
   private reviewWasVisible = false;
@@ -472,6 +474,7 @@ class PysdController implements vscode.Disposable {
       reviewFileFor: (folderUri, relativePath) => this.reviewFiles.get(reviewKey(folderUri, relativePath)),
       resolvedCommitFor: (folderUri) => this.reviewSnapshots.get(folderUri)?.resolvedCommit,
       openReviewPanel: (payload) => this.openReviewPanel(payload),
+      openImageDiff: (payload) => this.openImageDiff(payload),
       applyDiffVisuals: (uri, diff) => this.applyDiffVisuals(uri, diff),
       applyBaseDiffVisuals: (uri, diff) => this.applyBaseDiffVisuals(uri, diff),
       setDecorationsForUri: (uri, decorations) => this.setDecorationsForUri(uri, decorations),
@@ -551,6 +554,13 @@ class PysdController implements vscode.Disposable {
     this.scmReviewView = scmReviewView;
     this.reviewDashboardProvider = reviewDashboardProvider;
     this.reviewPanelController = reviewPanelController;
+    const imageDiffEditors = ImageDiffEditorProvider.register(this.context.extensionUri, {
+      modelForUri: (uri) => this.imageDiffModelForUri(uri),
+      handleMessage: (message) => this.handleReviewWebviewMessage(message),
+      compareRef: () => readLiveServerSettings().ref,
+    });
+    this.imageDiffEditors = imageDiffEditors.provider;
+    this.context.subscriptions.push(imageDiffEditors.registration);
     this.context.subscriptions.push(
       this.output,
       this.diagnostics,
@@ -2296,8 +2306,38 @@ class PysdController implements vscode.Disposable {
     return undefined;
   }
 
+  /**
+   * Open a changed image in its own read-only image diff editor. A deleted image has no file
+   * to open an editor on, so it opens in the review panel instead.
+   */
+  private async openImageDiff(payload: OpenFileReviewPayload): Promise<void> {
+    const uri = vscode.Uri.file(path.join(vscode.Uri.parse(payload.folderUri).fsPath, payload.relativePath));
+    try {
+      await vscode.workspace.fs.stat(uri);
+    } catch {
+      await this.openReviewPanel(payload);
+      return;
+    }
+    await vscode.commands.executeCommand("vscode.openWith", uri, IMAGE_DIFF_VIEW_TYPE);
+  }
+
+  /** The review model for an image editor; undefined when the image isn't in the review. */
+  private async imageDiffModelForUri(uri: vscode.Uri): Promise<ReturnType<typeof buildReviewPanelModel> | undefined> {
+    const target = this.resolveWorkspaceLikeUri(uri);
+    if (!target) {
+      return undefined;
+    }
+    const folderUri = target.folder.uri.toString();
+    const file = this.reviewFiles.get(reviewKey(folderUri, target.relativePath));
+    if (!file || (file.status !== "ready" && file.status !== "pending")) {
+      return undefined;
+    }
+    return this.buildReviewPanelModelForPayload({ folderUri, relativePath: target.relativePath });
+  }
+
   private refreshReviewWebviews(): void {
     this.reviewDashboardProvider?.refresh();
+    this.imageDiffEditors?.refreshAll();
     if (this.reviewPanelPayload) {
       void this.refreshOpenReviewPanel();
     }
@@ -2789,6 +2829,7 @@ class PysdController implements vscode.Disposable {
     this.reviewFiles.set(key, { ...existing, diff: apply(existing.diff) });
     this.updateReviewTree();
     void this.refreshOpenReviewPanel();
+    this.imageDiffEditors?.refreshAll();
   }
 
   private applyCommitReview(folder: vscode.WorkspaceFolder, commitDiff: CommitDiff): void {

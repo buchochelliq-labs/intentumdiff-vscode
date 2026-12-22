@@ -37,6 +37,11 @@ start, that is reported as an error (there is no automatic fallback to the other
 - **One review webview** (dashboard, Intent/Risk/Evidence/Notes/Release-Notes tabs, per-hunk
   staging, the perceptual image diff) — all artifacts come from the engine; **no image
   processing in the webview**.
+- **Images get their own read-only editor** (`intentumdiff.imageDiff`, `src/imageDiffEditor.ts`):
+  `vscode.diff` can't compare binaries, so a changed image opens in a custom read-only editor
+  that renders the same engine artifacts as the review panel, one tab per image. It is
+  registered with priority `option`, so VS Code's image preview stays the default. This is
+  the only webview editor; text never opens in one.
 
 ### Editing boundary (decision for #134)
 
