@@ -146,8 +146,8 @@ first public IntentumDiff release.
 | `intentumdiff.schemas.fetchMode` | `"cache-only"` | Controls runtime JSON/YAML schema fetches: `auto`, `cache-only`, or `off`; workspace values are ignored |
 | `intentumdiff.schemas.cacheTtlHours` | `24` | Hours before cached remote schemas are considered stale |
 | `intentumdiff.schemas.allowPrivateHosts` | `false` | Allows schema URLs on private/internal hosts; workspace values are ignored |
-| `intentumdiff.diff.fallbackDiff` | `true` | Shows fallback token/text diffs when semantic parsing falls back |
-| `intentumdiff.diff.hideComments` | `false` | Hides changes whose semantic nodes are comments |
+| `intentumdiff.visualization.fallbackDiff` | `true` | Shows fallback token/text diffs when semantic parsing falls back |
+| `intentumdiff.visualization.hideComments` | `false` | Hides changes whose semantic nodes are comments |
 | `intentumdiff.visualization.showAdditions` | `true` | Shows addition decorations |
 | `intentumdiff.visualization.showDeletions` | `true` | Shows deletion decorations and inline deletion markers |
 | `intentumdiff.visualization.showModifications` | `true` | Shows modification decorations |
