@@ -69,6 +69,23 @@ redesign: configurable highlights, onboarding and settings, and image review.
   tree row, are no longer listed in the Command Palette. **Show/Hide Comment Changes**
   writes where the setting is already set, like the other display toggles, and counts read
   "1 group", "1 guardrail" instead of "1 groups".
+- Folders that aren't git repositories no longer show an error. The engine isn't started there,
+  the status bar says "not a git repository" (not in the error colour, and no longer stuck on
+  "diffing"), and the Changes view explains that there is no git history to compare with,
+  with **Initialize Repository** and **Check Again**.
+- IntentumDiff no longer adds icons to every editor's title bar. Plain files and Git's own diffs
+  show none; an IntentumDiff diff keeps only its navigation (semantic-only/full, previous/next,
+  context). Open Custom Review, the overlay, comment changes, line highlights and visible
+  change types are in the editor's **…** menu, where they were available before.
+- In a virtual workspace (vscode.dev, GitHub Repositories) VS Code now leaves IntentumDiff off and
+  lists it under "Disabled in virtual workspaces", instead of starting it to fail with an error. It
+  needs a folder on disk and git.
+- **Alt+]** / **Alt+[** step through the changed regions in the image diff editor too, as they do
+  in text diffs and the review panel. Before, only the on-screen arrows worked there.
+- The review panel and Intent Review fit narrow editors (a split editor, a small window). Below
+  560px the diff becomes one code column, each change reading old line then new line at full
+  width instead of two wrapped half-columns, and Intent Review's Filters and Selection tabs sit
+  above the content instead of taking width at its sides.
 - Region numbers on an image diff use the theme's badge colours, so they are readable in
   dark themes.
 - An image review opens on the before and after pictures side by side when the engine

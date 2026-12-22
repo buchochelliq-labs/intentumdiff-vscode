@@ -65,7 +65,8 @@ never in `settings.json`.
   or install the verified Linux x64 CI candidate for testing with the
   [native installation steps](docs/BUILDING.md#native-runtime-candidate).
 - VS Code 1.90 or newer
-- A workspace folder backed by git
+- A workspace folder backed by git, on disk: IntentumDiff doesn't run in virtual workspaces such
+  as vscode.dev or GitHub Repositories, where there is no local git or engine
 
 **Which runtime the extension uses (engine 0.0.3):**
 
