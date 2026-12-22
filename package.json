@@ -450,6 +450,10 @@
         "title": "IntentumDiff: Clear Intent Explainer Key"
       },
       {
+        "command": "intentumdiff.revokeIntentExplainerConsent",
+        "title": "IntentumDiff: Revoke LLM Consent"
+      },
+      {
         "command": "intentumdiff.reviewPanel.openSemanticOnlyDiff",
         "title": "IntentumDiff: Open Semantic-Only Native Diff",
         "icon": "$(filter)"
@@ -1097,14 +1101,14 @@
               "Bring-your-own OpenAI-compatible endpoint — cloud (OpenAI) or a local/self-hosted server (Ollama, LM Studio, vLLM) via intentumdiff.intent.llm.baseUrl."
             ],
             "default": "vscode-lm",
-            "markdownDescription": "LLM provider for intent explanations. `vscode-lm` uses VS Code's built-in models (Copilot) and never sends raw source. **⚠️ Any cloud provider means change summaries leave this machine** — see `intentumdiff.intent.llm.codeSharing` for exactly what is shared.",
-            "scope": "machine-overridable"
+            "markdownDescription": "LLM provider for intent explanations. `vscode-lm` uses VS Code's built-in models (Copilot) and never sends raw source. **⚠️ Any cloud provider means change summaries leave this machine** — see `intentumdiff.intent.llm.codeSharing` for exactly what is shared. Read from user settings only: a workspace value is ignored, so a repository cannot choose where your summaries and API key go.",
+            "scope": "machine"
           },
           "intentumdiff.intent.llm.baseUrl": {
             "type": "string",
             "default": "",
-            "markdownDescription": "Endpoint for `anthropic`/`openai-compatible` providers. **⚠️ Everything the explainer shares is sent to this host.** Verbatim source (`full` sharing) is only honoured for loopback addresses (`localhost`, `127.0.0.0/8`, `[::1]`); any other host is capped to `signatures`.",
-            "scope": "machine-overridable"
+            "markdownDescription": "Endpoint for `anthropic`/`openai-compatible` providers. **⚠️ Everything the explainer shares is sent to this host.** Verbatim source (`full` sharing) is only honoured for loopback addresses (`localhost`, `127.0.0.0/8`, `[::1]`); any other host is capped to `signatures`. Read from user settings only: a workspace value is ignored, so a repository cannot redirect your summaries and API key. You are asked before the first send to each host.",
+            "scope": "machine"
           },
           "intentumdiff.intent.llm.model": {
             "type": "string",
