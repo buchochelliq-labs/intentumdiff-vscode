@@ -514,7 +514,7 @@ class PysdController implements vscode.Disposable {
       output: this.output,
       extensionPath: context.extensionPath,
       trace: (message) => this.trace(message),
-      setStatusText: (text) => this.showStatus(text),
+      setStatusText: (text, severity) => this.showStatus(text, severity),
       onDiff: (folder, result) => this.handleDiff(folder, result),
       onReviewResult: (folder, result) => this.handleReviewResult(folder, result),
       onReviewFile: (folder, result) => this.handleReviewFile(folder, result),
@@ -1687,22 +1687,30 @@ class PysdController implements vscode.Disposable {
       this.clearDocumentVisuals(document.uri);
       return;
     }
-    let session: ServerSession;
-    try {
-      session = this.serverSessions.ensure(target.folder);
-    } catch (error) {
-      this.showStatus("IntentumDiff: error", "error");
-      const message = error instanceof Error ? error.message : String(error);
-      this.output.appendLine(`LiveServer startup failed: ${message}`);
-      void this.notifyLiveServerFailure(target.folder, {
-        message,
-        toast: "IntentumDiff LiveServer could not start.",
-      });
+    const session = this.ensureSession(target.folder);
+    if (!session) {
       return;
     }
     this.pendingLiveStatus.add(document.uri.toString());
     this.refreshComparisonStatus();
     session.client.diff(target.relativePath, document.getText(), { purpose: "live" });
+  }
+
+  /** The folder's engine session, or undefined when it cannot start: the manager refuses after
+   *  repeated failed starts. Every caller then fails the same way a crash does (pending files
+   *  become errors, the engine row shows the cause), instead of leaving files "Analyzing". */
+  private ensureSession(folder: vscode.WorkspaceFolder): ServerSession | undefined {
+    try {
+      return this.serverSessions.ensure(folder);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.output.appendLine(`LiveServer startup failed: ${message}`);
+      void this.notifyLiveServerFailure(folder, {
+        message,
+        toast: "IntentumDiff LiveServer could not start.",
+      });
+      return undefined;
+    }
   }
 
   private async notifyLiveServerFailure(
@@ -1734,8 +1742,16 @@ class PysdController implements vscode.Disposable {
       status: "error",
       error: details.message,
     });
+    // Files waiting on this engine will get no answer; leaving them pending kept the status bar
+    // on "IntentumDiff: diffing" and hid the error.
+    for (const uri of [...this.pendingLiveStatus]) {
+      if (vscode.workspace.getWorkspaceFolder(vscode.Uri.parse(uri))?.uri.toString() === folderUri) {
+        this.pendingLiveStatus.delete(uri);
+      }
+    }
     this.updateReviewTree();
     this.finishReviewIfIdle();
+    this.refreshComparisonStatus();
 
     const warningKey = `${folder.uri.toString()}::${details.toast}::${details.suggestedExecutable ?? ""}`;
     if (this.liveServerWarningKeys.has(warningKey)) {
@@ -1950,7 +1966,10 @@ class PysdController implements vscode.Disposable {
         }, null, 2));
         return;
       }
-      const session = this.serverSessions.ensure(folder);
+      const session = this.ensureSession(folder);
+      if (!session) {
+        return;
+      }
       const content = file.status === "deleted"
         ? ""
         : await readWorkingTreeFile(folder, file.relativePath);
@@ -2021,7 +2040,10 @@ class PysdController implements vscode.Disposable {
           for (const file of snapshot?.files ?? []) {
             this.markReviewFilePending(folder, file.relativePath, pendingMessageFor(file));
           }
-          const session = this.serverSessions.ensure(folder);
+          const session = this.ensureSession(folder);
+          if (!session) {
+            continue;
+          }
           const reviewStreaming = session.client.ready?.capabilities?.review_streaming === true;
           const seq = session.client.review({
             oldRef: readLiveServerSettings().ref,

@@ -44,10 +44,18 @@ const HINTS: Array<[RegExp, EngineFailureHint]> = [
     },
   ],
   [
-    /unsupported_protocol|protocol v\d|protocol version/iu,
+    // An engine from before LiveServer: argparse rejects the subcommand.
+    /invalid choice: '?live-server'?|unsupported_protocol|protocol v\d|protocol version/iu,
     {
       cause: "The IntentumDiff engine is too old for this extension",
       fix: "Update IntentumDiff to a release that speaks LiveServer protocol v2.",
+    },
+  ],
+  [
+    /\bModuleNotFoundError\b|\bImportError\b|No module named/u,
+    {
+      cause: "The IntentumDiff engine is installed incorrectly",
+      fix: "Reinstall it: pip install --pre --force-reinstall intentumdiff-python.",
     },
   ],
   [
