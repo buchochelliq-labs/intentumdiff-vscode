@@ -67,9 +67,16 @@ Additional protections when the explainer is enabled:
 
 - **Opt-in and scoped.** It runs only for behaviour-affecting changes, only when
   you turn it on.
-- **Cloud consent.** The first time a payload would go to a cloud host, you get a
-  clear modal that names the host and states it sends *"a structured summary … NOT
-  the source code."* Nothing is sent until you accept.
+- **Cloud consent, per host.** Before the first payload goes to a cloud host, you get
+  a modal that names the host, states it sends *"a structured summary … NOT the source
+  code"*, and says whether your API key goes with it. Nothing is sent until you accept.
+  Consent covers that host only: a different host asks again. If you decline, you are
+  not asked again for that host until VS Code restarts. **IntentumDiff: Revoke LLM
+  Consent** (or clearing the key) withdraws it.
+- **Your settings, not the repository's.** The provider and endpoint
+  (`intentumdiff.intent.llm.provider`, `intentumdiff.intent.llm.baseUrl`) are read from
+  your user settings only. A workspace's `.vscode/settings.json` cannot point the
+  explainer, or your key, at another host.
 - **Bring Your Own Key (BYOK).** We never bundle an API key and never run a paid
   proxy. If you use a cloud BYOK provider, your key is stored in **VS Code
   SecretStorage** (never in `settings.json`, so it is not synced or committed) via

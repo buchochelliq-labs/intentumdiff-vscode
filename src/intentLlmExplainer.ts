@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { readTrustedValue } from "./config";
 import {
   anthropicRequest,
   buildExplainPrompt,
@@ -15,7 +16,10 @@ import {
 } from "./intentLlmPrompt";
 
 const SECRET_KEY = "intentumdiff.intentExplainerKey";
-const CONSENT_KEY = "intentumdiff.intentExplainerConsent";
+/** Origins (scheme://host[:port]) the user has allowed explainer traffic to. Consent is per
+ *  origin: allowing api.anthropic.com says nothing about any other host. The earlier single
+ *  boolean (`intentumdiff.intentExplainerConsent`) is no longer honoured. */
+const CONSENT_ORIGINS_KEY = "intentumdiff.intentExplainerConsentOrigins";
 const TIMEOUT_MS = 6000;
 
 type Provider = "vscode-lm" | "anthropic" | "openai-compatible";
@@ -31,6 +35,8 @@ type Provider = "vscode-lm" | "anthropic" | "openai-compatible";
  */
 export class IntentLlmExplainer {
   private readonly cache = new Map<string, string>();
+  /** Origins declined this session: hovers fire often, so ask once, not on every hover. */
+  private readonly declinedOrigins = new Set<string>();
 
   constructor(
     private readonly secrets: vscode.SecretStorage,
@@ -45,9 +51,16 @@ export class IntentLlmExplainer {
     return this.config().get<string>("explainer", "deterministic") === "llm";
   }
 
+  /** User settings only, like `intentumdiff.executable`: a repository's .vscode/settings.json
+   *  must never choose where the explainer sends summaries and the stored API key. */
   private provider(): Provider {
-    const value = this.config().get<string>("llm.provider", "vscode-lm");
+    const value = readTrustedValue<string>(this.config(), "llm.provider", "vscode-lm");
     return value === "anthropic" || value === "openai-compatible" ? value : "vscode-lm";
+  }
+
+  private baseUrl(provider: Exclude<Provider, "vscode-lm">): string {
+    const configured = readTrustedValue<string>(this.config(), "llm.baseUrl", "").trim();
+    return (configured || defaultBaseUrl(provider)).replace(/\/+$/u, "");
   }
 
   /**
@@ -71,7 +84,7 @@ export class IntentLlmExplainer {
       this.notifyDowngrade("the vscode-lm provider never receives raw source");
       return "signatures";
     }
-    const baseUrl = (this.config().get<string>("llm.baseUrl", "").trim() || defaultBaseUrl(provider)).replace(/\/+$/u, "");
+    const baseUrl = this.baseUrl(provider);
     if (isLocalUrl(baseUrl)) {
       return "full";
     }
@@ -115,7 +128,26 @@ export class IntentLlmExplainer {
 
   async clearKey(): Promise<void> {
     await this.secrets.delete(SECRET_KEY);
-    void vscode.window.showInformationMessage("IntentumDiff: LLM API key cleared.");
+    await this.forgetConsent();
+    void vscode.window.showInformationMessage("IntentumDiff: LLM API key cleared, and consent to send to any host revoked.");
+  }
+
+  async revokeConsent(): Promise<void> {
+    const origins = this.allowedOrigins();
+    await this.forgetConsent();
+    void vscode.window.showInformationMessage(origins.length > 0
+      ? `IntentumDiff: consent revoked for ${origins.join(", ")}. You will be asked again before anything is sent.`
+      : "IntentumDiff: no host had consent. You will be asked before anything is sent.");
+  }
+
+  private allowedOrigins(): string[] {
+    const stored = this.globalState.get<unknown>(CONSENT_ORIGINS_KEY);
+    return Array.isArray(stored) ? stored.filter((value): value is string => typeof value === "string") : [];
+  }
+
+  private async forgetConsent(): Promise<void> {
+    this.declinedOrigins.clear();
+    await this.globalState.update(CONSENT_ORIGINS_KEY, undefined);
   }
 
   /** Returns a one-sentence LLM explanation, or undefined to fall back to deterministic. */
@@ -206,14 +238,14 @@ export class IntentLlmExplainer {
     token: vscode.CancellationToken,
   ): Promise<string | undefined> {
     const config = this.config();
-    const baseUrl = (config.get<string>("llm.baseUrl", "").trim() || defaultBaseUrl(provider)).replace(/\/+$/u, "");
+    const baseUrl = this.baseUrl(provider);
     const model = config.get<string>("llm.model", "").trim() || defaultModel(provider);
     const isLocal = isLocalUrl(baseUrl);
     const key = await this.secrets.get(SECRET_KEY);
     if (!isLocal && provider === "anthropic" && !key) {
       return undefined;
     }
-    if (!isLocal && !(await this.ensureConsent(baseUrl))) {
+    if (!isLocal && !(await this.ensureConsent(baseUrl, Boolean(key)))) {
       return undefined;
     }
     const controller = new AbortController();
@@ -248,20 +280,29 @@ export class IntentLlmExplainer {
     }
   }
 
-  /** One-time consent before any code snippet leaves the machine (cloud only). */
-  private async ensureConsent(host: string): Promise<boolean> {
-    if (this.globalState.get<boolean>(CONSENT_KEY) === true) {
+  /** Consent before anything leaves the machine (cloud only), asked once per origin. A new
+   *  host is a new question; a decline holds for the rest of the session. */
+  private async ensureConsent(baseUrl: string, sendsKey: boolean): Promise<boolean> {
+    const origin = consentOrigin(baseUrl);
+    if (this.allowedOrigins().includes(origin)) {
       return true;
     }
+    if (this.declinedOrigins.has(origin)) {
+      return false;
+    }
     const choice = await vscode.window.showWarningMessage(
-      `IntentumDiff will send a structured summary of the change — symbol names, types, and shape, NOT the source code — to ${host} to generate intent explanations. Continue?`,
-      { modal: true },
+      `Send change summaries to ${origin}?`,
+      {
+        modal: true,
+        detail: `IntentumDiff will send a structured summary of each change (symbol names, types and shape, NOT the source code)${sendsKey ? " and your stored API key" : ""} to ${origin} to explain its intent. You will be asked again for any other host. Revoke with 'IntentumDiff: Revoke LLM Consent'.`,
+      },
       "Allow",
     );
     if (choice === "Allow") {
-      await this.globalState.update(CONSENT_KEY, true);
+      await this.globalState.update(CONSENT_ORIGINS_KEY, [...this.allowedOrigins(), origin]);
       return true;
     }
+    this.declinedOrigins.add(origin);
     return false;
   }
 }
@@ -272,6 +313,15 @@ export class IntentLlmExplainer {
  * `0.0.0.0` is rejected (binds all interfaces; not a guarantee of locality), and
  * dotted hostnames like `localhost.evil.com` never match the exact-host rule.
  */
+/** The scheme, host and port a base URL sends to: what consent is granted for. */
+export function consentOrigin(baseUrl: string): string {
+  try {
+    return new URL(baseUrl).origin;
+  } catch {
+    return baseUrl;
+  }
+}
+
 function isLocalUrl(url: string): boolean {
   let host: string;
   try {
