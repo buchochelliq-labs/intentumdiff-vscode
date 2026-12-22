@@ -140,7 +140,8 @@ async function integrationScenario(): Promise<void> {
 
   const reviewsBeforeAuto = countRequests(logPath, "review");
   await vscode.commands.executeCommand("intentumdiff.clearReview");
-  await vscode.commands.executeCommand("intentumdiff.semanticChanges.focus");
+  // The primary Changes tree; the Source Control copy is hidden by default.
+  await vscode.commands.executeCommand("intentumdiff.review.focus");
   await waitFor(
     () => countRequests(logPath, "review") > reviewsBeforeAuto,
     "semantic view auto review request",

@@ -125,6 +125,22 @@ test("extension contributes both review trees and custom review webviews", () =>
       && row.when === "view == intentumdiff.review || view == intentumdiff.semanticChanges"), `${command} on the Changes views`);
   }
   assert.deepEqual(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.groupBy"]?.enum, ["intent", "file"]);
+  // The Source Control copy of the tree is opt-in; the IntentumDiff side bar tree is primary.
+  const scmTree = scmViews.find((view) => view.id === "intentumdiff.semanticChanges") as { when?: string } | undefined;
+  assert.equal(scmTree?.when, "config.intentumdiff.review.showInSourceControl");
+  assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.showInSourceControl"]?.default, false);
+  // Line highlights: exact ranges by default, switchable from a diff editor's title bar.
+  assert.deepEqual(packageJson.contributes?.configuration?.properties?.["intentumdiff.visualization.lineHighlight"]?.enum, ["range", "line"]);
+  assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.visualization.lineHighlight"]?.default, "range");
+  assert.ok((packageJson.contributes?.menus?.["editor/title"] ?? []).some((row) => row.command === "intentumdiff.toggleLineHighlight"
+    && row.when === "intentumdiff.inSemanticDiff"));
+  // Comment show/hide works in every file editor and from the Command Palette.
+  const commentRows = (packageJson.contributes?.menus?.["editor/title"] ?? [])
+    .filter((row) => /^intentumdiff\.(show|hide)CommentChanges$/u.test(row.command ?? ""));
+  assert.ok(commentRows.some((row) => (row.when ?? "").startsWith("resourceScheme == file")));
+  assert.ok(commentRows.every((row) => !(row.when ?? "").includes("isInDiffEditor")));
+  const palette = packageJson.contributes?.menus?.commandPalette ?? [];
+  assert.ok(!palette.some((row) => /^intentumdiff\.(show|hide)CommentChanges$/u.test(row.command ?? "")));
   assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.groupBy"]?.default, "intent");
   assert.deepEqual(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.groupFilesBy"]?.enum, [
     "auto",
@@ -373,4 +389,16 @@ test("theme-native ratchet: chrome hex literals never increase (issue #27)", () 
     [],
     "review-panel chrome must stay free of hardcoded hex (issue #27 ratchet driven to zero under #84)",
   );
+});
+
+test("settings toggles write where the value is defined, never straight to user settings (#171 review)", () => {
+  const extensionSource = readFileSync(extensionSourcePath, "utf8");
+  // Every toggle goes through updateSettingWhereDefined; a direct Global write is masked by a
+  // workspace value. Only the executable path (machine-scoped by design) writes Global.
+  const globalWrites = extensionSource.split("\n")
+    .filter((line) => line.includes(".update(") && line.includes("ConfigurationTarget.Global"));
+  assert.ok(globalWrites.every((line) => line.includes('"executable"')), globalWrites.join("\n"));
+  for (const key of ["visualization.lineHighlight", "review.groupBy", "review.groupFilesBy"]) {
+    assert.match(extensionSource, new RegExp(`updateSettingWhereDefined\\("${key.replace(/\./gu, "\\.")}"`, "u"), key);
+  }
 });
