@@ -2,6 +2,7 @@
 // change types, copy the engine install command. Extracted from extension.ts; the controller
 // passes in the one or two hooks each needs.
 import * as vscode from "vscode";
+import { l10n } from "./l10n";
 import { PYTHON_INSTALL_COMMAND } from "./config";
 import { readLiveServerSettings } from "./extensionSettings";
 import { listGitRefs, refForSetting, resolveGitRef } from "./scm";
@@ -27,26 +28,26 @@ export async function pickBaseRef(flash: (text: string) => void): Promise<void> 
     { label: "Other ref or commit…", description: "type a branch, tag or SHA", custom: true },
   ].map((item) => item.ref === current ? { ...item, description: `${item.description} · current` } : item);
   const picked = await vscode.window.showQuickPick(items, {
-    title: "IntentumDiff: compare the working tree with…",
-    placeHolder: `Current base: ${current}`,
+    title: l10n.t("IntentumDiff: compare the working tree with…"),
+    placeHolder: l10n.t("Current base: {0}", current),
     matchOnDescription: true,
   });
   if (!picked) {
     return;
   }
   const ref = picked.custom
-    ? (await vscode.window.showInputBox({ title: "Base ref", prompt: "A branch, tag, commit SHA or rev expression", value: current }))?.trim()
+    ? (await vscode.window.showInputBox({ title: l10n.t("Base ref"), prompt: l10n.t("A branch, tag, commit SHA or rev expression"), value: current }))?.trim()
     : picked.ref;
   if (!ref || ref === current) {
     return;
   }
   if (folder && !(await resolveGitRef(folder, ref))) {
-    void vscode.window.showWarningMessage(`IntentumDiff: "${ref}" is not a commit in ${folder.name}.`);
+    void vscode.window.showWarningMessage(l10n.t("IntentumDiff: \"{0}\" is not a commit in {1}.", ref, folder.name));
     return;
   }
   // A ref change restarts the engine and re-runs the review (see the configuration listener).
   await vscode.workspace.getConfiguration("intentumdiff").update("ref", ref, vscode.ConfigurationTarget.Workspace);
-  flash(`IntentumDiff: comparing with ${ref}`);
+  flash(l10n.t("IntentumDiff: comparing with {0}", ref));
 }
 
 /** Configure Visible Change Types. Returns true when the user accepted the picker. */
@@ -60,7 +61,7 @@ export async function pickVisibleChangeTypes(): Promise<boolean> {
     VISIBLE_CHANGE_TYPES.map((type) => ({ ...type, picked: shownNow.get(type.setting) })),
     {
       canPickMany: true,
-      title: "IntentumDiff visible change types",
+      title: l10n.t("IntentumDiff visible change types"),
     },
   );
   if (!picked) {
@@ -78,7 +79,7 @@ export async function pickVisibleChangeTypes(): Promise<boolean> {
 export async function copyEngineInstallCommand(restartEngine: () => void): Promise<void> {
   await vscode.env.clipboard.writeText(PYTHON_INSTALL_COMMAND);
   const next = await vscode.window.showInformationMessage(
-    `Copied "${PYTHON_INSTALL_COMMAND}". Run it in a terminal, then restart the engine.`,
+    l10n.t("Copied \"{0}\". Run it in a terminal, then restart the engine.", PYTHON_INSTALL_COMMAND),
     "Open Terminal",
     "Restart LiveServer",
   );

@@ -1,10 +1,11 @@
-import { isReviewInProgressStatus, statusForOwner, type StatusContext, type StatusSeverity } from "./statusOwnership";
+import { statusForOwner, type StatusContext, type StatusSeverity } from "./statusOwnership";
 import { panelReviewFile } from "./reviewPanelState";
 import * as path from "path";
 import { execFile } from "child_process";
 import { existsSync } from "fs";
 import { writeFile } from "fs/promises";
 import * as vscode from "vscode";
+import { l10n } from "./l10n";
 import { BaseContentProvider } from "./baseContentProvider";
 import { reportIncompleteReview } from "./incompleteReport";
 import { incompleteMessage, incompleteReview } from "./reviewCompleteness";
@@ -377,7 +378,7 @@ class PysdController implements vscode.Disposable {
       setTimelineSnapshots: (snapshots) => this.reviewTimeline.setReviewSnapshots(snapshots),
     });
     this.status.name = "IntentumDiff";
-    this.showStatus("IntentumDiff", undefined, "IntentumDiff");
+    this.showStatus(l10n.t("IntentumDiff"), undefined, "IntentumDiff");
   }
 
   activate(): void {
@@ -507,7 +508,7 @@ class PysdController implements vscode.Disposable {
         async (payload?: OpenReviewPayload | ReviewWebviewPayload) => {
           const uri = this.reviewPayloadUri(payload);
           if (!uri) {
-            void vscode.window.showInformationMessage("IntentumDiff: no reviewed file is available to stage.");
+            void vscode.window.showInformationMessage(l10n.t("IntentumDiff: no reviewed file is available to stage."));
             return;
           }
           await vscode.commands.executeCommand("git.stage", uri);
@@ -518,11 +519,11 @@ class PysdController implements vscode.Disposable {
         async (payload?: OpenReviewPayload | ReviewWebviewPayload) => {
           const uri = this.reviewPayloadUri(payload);
           if (!uri) {
-            void vscode.window.showInformationMessage("IntentumDiff: no reviewed file is available to revert.");
+            void vscode.window.showInformationMessage(l10n.t("IntentumDiff: no reviewed file is available to revert."));
             return;
           }
           const choice = await vscode.window.showWarningMessage(
-            "Revert this file through VS Code Git?",
+            l10n.t("Revert this file through VS Code Git?"),
             { modal: true },
             "Revert File",
           );
@@ -692,14 +693,14 @@ class PysdController implements vscode.Disposable {
   private toggle(): void {
     this.paused = !this.paused;
     if (this.paused) {
-      this.showStatus("IntentumDiff: paused");
+      this.showStatus(l10n.t("IntentumDiff: paused"));
       this.clearTimers();
       this.clearVisuals();
       this.serverSessions.disposeAll();
       return;
     }
-    this.showStatus("IntentumDiff");
-    this.flashStatus("IntentumDiff: enabled");
+    this.showStatus(l10n.t("IntentumDiff"));
+    this.flashStatus(l10n.t("IntentumDiff: enabled"));
     this.scheduleDocument(vscode.window.activeTextEditor?.document);
     this.scheduleReviewRefresh("enabled", { forceFull: true });
   }
@@ -746,7 +747,7 @@ class PysdController implements vscode.Disposable {
     this.clearReview();
     this.baseContentProvider.clear();
     this.emptyContentProvider.clear();
-    this.showStatus("IntentumDiff: restarting");
+    this.showStatus(l10n.t("IntentumDiff: restarting"));
     this.scheduleDocument(vscode.window.activeTextEditor?.document);
     this.scheduleReviewRefresh("restart", { forceFull: true });
   }
@@ -754,7 +755,7 @@ class PysdController implements vscode.Disposable {
   private diffActiveEditorNow(): void {
     const document = vscode.window.activeTextEditor?.document;
     if (!document) {
-      void vscode.window.showInformationMessage("IntentumDiff: no active editor");
+      void vscode.window.showInformationMessage(l10n.t("IntentumDiff: no active editor"));
       return;
     }
     this.diffDocument(document);
@@ -769,7 +770,7 @@ class PysdController implements vscode.Disposable {
     const next = nextReviewFileGroupingMode(current);
     await updateSettingWhereDefined("review.groupFilesBy", next);
     this.applyReviewGrouping();
-    void vscode.window.showInformationMessage(`IntentumDiff review grouping: ${reviewGroupingModeLabel(next)}`);
+    void vscode.window.showInformationMessage(l10n.t("IntentumDiff review grouping: {0}", reviewGroupingModeLabel(next)));
   }
 
   /** Quick pick of HEAD, recent commits, branches and tags; writes intentumdiff.ref for the workspace. */
@@ -781,7 +782,7 @@ class PysdController implements vscode.Disposable {
     const next = readReviewGroupBy() === "intent" ? "file" : "intent";
     await updateSettingWhereDefined("review.groupBy", next);
     this.applyReviewGrouping();
-    this.flashStatus(`IntentumDiff: changes grouped by ${next}`);
+    this.flashStatus(l10n.t("IntentumDiff: changes grouped by {0}", next));
   }
 
   private applyReviewGrouping(): void {
@@ -909,7 +910,7 @@ class PysdController implements vscode.Disposable {
   ): Promise<void> {
     const filePayload = this.releaseNotesPayloadFor(payload);
     if (!filePayload) {
-      void vscode.window.showInformationMessage("IntentumDiff: no reviewed file is available for release notes.");
+      void vscode.window.showInformationMessage(l10n.t("IntentumDiff: no reviewed file is available for release notes."));
       return;
     }
     const model = await this.buildReviewPanelModelForPayload(filePayload);
@@ -927,12 +928,12 @@ class PysdController implements vscode.Disposable {
         narrativeSource.dispose();
       }
       const markdown = releaseNotesToMarkdown(notes, {
-        title: `Release notes — ${filePayload.relativePath}`,
+        title: l10n.t("Release notes — {0}", filePayload.relativePath),
         narrative,
         incompleteMessage: incompleteMessage(model.diff),
       });
       await vscode.env.clipboard.writeText(markdown);
-      void vscode.window.showInformationMessage("IntentumDiff: release notes copied as Markdown.");
+      void vscode.window.showInformationMessage(l10n.t("IntentumDiff: release notes copied as Markdown."));
       return;
     }
     const baseName = path.basename(filePayload.relativePath).replace(/\.[^.]+$/u, "") || "release-notes";
@@ -948,7 +949,7 @@ class PysdController implements vscode.Disposable {
       return;
     }
     await vscode.workspace.fs.writeFile(target, Buffer.from(releaseNotesToJson(notes), "utf8"));
-    void vscode.window.showInformationMessage(`IntentumDiff: release notes exported to ${path.basename(target.fsPath)}.`);
+    void vscode.window.showInformationMessage(l10n.t("IntentumDiff: release notes exported to {0}.", path.basename(target.fsPath)));
   }
 
   private openTimelineSnapshot(payload: ReviewWebviewPayload | undefined): void {
@@ -957,7 +958,7 @@ class PysdController implements vscode.Disposable {
       ? this.telemetry.timeline().find((item) => item.id === snapshotId)
       : undefined;
     if (!snapshot) {
-      void vscode.window.showWarningMessage("IntentumDiff: review timeline snapshot is no longer available.");
+      void vscode.window.showWarningMessage(l10n.t("IntentumDiff: review timeline snapshot is no longer available."));
       return;
     }
     this.output.appendLine(JSON.stringify({
@@ -965,7 +966,7 @@ class PysdController implements vscode.Disposable {
     }, null, 2));
     this.output.show(true);
     void vscode.window.showInformationMessage(
-      `IntentumDiff snapshot: ${snapshot.folderName}, ${snapshot.fileCount} files, ${snapshot.semanticChangeCount} semantic changes, ${snapshot.errorCount} errors, ${snapshot.fuelHotspotCount} fuel hotspots.`,
+      l10n.t("IntentumDiff snapshot: {0}, {1} files, {2} semantic changes, {3} errors, {4} fuel hotspots.", snapshot.folderName, snapshot.fileCount, snapshot.semanticChangeCount, snapshot.errorCount, snapshot.fuelHotspotCount),
     );
   }
 
@@ -992,7 +993,7 @@ class PysdController implements vscode.Disposable {
     }
     if (kind !== "stageHunk" && editResult.error) {
       void vscode.window.showWarningMessage(
-        `IntentumDiff: semantic hunk action is unavailable: ${editResult.error}`,
+        l10n.t("IntentumDiff: semantic hunk action is unavailable: {0}", editResult.error),
       );
       return;
     }
@@ -1002,7 +1003,7 @@ class PysdController implements vscode.Disposable {
     );
     if (!result.target) {
       void vscode.window.showWarningMessage(
-        `IntentumDiff: semantic hunk action is unavailable${result.error ? `: ${result.error}` : "."}`,
+        l10n.t("IntentumDiff: semantic hunk action is unavailable{0}", result.error ? `: ${result.error}` : "."),
       );
       return;
     }
@@ -1027,7 +1028,7 @@ class PysdController implements vscode.Disposable {
   ): Promise<void> {
     if (kind === "revertHunk") {
       const choice = await vscode.window.showWarningMessage(
-        `${hunkEdit.target.previewLabel}\n${hunkEdit.target.fsPath}\nworking lines ${hunkEdit.editStartLine}-${hunkEdit.editEndLine}`,
+        l10n.t("{0}\n{1}\nworking lines {2}-{3}", hunkEdit.target.previewLabel, hunkEdit.target.fsPath, hunkEdit.editStartLine, hunkEdit.editEndLine),
         { modal: true },
         "Revert Hunk",
       );
@@ -1059,7 +1060,7 @@ class PysdController implements vscode.Disposable {
           reason: plan.error,
         },
       }, null, 2));
-      void vscode.window.showWarningMessage(`IntentumDiff: ${hunkEdit.target.previewLabel} was not applied: ${plan.error}`);
+      void vscode.window.showWarningMessage(l10n.t("IntentumDiff: {0} was not applied: {1}", hunkEdit.target.previewLabel, plan.error));
       this.requestFullReview("stale semantic hunk action");
       return;
     }
@@ -1086,18 +1087,18 @@ class PysdController implements vscode.Disposable {
       },
     }, null, 2));
     if (!applied) {
-      void vscode.window.showWarningMessage(`IntentumDiff: ${hunkEdit.target.previewLabel} did not apply.`);
+      void vscode.window.showWarningMessage(l10n.t("IntentumDiff: {0} did not apply.", hunkEdit.target.previewLabel));
       return;
     }
     if (wasDirty) {
       // Never persist unrelated unsaved edits the user had in this document.
       void vscode.window.showInformationMessage(
-        `${hunkEdit.target.previewLabel} applied. The file has other unsaved changes, so it was not saved.`,
+        l10n.t("{0} applied. The file has other unsaved changes, so it was not saved.", hunkEdit.target.previewLabel),
       );
       return;
     }
     await document.save();
-    void vscode.window.showInformationMessage(`${hunkEdit.target.previewLabel} applied.`);
+    void vscode.window.showInformationMessage(l10n.t("{0} applied.", hunkEdit.target.previewLabel));
   }
 
   /** Show what a hunk action would do. Never writes or saves the target file. */
@@ -1114,7 +1115,7 @@ class PysdController implements vscode.Disposable {
       );
       if (!result.target) {
         void vscode.window.showWarningMessage(
-          `IntentumDiff: semantic hunk preview is unavailable${result.error ?? error ? `: ${result.error ?? error}` : "."}`,
+          l10n.t("IntentumDiff: semantic hunk preview is unavailable{0}", result.error ?? error ? `: ${result.error ?? error}` : "."),
         );
         return;
       }
@@ -1154,12 +1155,12 @@ class PysdController implements vscode.Disposable {
     hunkEdit: SemanticReviewHunkEdit,
   ): Promise<void> {
     if (!hunkEdit.indexPatch) {
-      void vscode.window.showWarningMessage("IntentumDiff: semantic hunk stage is unavailable: patch could not be generated.");
+      void vscode.window.showWarningMessage(l10n.t("IntentumDiff: semantic hunk stage is unavailable: patch could not be generated."));
       return;
     }
     const folderUri = payload?.folderUri;
     if (!folderUri) {
-      void vscode.window.showWarningMessage("IntentumDiff: semantic hunk stage is unavailable: missing workspace folder.");
+      void vscode.window.showWarningMessage(l10n.t("IntentumDiff: semantic hunk stage is unavailable: missing workspace folder."));
       return;
     }
     const repoFsPath = vscode.Uri.parse(folderUri).fsPath;
@@ -1175,9 +1176,9 @@ class PysdController implements vscode.Disposable {
           indexPatch: hunkEdit.indexPatch,
         },
       }, null, 2));
-      void vscode.window.showInformationMessage(`${hunkEdit.target.previewLabel} staged.`);
+      void vscode.window.showInformationMessage(l10n.t("{0} staged.", hunkEdit.target.previewLabel));
     } catch (error) {
-      void vscode.window.showWarningMessage(`IntentumDiff: semantic hunk stage failed: ${messageOf(error)}`);
+      void vscode.window.showWarningMessage(l10n.t("IntentumDiff: semantic hunk stage failed: {0}", messageOf(error)));
     }
   }
 
@@ -1188,7 +1189,7 @@ class PysdController implements vscode.Disposable {
     );
     if (!result.target) {
       if (result.error) {
-        void vscode.window.showWarningMessage(`IntentumDiff: unsafe review file target: ${result.error}`);
+        void vscode.window.showWarningMessage(l10n.t("IntentumDiff: unsafe review file target: {0}", result.error));
       }
       return undefined;
     }
@@ -1322,7 +1323,7 @@ class PysdController implements vscode.Disposable {
     const retrySuppression = this.autoReviewRetrySuppression();
     if (retrySuppression) {
       this.reviewRefreshQueued = false;
-      this.showStatus("IntentumDiff: review failed (auto-retry paused)", "error");
+      this.showStatus(l10n.t("IntentumDiff: review failed (auto-retry paused)"), "error");
       if (!this.reviewRetrySuppressedLogged) {
         this.reviewRetrySuppressedLogged = true;
         this.output.appendLine(JSON.stringify({
@@ -1481,7 +1482,7 @@ class PysdController implements vscode.Disposable {
     }
     const target = this.resolveDocument(document);
     if (!target) {
-      this.showStatus("IntentumDiff: unavailable");
+      this.showStatus(l10n.t("IntentumDiff: unavailable"));
       this.clearDocumentVisuals(document.uri);
       return;
     }
@@ -1825,7 +1826,7 @@ class PysdController implements vscode.Disposable {
 
   private async refreshReview(reason: string = "refresh"): Promise<void> {
     if (!this.isEnabled()) {
-      this.showStatus("IntentumDiff: disabled");
+      this.showStatus(l10n.t("IntentumDiff: disabled"));
       return;
     }
     if (this.hasInFlightReviewWork()) {
@@ -1836,7 +1837,7 @@ class PysdController implements vscode.Disposable {
     }
     this.reviewDispatching = true;
     this.cancelPendingReviewRefresh();
-    this.setWorkspaceStatus("IntentumDiff: review queued");
+    this.setWorkspaceStatus(l10n.t("IntentumDiff: review queued"), undefined, undefined, true);
     try {
       this.clearReview({ preserveRefreshState: true });
       this.baseContentProvider.clear();
@@ -1845,7 +1846,7 @@ class PysdController implements vscode.Disposable {
       if (folders.length === 0) {
         // Settle the status (and end the Changes view's progress bar): with no folder there is
         // nothing to review, which is not the same as a clean review.
-        this.setWorkspaceStatus("IntentumDiff: no folder open", "Open a folder in a git repository to review its changes.");
+        this.setWorkspaceStatus(l10n.t("IntentumDiff: no folder open"), "Open a folder in a git repository to review its changes.");
         this.output.appendLine("Semantic review: no workspace folders found.");
         return;
       }
@@ -1865,13 +1866,13 @@ class PysdController implements vscode.Disposable {
         // Not an error: there is simply no git history to compare with. The Changes view
         // explains it and offers to initialize a repository.
         this.setWorkspaceStatus(
-          "IntentumDiff: not a git repository",
+          l10n.t("IntentumDiff: not a git repository"),
           "IntentumDiff reviews changes against git history. Initialize a repository, or open a folder inside one.",
         );
         return;
       }
 
-      this.setWorkspaceStatus(`IntentumDiff: reviewing 0/${reviewable.length}`);
+      this.setWorkspaceStatus(l10n.t("IntentumDiff: reviewing 0/{0}", reviewable.length), undefined, undefined, true);
       for (const folder of reviewable) {
         const folderUri = folder.uri.toString();
         this.setReviewPlaceholder(
@@ -2003,7 +2004,7 @@ class PysdController implements vscode.Disposable {
       assertSafeRelativePath(payload.relativePath);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      void vscode.window.showWarningMessage(`IntentumDiff: cannot open custom review: ${message}`);
+      void vscode.window.showWarningMessage(l10n.t("IntentumDiff: cannot open custom review: {0}", message));
       return;
     }
     const filePayload: OpenFileReviewPayload = { ...payload, relativePath: payload.relativePath };
@@ -2054,7 +2055,7 @@ class PysdController implements vscode.Disposable {
 
   private async openReviewPanelNativeDiff(mode: NativeDiffMode): Promise<void> {
     if (!this.reviewPanelPayload) {
-      void vscode.window.showInformationMessage("IntentumDiff: no custom review panel is active.");
+      void vscode.window.showInformationMessage(l10n.t("IntentumDiff: no custom review panel is active."));
       return;
     }
     await this.diffSurfaces.open(this.reviewPanelPayload, mode);
@@ -2393,7 +2394,7 @@ class PysdController implements vscode.Disposable {
       const risk = riskForKind(group.kind);
       const label = categoryForKind(group.kind)?.label ?? group.kind;
       void vscode.window.showInformationMessage(
-        `IntentumDiff${risk ? ` · ${risk === "behavior" ? "Behavior" : "Internal"}` : ""}: ${label}`,
+        l10n.t("IntentumDiff{0}: {1}", risk ? ` · ${risk === "behavior" ? "Behavior" : "Internal"}` : "", label),
       );
     }
   }
@@ -2401,7 +2402,7 @@ class PysdController implements vscode.Disposable {
   private async navigateSemanticChange(direction: 1 | -1): Promise<void> {
     const context = this.diffSurfaces.active();
     if (!context?.diff) {
-      void vscode.window.showInformationMessage("IntentumDiff: no semantic diff is active.");
+      void vscode.window.showInformationMessage(l10n.t("IntentumDiff: no semantic diff is active."));
       return;
     }
     const targets = selectedChanges(context.diff, readSemanticOnlyOptions(this.decorations.hideComments))
@@ -2416,7 +2417,7 @@ class PysdController implements vscode.Disposable {
         target: NonNullable<ReturnType<typeof reviewTargetForChange>>;
       } => item.target !== undefined);
     if (targets.length === 0) {
-      void vscode.window.showInformationMessage("IntentumDiff: no visible semantic changes to navigate.");
+      void vscode.window.showInformationMessage(l10n.t("IntentumDiff: no visible semantic changes to navigate."));
       return;
     }
     const key = `${context.folderUri}::${context.relativePath}::${context.mode}`;
@@ -2430,7 +2431,7 @@ class PysdController implements vscode.Disposable {
       positionSide: target.target.side,
       change: target.change,
     });
-    this.flashStatus(`IntentumDiff: change ${next + 1} of ${targets.length}`);
+    this.flashStatus(l10n.t("IntentumDiff: change {0} of {1}", next + 1, targets.length));
   }
 
   private async adjustSemanticContextLines(delta: 1 | -1): Promise<void> {
@@ -2438,11 +2439,11 @@ class PysdController implements vscode.Disposable {
     const current = Math.max(0, readRenamedSetting(config, "review.nativeDiffContextLines", 3));
     const next = Math.max(0, current + delta);
     if (next === current) {
-      void vscode.window.showInformationMessage("IntentumDiff: semantic-only context is already collapsed.");
+      void vscode.window.showInformationMessage(l10n.t("IntentumDiff: semantic-only context is already collapsed."));
       return;
     }
     await config.update("review.nativeDiffContextLines", next, vscode.ConfigurationTarget.Workspace);
-    this.flashStatus(`IntentumDiff: semantic context ${next}`);
+    this.flashStatus(l10n.t("IntentumDiff: semantic context {0}", next));
     this.updateEditorContext();
     await this.diffSurfaces.refreshOpenSemanticOnly();
   }
@@ -2847,7 +2848,7 @@ class PysdController implements vscode.Disposable {
   private finishReviewIfIdle(): void {
     const pendingCount = this.reviewRequests.size + this.incrementalReviewRequests.size;
     if (pendingCount > 0) {
-      this.setWorkspaceStatus(`IntentumDiff: reviewing ${pendingCount} pending`);
+      this.setWorkspaceStatus(l10n.t("IntentumDiff: reviewing {0} pending", pendingCount), undefined, undefined, true);
       return;
     }
     this.updateReviewTree();
@@ -2857,23 +2858,23 @@ class PysdController implements vscode.Disposable {
       this.reviewCrossFileEntries.map((entry) => entry.change),
     );
     if (summary.guardrailCount > 0) {
-      this.setWorkspaceStatus(`IntentumDiff: review ${summary.guardrailCount} guardrail`, undefined, "warning");
+      this.setWorkspaceStatus(l10n.t("IntentumDiff: review {0} guardrail", summary.guardrailCount), undefined, "warning");
     } else if (summary.errorCount > 0) {
-      this.setWorkspaceStatus(`IntentumDiff: review ${summary.errorCount} error`, undefined, "error");
+      this.setWorkspaceStatus(l10n.t("IntentumDiff: review {0} error", summary.errorCount), undefined, "error");
     } else if (summary.crossFileChangeCount > 0) {
-      this.setWorkspaceStatus(`IntentumDiff: review ${summary.crossFileChangeCount} cross-file`);
+      this.setWorkspaceStatus(l10n.t("IntentumDiff: review {0} cross-file", summary.crossFileChangeCount));
     } else if (summary.incompleteCount > 0) {
       // Core issue 252: an unexplained source delta is never a clean review.
       const messages = [...new Set([...this.reviewFiles.values()]
         .map((file) => file.status === "ready" ? incompleteMessage(file.diff) : undefined)
         .filter((message): message is string => message !== undefined))];
       this.setWorkspaceStatus(
-        `$(warning) IntentumDiff: review ${summary.incompleteCount} incomplete`,
+        l10n.t("$(warning) IntentumDiff: review {0} incomplete", summary.incompleteCount),
         messages.join("\n\n"),
         "warning",
       );
     } else {
-      this.setWorkspaceStatus(`IntentumDiff: review ${summary.semanticChangeCount} changes`);
+      this.setWorkspaceStatus(l10n.t("IntentumDiff: review {0} changes", summary.semanticChangeCount));
     }
     this.output.appendLine(JSON.stringify({ reviewSummary: summary }, null, 2));
     this.drainQueuedReviewRefresh();
@@ -3001,11 +3002,13 @@ class PysdController implements vscode.Disposable {
     void vscode.commands.executeCommand("setContext", "intentumdiff.noGitRepository", value);
   }
 
-  private setWorkspaceStatus(text: string, tooltip?: string, severity?: StatusSeverity): void {
+  /** `inProgress` says a review is still running (queued or in flight); it drives the Changes
+   *  view's progress bar. It is passed explicitly: the text is translated, so it can't be parsed. */
+  private setWorkspaceStatus(text: string, tooltip?: string, severity?: StatusSeverity, inProgress = false): void {
     this.workspaceStatus = text;
     this.workspaceStatusTooltip = tooltip;
     this.workspaceStatusSeverity = severity;
-    if (isReviewInProgressStatus(text)) {
+    if (inProgress) {
       this.beginReviewProgress();
     } else {
       this.endReviewProgress();
@@ -3107,11 +3110,11 @@ class PysdController implements vscode.Disposable {
   }
 
   private handleProtocolError(error: { code: string; message: string }): void {
-    this.showStatus("IntentumDiff: error", "error");
+    this.showStatus(l10n.t("IntentumDiff: error"), "error");
     this.output.appendLine(`IntentumDiff error: ${error.code}: ${error.message}`);
     if (error.code === "unsupported_protocol") {
       void vscode.window.showWarningMessage(
-        "IntentumDiff LiveServer protocol v2 is required. Update IntentumDiff or check intentumdiff.executable.",
+        l10n.t("IntentumDiff LiveServer protocol v2 is required. Update IntentumDiff or check intentumdiff.executable."),
       );
     }
   }

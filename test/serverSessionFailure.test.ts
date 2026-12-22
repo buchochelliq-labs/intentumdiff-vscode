@@ -3,13 +3,14 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import * as vm from "node:vm";
+import { l10nModule } from "./l10nStub";
 
 // Exercise compiled production methods without constructing VS Code UI services.
 function load(name: string, overrides: Record<string, unknown> = {}, append = ""): any {
   const source = readFileSync(path.join(__dirname, "../src", `${name}.js`), "utf8");
   const exports = {};
   vm.runInNewContext(source + append, {
-    exports, require: (id: string) => overrides[id] ?? {},
+    exports, require: (id: string) => overrides[id] ?? (id === "./l10n" ? l10nModule : {}),
     setTimeout, clearTimeout, console,
   });
   return exports;

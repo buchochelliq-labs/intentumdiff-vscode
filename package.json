@@ -36,6 +36,7 @@
     "onStartupFinished"
   ],
   "main": "./out/src/extension.js",
+  "l10n": "./l10n",
   "contributes": {
     "walkthroughs": [
       {
@@ -1234,7 +1235,8 @@
     "install:local": "powershell -ExecutionPolicy Bypass -File ../../scripts/install-vscode-extension.ps1",
     "sync:local": "powershell -ExecutionPolicy Bypass -File ../../scripts/sync-local-dev.ps1",
     "dev:watch": "npm run watch",
-    "dev:host": "powershell -ExecutionPolicy Bypass -File ../../scripts/sync-local-dev.ps1 -OpenDevHost"
+    "dev:host": "powershell -ExecutionPolicy Bypass -File ../../scripts/sync-local-dev.ps1 -OpenDevHost",
+    "l10n:export": "npx --yes @vscode/l10n-dev@0.0.35 export --outDir ./l10n ./src"
   },
   "devDependencies": {
     "@highlightjs/cdn-assets": "^11.11.1",

@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { l10n } from "./l10n";
 import { readTrustedValue } from "./config";
 import {
   anthropicRequest,
@@ -58,7 +59,7 @@ export class IntentLlmExplainer {
     this.reportedFailures.add(kind);
     const actions = kind === "no-key" || kind === "auth" ? ["Set Key", "Open Settings"] : ["Open Settings"];
     void vscode.window.showWarningMessage(
-      `IntentumDiff: the LLM explainer couldn't explain this change: ${detail}. Showing the built-in explanation.`,
+      l10n.t("IntentumDiff: the LLM explainer couldn't explain this change: {0}. Showing the built-in explanation.", detail),
       ...actions,
     ).then((choice) => {
       if (choice === "Set Key") {
@@ -140,7 +141,7 @@ export class IntentLlmExplainer {
     }
     this.downgradeNotified = true;
     void vscode.window.showWarningMessage(
-      `IntentumDiff: codeSharing "full" was capped to "signatures" — ${reason}. Raw source is only ever sent to loopback endpoints.`,
+      l10n.t("IntentumDiff: codeSharing \"full\" was capped to \"signatures\" — {0}. Raw source is only ever sent to loopback endpoints.", reason),
     );
   }
 
@@ -153,22 +154,22 @@ export class IntentLlmExplainer {
 
   async setKey(): Promise<void> {
     const key = await vscode.window.showInputBox({
-      title: "IntentumDiff — LLM API key (BYOK)",
-      prompt: "Stored securely in VS Code SecretStorage. Not needed for the Copilot (vscode-lm) provider or a keyless local endpoint.",
+      title: l10n.t("IntentumDiff — LLM API key (BYOK)"),
+      prompt: l10n.t("Stored securely in VS Code SecretStorage. Not needed for the Copilot (vscode-lm) provider or a keyless local endpoint."),
       password: true,
       ignoreFocusOut: true,
     });
     if (key) {
       await this.secrets.store(SECRET_KEY, key.trim());
       this.forgetFailures();
-      void vscode.window.showInformationMessage("IntentumDiff: LLM API key saved to SecretStorage.");
+      void vscode.window.showInformationMessage(l10n.t("IntentumDiff: LLM API key saved to SecretStorage."));
     }
   }
 
   async clearKey(): Promise<void> {
     await this.secrets.delete(SECRET_KEY);
     await this.forgetConsent();
-    void vscode.window.showInformationMessage("IntentumDiff: LLM API key cleared, and consent to send to any host revoked.");
+    void vscode.window.showInformationMessage(l10n.t("IntentumDiff: LLM API key cleared, and consent to send to any host revoked."));
   }
 
   async revokeConsent(): Promise<void> {
@@ -353,7 +354,7 @@ export class IntentLlmExplainer {
       return false;
     }
     const choice = await vscode.window.showWarningMessage(
-      `Send change summaries to ${origin}?`,
+      l10n.t("Send change summaries to {0}?", origin),
       {
         modal: true,
         detail: `IntentumDiff will send a structured summary of each change (symbol names, types and shape, NOT the source code)${sendsKey ? " and your stored API key" : ""} to ${origin} to explain its intent. You will be asked again for any other host. Revoke with 'IntentumDiff: Revoke LLM Consent'.`,
