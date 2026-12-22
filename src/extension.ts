@@ -608,6 +608,7 @@ class PysdController implements vscode.Disposable {
       ),
       vscode.commands.registerCommand("intentumdiff.setIntentExplainerKey", () => this.intentLlmExplainer.setKey()),
       vscode.commands.registerCommand("intentumdiff.clearIntentExplainerKey", () => this.intentLlmExplainer.clearKey()),
+      vscode.commands.registerCommand("intentumdiff.revokeIntentExplainerConsent", () => this.intentLlmExplainer.revokeConsent()),
       vscode.languages.registerCodeActionsProvider(
         [{ scheme: "file" }, { scheme: BASE_SCHEME }, { scheme: EMPTY_SCHEME }],
         new IntentCodeActionProvider((uri) => this.intentLensContext(uri)),

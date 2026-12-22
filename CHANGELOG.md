@@ -6,6 +6,13 @@ Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-
 `0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
 redesign: configurable highlights, onboarding and settings, and image review.
 
+- The LLM explainer asks before sending to each host, not once for all of them. The dialog
+  names the host and says whether your API key goes with the summary; declining stops it
+  asking again for the rest of the session. The provider and endpoint
+  (`intentumdiff.intent.llm.provider` and `.baseUrl`) are now read from user settings only,
+  so a repository's `.vscode/settings.json` can no longer send your summaries and key
+  elsewhere. **IntentumDiff: Revoke LLM Consent** withdraws consent; clearing the key does
+  too. Consent given to an earlier version is asked for again once.
 - **Configure Visible Change Types** works again. It failed with "movedCode is not a
   registered configuration" because `intentumdiff.visualization.movedCode` was never
   registered; it is now a setting under Display. The picker writes only the types you
