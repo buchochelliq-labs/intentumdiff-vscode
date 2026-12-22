@@ -18,13 +18,12 @@ redesign: configurable highlights, onboarding and settings, and image review.
   registered; it is now a setting under Display. The picker writes only the types you
   changed, at the scope that already defines each one (your user settings otherwise), so it
   no longer fills the repository's `.vscode/settings.json` and works with no folder open.
-- The review panel shows only what the engine reported. The Intent tab's "Score" and
-  "Overall confidence" percentage are gone: they were computed by the extension, not the
-  engine, and read 89% for a file with no changes. The Release Notes headline says
-  "Incomplete review" when the engine could not explain a change, and "No changes in this
-  file." when there are none, instead of "formatting or noise only". A change the engine put
-  only in a style or noise group is no longer counted as a semantic change, and a block with
-  no semantic line is labelled "Text change", not "Semantic hunk".
+- When the engine fails, the status bar says so in the error colour instead of staying on
+  "IntentumDiff: diffing", and the engine's own error output (the last 20 lines it printed)
+  is written to the IntentumDiff output log on every exit. It was only logged with tracing
+  on. An engine too old for LiveServer and a broken install are now named as such. After
+  three failed starts in a row the extension stops restarting the engine on every edit;
+  **IntentumDiff: Restart LiveServer** tries again.
 - When the engine can't start, the Changes view shows "Engine couldn't start" with the
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to
