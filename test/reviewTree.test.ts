@@ -435,3 +435,21 @@ test("grouped by intent, the tree lists changes by what they do across files", (
   provider.setGroupBy("file");
   assert.ok(provider.getChildren().every((node) => node.kind !== "intentGroup"));
 });
+
+test("engine failure row says the cause and one fix, and opens the output log", () => {
+  const provider = new SemanticReviewTreeProvider();
+  const engineFile: ReviewFile = {
+    folderName: "repo",
+    folderUri: "file:///repo",
+    relativePath: ".intentumdiff-liveserver",
+    status: "error",
+    error: "spawn intentumdiff ENOENT",
+  };
+  const item = provider.getTreeItem({ kind: "file", file: engineFile });
+  assert.equal(item.label, "Engine couldn't start");
+  assert.equal(item.description, "The IntentumDiff engine wasn't found");
+  assert.match(String(item.tooltip), /Fix: Install IntentumDiff/u);
+  assert.match(String(item.tooltip), /spawn intentumdiff ENOENT/u);
+  assert.equal(item.command?.command, "intentumdiff.showOutput");
+  assert.equal(item.resourceUri, undefined);
+});
