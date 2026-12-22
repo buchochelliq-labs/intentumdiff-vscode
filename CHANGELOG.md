@@ -13,6 +13,11 @@ redesign: configurable highlights, onboarding and settings, and image review.
   so a repository's `.vscode/settings.json` can no longer send your summaries and key
   elsewhere. **IntentumDiff: Revoke LLM Consent** withdraws consent; clearing the key does
   too. Consent given to an earlier version is asked for again once.
+- The LLM explainer says why it fell back to the built-in explanation instead of failing
+  silently: no API key stored, the host rejecting the key (with the HTTP status), a server
+  error, no Copilot model, a timeout or a network error. Each reason is shown once per
+  session, with **Set Key** or **Open Settings**, and written to the IntentumDiff output
+  log every time. Closing a hover while it waits is not reported.
 - When the engine can't start, the Changes view shows "Engine couldn't start" with the
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to

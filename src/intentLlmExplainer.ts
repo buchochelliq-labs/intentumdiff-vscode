@@ -23,6 +23,7 @@ const CONSENT_ORIGINS_KEY = "intentumdiff.intentExplainerConsentOrigins";
 const TIMEOUT_MS = 6000;
 
 type Provider = "vscode-lm" | "anthropic" | "openai-compatible";
+type ExplainerFailure = "no-key" | "auth" | "http" | "no-model" | "timeout" | "network";
 
 /**
  * Opt-in, BYOK LLM intent explainer. Off by default; only runs for
@@ -38,10 +39,47 @@ export class IntentLlmExplainer {
   /** Origins declined this session: hovers fire often, so ask once, not on every hover. */
   private readonly declinedOrigins = new Set<string>();
 
+  /** Failure kinds already shown this session: the reason is logged every time, the
+   *  notification once, so hovers do not stack warnings. */
+  private readonly reportedFailures = new Set<ExplainerFailure>();
+
   constructor(
     private readonly secrets: vscode.SecretStorage,
     private readonly globalState: vscode.Memento,
+    private readonly log: (line: string) => void = () => {},
   ) {}
+
+  /** Says why the LLM explanation fell back to the built-in one, instead of failing silently. */
+  private reportFailure(kind: ExplainerFailure, detail: string): void {
+    this.log(`Intent explainer: ${detail}. Showing the built-in explanation.`);
+    if (this.reportedFailures.has(kind)) {
+      return;
+    }
+    this.reportedFailures.add(kind);
+    const actions = kind === "no-key" || kind === "auth" ? ["Set Key", "Open Settings"] : ["Open Settings"];
+    void vscode.window.showWarningMessage(
+      `IntentumDiff: the LLM explainer couldn't explain this change: ${detail}. Showing the built-in explanation.`,
+      ...actions,
+    ).then((choice) => {
+      if (choice === "Set Key") {
+        void vscode.commands.executeCommand("intentumdiff.setIntentExplainerKey");
+      } else if (choice === "Open Settings") {
+        void vscode.commands.executeCommand("workbench.action.openSettings", "intentumdiff.intent");
+      }
+    });
+  }
+
+  private reportThrown(error: unknown, token: vscode.CancellationToken): void {
+    // A hover closed mid-request cancels it: that is the user moving on, not a failure.
+    if (token.isCancellationRequested) {
+      return;
+    }
+    if (error instanceof Error && error.name === "AbortError") {
+      this.reportFailure("timeout", `the model did not answer within ${TIMEOUT_MS / 1000} s`);
+      return;
+    }
+    this.reportFailure("network", `the request failed (${error instanceof Error ? error.message : String(error)})`);
+  }
 
   private config() {
     return vscode.workspace.getConfiguration("intentumdiff.intent");
@@ -170,7 +208,8 @@ export class IntentLlmExplainer {
         : await this.viaFetch(provider, prompt, token);
       this.cache.set(cacheKey, text ?? "");
       return text;
-    } catch {
+    } catch (error) {
+      this.reportThrown(error, token);
       return undefined;
     }
   }
@@ -206,18 +245,23 @@ export class IntentLlmExplainer {
         : await this.viaFetch(provider, prompt, token);
       this.cache.set(cacheKey, text ?? "");
       return text;
-    } catch {
+    } catch (error) {
+      this.reportThrown(error, token);
       return undefined;
     }
   }
 
   private async viaVscodeLm(prompt: string, token: vscode.CancellationToken): Promise<string | undefined> {
     if (!vscode.lm?.selectChatModels) {
+      this.reportFailure("no-model", "this VS Code has no Language Model API");
       return undefined;
     }
     const family = this.config().get<string>("llm.model", "").trim();
     const models = await vscode.lm.selectChatModels({ vendor: "copilot", ...(family ? { family } : {}) });
     if (models.length === 0) {
+      this.reportFailure("no-model", family
+        ? `no Copilot chat model "${family}" is available`
+        : "no Copilot chat model is available (is GitHub Copilot installed and signed in?)");
       return undefined;
     }
     const response = await models[0].sendRequest(
@@ -243,6 +287,7 @@ export class IntentLlmExplainer {
     const isLocal = isLocalUrl(baseUrl);
     const key = await this.secrets.get(SECRET_KEY);
     if (!isLocal && provider === "anthropic" && !key) {
+      this.reportFailure("no-key", "no Anthropic API key is stored (run 'IntentumDiff: Set Intent Explainer Key')");
       return undefined;
     }
     if (!isLocal && !(await this.ensureConsent(baseUrl, Boolean(key)))) {
@@ -270,6 +315,9 @@ export class IntentLlmExplainer {
         signal: controller.signal,
       });
       if (!response.ok) {
+        const status = `${consentOrigin(baseUrl)} answered HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}`;
+        this.reportFailure(response.status === 401 || response.status === 403 ? "auth" : "http",
+          response.status === 401 || response.status === 403 ? `${status}; check the API key` : status);
         return undefined;
       }
       const json = await response.json();

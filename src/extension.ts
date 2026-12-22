@@ -539,7 +539,7 @@ class PysdController implements vscode.Disposable {
   activate(): void {
     this.status.show();
     this.closeStaleBaseDirectoryTabs();
-    this.intentLlmExplainer = new IntentLlmExplainer(this.context.secrets, this.context.globalState);
+    this.intentLlmExplainer = new IntentLlmExplainer(this.context.secrets, this.context.globalState, (line) => this.output.appendLine(line));
     this.telemetry.restore();
     this.applyReviewGrouping();
     const reviewView = vscode.window.createTreeView("intentumdiff.review", {
