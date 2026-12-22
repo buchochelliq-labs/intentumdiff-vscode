@@ -707,7 +707,7 @@ export function renderPanelHtml(model: ReviewPanelModel, options: RenderOptions)
           </div>
           <span>${escapeHtml(file.description)}</span>
         </div>
-        <nav class="product-tabs" aria-label="Review views">
+        <nav class="product-tabs" role="tablist" aria-label="Review views">
           ${viewTab("Diff", "semantic", "native", true)}
           ${viewTab("Intent", "intent", "intent")}
           ${viewTab("Release Notes", "release-notes", "release")}
@@ -2230,7 +2230,7 @@ function releaseNoteItems(lines: string[], emptyLabel: string): string {
 }
 
 function viewTab(label: string, view: string, icon: IconName, active = false): string {
-  return `<button class="product-tab ${active ? "is-active" : ""}" type="button" data-review-view="${escapeHtml(view)}">${iconSvg(icon)}<span>${escapeHtml(label)}</span></button>`;
+  return `<button class="product-tab ${active ? "is-active" : ""}" type="button" role="tab" aria-selected="${active}" data-review-view="${escapeHtml(view)}">${iconSvg(icon)}<span>${escapeHtml(label)}</span></button>`;
 }
 
 function entryIcon(kind: ReviewWebviewEntry["kind"]): string {

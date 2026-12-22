@@ -76,7 +76,9 @@ export function script(): string {
       }
       applyCollapsedBlocks();
       document.querySelectorAll(".product-tab[data-review-view]").forEach((button) => {
-        button.classList.toggle("is-active", normalizeReviewView(button.getAttribute("data-review-view")) === state.reviewView);
+        const active = normalizeReviewView(button.getAttribute("data-review-view")) === state.reviewView;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-selected", String(active));
       });
       syncOverviewViewport();
     }
@@ -149,7 +151,23 @@ export function script(): string {
         detail.classList.toggle("is-selected", detail.getAttribute("data-dashboard-detail") === selectedFile);
       });
       dashboard.querySelectorAll("[data-dashboard-filter]").forEach((button) => {
-        button.classList.toggle("is-active", (button.getAttribute("data-dashboard-filter") || "") === dashboardState.filter);
+        const active = (button.getAttribute("data-dashboard-filter") || "") === dashboardState.filter;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+      // Screen readers hear what a toggle will do: expanded or collapsed, pinned or not.
+      dashboard.querySelectorAll("[data-dashboard-toggle-group]").forEach((button) => {
+        button.setAttribute("aria-expanded", String(!dashboardState.collapsedGroups.includes(button.getAttribute("data-dashboard-toggle-group") || "")));
+      });
+      dashboard.querySelectorAll("[data-dashboard-toggle-file]").forEach((button) => {
+        button.setAttribute("aria-expanded", String(dashboardState.expandedFiles.includes(button.getAttribute("data-dashboard-toggle-file") || "")));
+      });
+      dashboard.querySelectorAll("[data-dashboard-dock]").forEach((button) => {
+        const side = button.getAttribute("data-dashboard-dock");
+        const pinned = side === "left" ? dashboardState.leftPinned : dashboardState.rightPinned;
+        const open = pinned || (side === "left" ? dashboardState.leftOpen : dashboardState.rightOpen);
+        if (button.classList.contains("dashboard-dock-tab")) button.setAttribute("aria-expanded", String(open));
+        else button.setAttribute("aria-pressed", String(pinned));
       });
       dashboard.querySelectorAll("[data-dashboard-group]").forEach((group) => {
         const key = group.getAttribute("data-dashboard-group") || "";
@@ -377,8 +395,18 @@ export function script(): string {
       diffTable.addEventListener("scroll", syncOverviewViewport, { passive: true });
       window.addEventListener("resize", syncOverviewViewport);
     }
+    // Arrow keys, Home and End step through changes only when there are changes to step
+    // through; otherwise (the Intent Review page, an empty file) they scroll as usual.
+    const STEP_KEYS = new Set(["j", "k", "g", "G", "ArrowDown", "ArrowUp", "Home", "End"]);
+    function canStepThroughChanges() {
+      return Boolean(document.querySelector(".asset-review-grid .asset-hotspot[data-asset-hotspot]"))
+        || selectableTargets().length > 0;
+    }
     window.addEventListener("keydown", (event) => {
       if (event.defaultPrevented || isTextInputTarget(event.target)) {
+        return;
+      }
+      if (STEP_KEYS.has(event.key) && !canStepThroughChanges()) {
         return;
       }
       if (event.key === "j" || event.key === "ArrowDown") {
