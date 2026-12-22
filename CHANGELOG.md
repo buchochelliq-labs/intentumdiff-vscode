@@ -13,6 +13,11 @@ redesign: configurable highlights, onboarding and settings, and image review.
   so a repository's `.vscode/settings.json` can no longer send your summaries and key
   elsewhere. **IntentumDiff: Revoke LLM Consent** withdraws consent; clearing the key does
   too. Consent given to an earlier version is asked for again once.
+- **Configure Visible Change Types** works again. It failed with "movedCode is not a
+  registered configuration" because `intentumdiff.visualization.movedCode` was never
+  registered; it is now a setting under Display. The picker writes only the types you
+  changed, at the scope that already defines each one (your user settings otherwise), so it
+  no longer fills the repository's `.vscode/settings.json` and works with no folder open.
 - The LLM explainer says why it fell back to the built-in explanation instead of failing
   silently: no API key stored, the host rejecting the key (with the HTTP status), a server
   error, no Copilot model, a timeout or a network error. Each reason is shown once per
