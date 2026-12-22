@@ -70,7 +70,7 @@ async function integrationScenario(): Promise<void> {
   await config.update("ref", "HEAD", vscode.ConfigurationTarget.Workspace);
   await config.update("debounceMs", 50, vscode.ConfigurationTarget.Workspace);
   await config.update("review.pollIntervalMs", 500, vscode.ConfigurationTarget.Workspace);
-  await config.update("diff.contextLines", 3, vscode.ConfigurationTarget.Workspace);
+  await config.update("review.nativeDiffContextLines", 3, vscode.ConfigurationTarget.Workspace);
   await config.update("trace", true, vscode.ConfigurationTarget.Workspace);
   await config.update("enabled", true, vscode.ConfigurationTarget.Workspace);
 

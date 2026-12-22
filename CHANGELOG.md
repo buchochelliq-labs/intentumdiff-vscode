@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Four settings moved to the section they belong to:
+  `intentumdiff.diff.defaultMode` is now `intentumdiff.review.nativeDiffMode`,
+  `intentumdiff.diff.contextLines` is now `intentumdiff.review.nativeDiffContextLines`,
+  `intentumdiff.diff.hideComments` is now `intentumdiff.visualization.hideComments`, and
+  `intentumdiff.diff.fallbackDiff` is now `intentumdiff.visualization.fallbackDiff`.
+  Values in your user settings move to the new key the first time the extension starts.
+  Workspace and folder values are not rewritten (they live in your repository); they keep
+  working, and VS Code marks the old key as deprecated so you can rename it when convenient.
 - An image review opens on the before and after pictures side by side when the engine
   produced both; the heatmap is under Difference. (It used to open on the heatmap.)
 - Each changed region shows the engine's severity as a label: High, Medium or Low.

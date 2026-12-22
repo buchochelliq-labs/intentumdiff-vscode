@@ -148,6 +148,7 @@ import {
   type SemanticOnlyOptions,
   type SemanticOnlyProjection,
 } from "./semanticOnlyDiff";
+import { keysAffecting, planGlobalMigration, readRenamedSetting } from "./settingsMigration";
 import type { CommitDiff, DecorationLike, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
 import {
   DiagnosticsParserCall,
@@ -266,8 +267,26 @@ function warnAboutRetiredExtension(): void {
     });
 }
 
+/**
+ * Move renamed settings in the user's own settings to their new keys. Workspace and folder
+ * values are left alone (they live in the user's repository) and keep working through
+ * readRenamedSetting; see settingsMigration.ts.
+ */
+async function migrateRenamedUserSettings(): Promise<void> {
+  const config = vscode.workspace.getConfiguration("intentumdiff");
+  for (const step of planGlobalMigration(config)) {
+    try {
+      await config.update(step.to, step.value, vscode.ConfigurationTarget.Global);
+      await config.update(step.from, undefined, vscode.ConfigurationTarget.Global);
+    } catch {
+      // Unwritable user settings: the old key still works through readRenamedSetting.
+    }
+  }
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   warnAboutRetiredExtension();
+  void migrateRenamedUserSettings();
   const controller = new PysdController(context);
   context.subscriptions.push(controller);
   controller.activate();
@@ -753,18 +772,18 @@ class PysdController implements vscode.Disposable {
         ) {
           this.restartAll();
         } else if (
-          event.affectsConfiguration("intentumdiff.diff.hideComments")
-          || event.affectsConfiguration("intentumdiff.diff.fallbackDiff")
-          || event.affectsConfiguration("intentumdiff.diff.contextLines")
-          || event.affectsConfiguration("intentumdiff.diff.defaultMode")
+          ["review.nativeDiffMode", "review.nativeDiffContextLines", "visualization.hideComments", "visualization.fallbackDiff"]
+            .flatMap(keysAffecting)
+            .some((key) => event.affectsConfiguration(`intentumdiff.${key}`))
           || event.affectsConfiguration("intentumdiff.visualization")
         ) {
           this.readVisualSettings();
           this.updateEditorContext();
           this.refreshVisibleDecorations();
           if (
-            event.affectsConfiguration("intentumdiff.diff.hideComments")
-            || event.affectsConfiguration("intentumdiff.diff.contextLines")
+            ["review.nativeDiffContextLines", "visualization.hideComments"]
+              .flatMap(keysAffecting)
+              .some((key) => event.affectsConfiguration(`intentumdiff.${key}`))
             || event.affectsConfiguration("intentumdiff.visualization")
           ) {
             void this.diffSurfaces.refreshOpenSemanticOnly();
@@ -854,13 +873,13 @@ class PysdController implements vscode.Disposable {
       { label: "Modifications", setting: "visualization.showModifications" },
       { label: "Moves and Refactorings", setting: "visualization.movedCode" },
       { label: "Inline Deletion Markers", setting: "visualization.inlineDeletionMarkers" },
-      { label: "Comment Changes", setting: "diff.hideComments", inverted: true },
+      { label: "Comment Changes", setting: "visualization.hideComments", inverted: true },
     ];
     const picked = await vscode.window.showQuickPick(
       options.map((option) => ({
         ...option,
         picked: option.inverted
-          ? !config.get(option.setting, false)
+          ? !readRenamedSetting(config, option.setting, false)
           : config.get(option.setting, true),
       })),
       {
@@ -2506,13 +2525,13 @@ class PysdController implements vscode.Disposable {
 
   private async adjustSemanticContextLines(delta: 1 | -1): Promise<void> {
     const config = vscode.workspace.getConfiguration("intentumdiff");
-    const current = Math.max(0, config.get("diff.contextLines", 3));
+    const current = Math.max(0, readRenamedSetting(config, "review.nativeDiffContextLines", 3));
     const next = Math.max(0, current + delta);
     if (next === current) {
       void vscode.window.showInformationMessage("IntentumDiff: semantic-only context is already collapsed.");
       return;
     }
-    await config.update("diff.contextLines", next, vscode.ConfigurationTarget.Workspace);
+    await config.update("review.nativeDiffContextLines", next, vscode.ConfigurationTarget.Workspace);
     this.flashStatus(`IntentumDiff: semantic context ${next}`);
     this.updateEditorContext();
     await this.diffSurfaces.refreshOpenSemanticOnly();
@@ -3140,7 +3159,7 @@ class PysdController implements vscode.Disposable {
 
   private readVisualSettings(): void {
     const config = vscode.workspace.getConfiguration("intentumdiff");
-    this.hideComments = config.get("diff.hideComments", false);
+    this.hideComments = readRenamedSetting(config, "visualization.hideComments", false);
     this.lineHighlight = normalizeLineHighlight(config.get("visualization.lineHighlight"));
     void vscode.commands.executeCommand("setContext", "intentumdiff.lineHighlight", this.lineHighlight);
   }
