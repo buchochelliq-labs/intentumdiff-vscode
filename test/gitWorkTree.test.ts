@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import test from "node:test";
 import { GitWorkTreeCache, classifyRevParse, probeGitWorkTree, type GitWorkTreeState } from "../src/gitWorkTree";
+import { loadManifest } from "./manifest";
 
 test("git's answer decides; only a definite 'not a git repository' turns the extension quiet", () => {
   assert.equal(classifyRevParse(null, "true\n", ""), "repository");
@@ -53,7 +54,7 @@ test("the extension starts no engine outside git, and the Changes view explains 
   const source = readFileSync(path.join(root, "src", "extension.ts"), "utf8");
   const ensure = source.slice(source.indexOf("private ensureSession("));
   assert.match(ensure.slice(0, 400), /gitWorkTrees\.peek\(folder\.uri\.fsPath\) === "not-a-repository"\) \{\s*return undefined;/u);
-  const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as {
+  const pkg = loadManifest() as {
     contributes: { viewsWelcome: Array<{ view: string; contents: string; when?: string }> };
   };
   for (const view of ["intentumdiff.review", "intentumdiff.semanticChanges"]) {

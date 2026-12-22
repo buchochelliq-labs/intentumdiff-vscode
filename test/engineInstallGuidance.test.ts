@@ -3,9 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { enoentFailureDetails, PYTHON_INSTALL_COMMAND } from "../src/config";
+import { loadManifest } from "./manifest";
 
 const root = join(__dirname, "..", "..");
-const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const pkg = loadManifest();
 const copyCommand = "command:intentumdiff.copyEngineInstallCommand";
 
 test("the walkthrough starts by installing the engine (#install-guidance)", () => {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { loadManifest } from "./manifest";
 
 const packageJsonPath = path.join(__dirname, "..", "..", "package.json");
 const extensionRoot = path.join(__dirname, "..", "..");
@@ -14,7 +15,7 @@ const releaseRecorderPath = path.join(scriptsRoot, "record-release-demo.ps1");
 const releaseManifestValidatorPath = path.join(scriptsRoot, "validate-release-media-manifest.ps1");
 const extensionSourcePath = path.join(__dirname, "..", "..", "src", "extension.ts");
 const reviewTimelineSourcePath = path.join(__dirname, "..", "..", "src", "reviewTimeline.ts");
-const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8")) as {
+const packageJson = loadManifest() as {
   contributes?: {
     colors?: Array<{ id?: string; defaults?: Record<string, string> }>;
     commands?: Array<{ command?: string; icon?: unknown }>;

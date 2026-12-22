@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { loadManifest } from "./manifest";
 import {
   RENAMED_SETTINGS,
   keysAffecting,
@@ -10,7 +11,7 @@ import {
   type SettingsReader,
 } from "../src/settingsMigration";
 
-const pkg = require("../../package.json") as {
+const pkg = loadManifest() as {
   contributes: { configuration: Array<{ properties: Record<string, Record<string, unknown>> }> };
 };
 const properties = Object.assign({}, ...pkg.contributes.configuration.map((section) => section.properties)) as
