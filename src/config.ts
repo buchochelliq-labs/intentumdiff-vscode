@@ -152,6 +152,8 @@ export interface LiveServerFailureDetails {
   suggestedExecutable?: string;
   /** Offer a toast action that clears `intentumdiff.executable` so the bundled engine takes over. */
   offerBundledFallback?: boolean;
+  /** Offer a toast action that copies this install command (the engine was not found). */
+  installCommand?: string;
 }
 
 /** Spawn-ENOENT guidance, context-aware (issue 100 Phase C). Three distinct situations get
@@ -167,7 +169,9 @@ export function enoentFailureDetails(
   launch: LiveServerLaunchContext,
   venvCandidate: string | undefined,
 ): LiveServerFailureDetails {
-  const restart = "Then run 'IntentumDiff: Restart LiveServer' or reload the window.";
+  // A freshly installed engine is only on VS Code's PATH after VS Code restarts (a window
+  // reload keeps the old environment), so say so rather than "reload the window".
+  const restart = "Then run 'IntentumDiff: Restart LiveServer'; if it is still not found, restart VS Code so it sees the new PATH.";
   if (launch.userOverride) {
     const fix = launch.bundledPath !== undefined
       ? "Remove the 'intentumdiff.executable' setting to use the extension's bundled engine, or point it at an existing executable."
@@ -197,6 +201,7 @@ export function enoentFailureDetails(
     message: `Could not find '${executable}' on VS Code's PATH. ${install} ${restart}`,
     toast: "IntentumDiff was not found — install it or set 'intentumdiff.executable'.",
     suggestedExecutable: venvCandidate,
+    installCommand: PYTHON_INSTALL_COMMAND,
   };
 }
 

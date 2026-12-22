@@ -6,6 +6,12 @@ Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-
 `0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
 redesign: configurable highlights, onboarding and settings, and image review.
 
+- New users are told to install the engine. The walkthrough starts with **Install the
+  engine** (`pip install --pre intentumdiff-python`, with Copy and Check buttons), the empty
+  Changes view names the prerequisite, and the "IntentumDiff was not found" notification
+  has **Copy Install Command**, which then offers to open a terminal or restart the engine.
+  The not-found message now says to restart VS Code if a fresh install still isn't on its
+  PATH, instead of "reload the window", which keeps the old PATH.
 - When the engine can't start, the Changes view shows "Engine couldn't start" with the
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to

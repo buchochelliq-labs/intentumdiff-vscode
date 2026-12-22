@@ -40,6 +40,7 @@ import {
   readTrustedSchemaAllowPrivateHosts,
   readTrustedSchemaFetchMode,
   settingWriteScope,
+  PYTHON_INSTALL_COMMAND,
 } from "./config";
 import { EMPTY_SCHEME, EmptyContentProvider } from "./emptyContentProvider";
 import {
@@ -634,6 +635,7 @@ class PysdController implements vscode.Disposable {
       vscode.commands.registerCommand("intentumdiff.hideCommentChanges", () => this.setHideComments(true)),
       vscode.commands.registerCommand("intentumdiff.configureVisibleChangeTypes", () => this.configureVisibleChangeTypes()),
       vscode.commands.registerCommand("intentumdiff.restartServer", () => this.restartAll()),
+      vscode.commands.registerCommand("intentumdiff.copyEngineInstallCommand", () => this.copyEngineInstallCommand()),
       vscode.commands.registerCommand("intentumdiff.diffActiveFile", () => this.diffActiveEditorNow()),
       vscode.commands.registerCommand("intentumdiff.showOutput", () => this.output.show()),
       vscode.commands.registerCommand("intentumdiff.refreshReview", () => this.requestFullReview("manual refresh")),
@@ -1707,6 +1709,21 @@ class PysdController implements vscode.Disposable {
     session.client.diff(target.relativePath, document.getText(), { purpose: "live" });
   }
 
+  /** The engine install command on the clipboard, with the next step one click away. */
+  private async copyEngineInstallCommand(): Promise<void> {
+    await vscode.env.clipboard.writeText(PYTHON_INSTALL_COMMAND);
+    const next = await vscode.window.showInformationMessage(
+      `Copied "${PYTHON_INSTALL_COMMAND}". Run it in a terminal, then restart the engine.`,
+      "Open Terminal",
+      "Restart LiveServer",
+    );
+    if (next === "Open Terminal") {
+      await vscode.commands.executeCommand("workbench.action.terminal.new");
+    } else if (next === "Restart LiveServer") {
+      this.restartAll();
+    }
+  }
+
   private async notifyLiveServerFailure(
     folder: vscode.WorkspaceFolder,
     details: LiveServerFailureDetails,
@@ -1746,6 +1763,9 @@ class PysdController implements vscode.Disposable {
     this.liveServerWarningKeys.add(warningKey);
 
     const actions = ["Open Setting", "Show Output"];
+    if (details.installCommand) {
+      actions.unshift("Copy Install Command");
+    }
     const suggestedExecutable = details.suggestedExecutable;
     const canUseSuggested = suggestedExecutable !== undefined && existsSync(suggestedExecutable);
     if (canUseSuggested) {
@@ -1781,6 +1801,10 @@ class PysdController implements vscode.Disposable {
         .getConfiguration("intentumdiff")
         .update("executable", suggestedExecutable, vscode.ConfigurationTarget.Global);
       this.restartAll();
+      return;
+    }
+    if (selected === "Copy Install Command") {
+      await this.copyEngineInstallCommand();
       return;
     }
     if (selected === "Open Setting") {
