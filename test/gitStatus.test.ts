@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseGitRefs, parseGitStatusPorcelain } from "../src/gitStatus";
+import { parseGitRefs, parseGitStatusPorcelain, refForSetting } from "../src/gitStatus";
 
 test("parseGitStatusPorcelain handles common working-tree states", () => {
   assert.deepEqual(
@@ -191,10 +191,20 @@ test("parseGitRefs lists branches, remote branches and tags by short name", () =
     "",
   ].join("\n");
   assert.deepEqual(parseGitRefs(output), [
-    { name: "main", kind: "branch" },
-    { name: "feature/x", kind: "branch" },
-    { name: "origin/main", kind: "remote" },
-    { name: "v1.2.0", kind: "tag" },
+    { name: "main", kind: "branch", full: "refs/heads/main" },
+    { name: "feature/x", kind: "branch", full: "refs/heads/feature/x" },
+    { name: "origin/main", kind: "remote", full: "refs/remotes/origin/main" },
+    { name: "v1.2.0", kind: "tag", full: "refs/tags/v1.2.0" },
   ]);
   assert.deepEqual(parseGitRefs(""), []);
+});
+
+test("refForSetting writes a full ref only when a branch and a tag share a name (#172 review)", () => {
+  const refs = parseGitRefs(["refs/heads/main", "refs/heads/release", "refs/tags/release", "refs/tags/v1"].join("\n"));
+  const byFull = (full: string) => refs.find((ref) => ref.full === full)!;
+  assert.equal(refForSetting(byFull("refs/heads/main"), refs), "main");
+  assert.equal(refForSetting(byFull("refs/tags/v1"), refs), "v1");
+  // Git would resolve "release" to the tag; the picked branch must be written in full.
+  assert.equal(refForSetting(byFull("refs/heads/release"), refs), "refs/heads/release");
+  assert.equal(refForSetting(byFull("refs/tags/release"), refs), "refs/tags/release");
 });

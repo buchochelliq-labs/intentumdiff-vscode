@@ -6,11 +6,13 @@ import {
   parseGitStatusPorcelain,
   parseGitStatusPorcelainZ,
   parseGitRefs,
+  refForSetting,
   type GitRefEntry,
   type ParsedGitStatusEntry,
   type WorkingTreeStatus,
 } from "./gitStatus";
 
+export { refForSetting };
 export { parseGitStatusPorcelain, parseGitStatusPorcelainZ, type ParsedGitStatusEntry, type WorkingTreeStatus };
 
 export interface WorkingTreeFile {

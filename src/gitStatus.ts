@@ -153,9 +153,21 @@ function statusFromCode(code: string): WorkingTreeStatus {
 export type GitRefKind = "branch" | "remote" | "tag";
 
 export interface GitRefEntry {
-  /** Short name usable as `intentumdiff.ref`, e.g. "main", "origin/main", "v1.2.0". */
+  /** Short display name, e.g. "main", "origin/main", "v1.2.0". */
   name: string;
   kind: GitRefKind;
+  /** Full ref, e.g. "refs/heads/main": unambiguous where a branch and a tag share a name. */
+  full: string;
+}
+
+/**
+ * The ref to store in `intentumdiff.ref` for a picked entry: its short name when no other ref
+ * shares it, else the full ref. Git resolves an ambiguous short name to the tag before the
+ * branch (gitrevisions), so a branch named like a tag must be written out in full.
+ */
+export function refForSetting(entry: GitRefEntry, all: readonly GitRefEntry[]): string {
+  const ambiguous = all.some((other) => other.name === entry.name && other.full !== entry.full);
+  return ambiguous ? entry.full : entry.name;
 }
 
 /**
@@ -174,7 +186,7 @@ export function parseGitRefs(output: string): GitRefEntry[] {
     if (scope === "remotes" && name.endsWith("/HEAD")) {
       continue;
     }
-    refs.push({ name, kind: scope === "heads" ? "branch" : scope === "remotes" ? "remote" : "tag" });
+    refs.push({ name, kind: scope === "heads" ? "branch" : scope === "remotes" ? "remote" : "tag", full: ref });
   }
   return refs;
 }

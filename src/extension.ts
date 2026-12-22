@@ -130,6 +130,7 @@ import {
 import {
   discoverWorkingTreeFilesForFolder,
   listGitRefs,
+  refForSetting,
   resolveGitRef,
   type WorkingTreeFile,
 } from "./scm";
@@ -916,7 +917,7 @@ class PysdController implements vscode.Disposable {
       { label: "HEAD~1", description: "also the last commit", ref: "HEAD~1" },
       { label: "@{u}", description: "unpushed commits", ref: "@{u}" },
       ...(refs.length > 0 ? [{ label: "Branches and tags", kind: vscode.QuickPickItemKind.Separator } as RefItem] : []),
-      ...refs.map((ref): RefItem => ({ label: ref.name, description: kindLabel[ref.kind], ref: ref.name })),
+      ...refs.map((ref): RefItem => ({ label: ref.name, description: kindLabel[ref.kind], ref: refForSetting(ref, refs) })),
       { label: "Other ref or commit…", description: "type a branch, tag or SHA", custom: true },
     ].map((item) => item.ref === current ? { ...item, description: `${item.description} · current` } : item);
     const picked = await vscode.window.showQuickPick(items, {
