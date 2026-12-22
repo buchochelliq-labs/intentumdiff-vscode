@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- New command "Compare With Branch, Tag or Commit…" (also in the Changes view title bar): a
+  quick pick of HEAD, HEAD~1, unpushed commits, recent branches and tags, or any ref you
+  type. It checks that the ref is a commit, then sets `intentumdiff.ref` for the workspace.
+- The empty Changes view offers actions instead of describing a setting: Review Changes,
+  Compare With…, and a link to the walkthrough.
+- The walkthrough's steps run their action (pick a base ref, run the review, open Intent
+  Review), and a new step explains the intent explainer choices and what each one may send.
+- While a review runs, the Changes view shows VS Code's progress bar over the last result.
+- Settings are grouped into sections: Comparison, Review, Display, Intent explainer, and
+  Engine and diagnostics. No setting was renamed.
+
 ## 0.0.5 — pre-release (unreleased)
 
 Ships on the pre-release channel, like 0.0.4. The review is reorganised around intent: what a

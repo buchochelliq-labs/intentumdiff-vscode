@@ -149,3 +149,32 @@ function statusFromCode(code: string): WorkingTreeStatus {
   }
   return "unknown";
 }
+
+export type GitRefKind = "branch" | "remote" | "tag";
+
+export interface GitRefEntry {
+  /** Short name usable as `intentumdiff.ref`, e.g. "main", "origin/main", "v1.2.0". */
+  name: string;
+  kind: GitRefKind;
+}
+
+/**
+ * Parse `git for-each-ref --format=%(refname)` output (one full ref per line) into short names.
+ * Remote HEAD aliases ("origin/HEAD") are dropped; order and duplicates follow the input.
+ */
+export function parseGitRefs(output: string): GitRefEntry[] {
+  const refs: GitRefEntry[] = [];
+  for (const line of output.split(/\r?\n/u)) {
+    const ref = line.trim();
+    const match = /^refs\/(heads|remotes|tags)\/(.+)$/u.exec(ref);
+    if (!match) {
+      continue;
+    }
+    const [, scope, name] = match;
+    if (scope === "remotes" && name.endsWith("/HEAD")) {
+      continue;
+    }
+    refs.push({ name, kind: scope === "heads" ? "branch" : scope === "remotes" ? "remote" : "tag" });
+  }
+  return refs;
+}

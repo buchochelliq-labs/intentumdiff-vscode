@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseGitStatusPorcelain } from "../src/gitStatus";
+import { parseGitRefs, parseGitStatusPorcelain } from "../src/gitStatus";
 
 test("parseGitStatusPorcelain handles common working-tree states", () => {
   assert.deepEqual(
@@ -178,4 +178,23 @@ test("real git discovery returns verbatim paths and rename sources (#126)", asyn
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("parseGitRefs lists branches, remote branches and tags by short name", () => {
+  const output = [
+    "refs/heads/main",
+    "refs/heads/feature/x",
+    "refs/remotes/origin/HEAD",
+    "refs/remotes/origin/main",
+    "refs/tags/v1.2.0",
+    "refs/notes/commits",
+    "",
+  ].join("\n");
+  assert.deepEqual(parseGitRefs(output), [
+    { name: "main", kind: "branch" },
+    { name: "feature/x", kind: "branch" },
+    { name: "origin/main", kind: "remote" },
+    { name: "v1.2.0", kind: "tag" },
+  ]);
+  assert.deepEqual(parseGitRefs(""), []);
 });

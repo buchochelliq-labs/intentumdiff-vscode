@@ -5,6 +5,8 @@ import {
   GIT_STATUS_ARGS,
   parseGitStatusPorcelain,
   parseGitStatusPorcelainZ,
+  parseGitRefs,
+  type GitRefEntry,
   type ParsedGitStatusEntry,
   type WorkingTreeStatus,
 } from "./gitStatus";
@@ -62,6 +64,19 @@ export async function resolveGitRef(
     return output.trim() || undefined;
   } catch {
     return undefined;
+  }
+}
+
+/** Local branches, remote branches and tags, most recently committed first (at most 200). */
+export async function listGitRefs(folder: vscode.WorkspaceFolder): Promise<GitRefEntry[]> {
+  try {
+    const output = await execGit(folder.uri.fsPath, [
+      "for-each-ref", "--sort=-committerdate", "--count=200", "--format=%(refname)",
+      "refs/heads", "refs/remotes", "refs/tags",
+    ]);
+    return parseGitRefs(output);
+  } catch {
+    return [];
   }
 }
 
