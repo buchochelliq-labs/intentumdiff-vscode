@@ -1,4 +1,4 @@
-import { statusForOwner, type StatusContext, type StatusSeverity } from "./statusOwnership";
+import { isReviewInProgressStatus, statusForOwner, type StatusContext, type StatusSeverity } from "./statusOwnership";
 import { panelReviewFile } from "./reviewPanelState";
 import * as path from "path";
 import { execFile } from "child_process";
@@ -129,6 +129,8 @@ import {
 } from "./reviewRefresh";
 import {
   discoverWorkingTreeFilesForFolder,
+  listGitRefs,
+  refForSetting,
   resolveGitRef,
   type WorkingTreeFile,
 } from "./scm";
@@ -282,6 +284,7 @@ class PysdController implements vscode.Disposable {
   private workspaceStatus = "IntentumDiff";
   private workspaceStatusTooltip: string | undefined;
   private workspaceStatusSeverity: StatusSeverity | undefined;
+  private endReviewProgressFn: (() => void) | undefined;
   private readonly pendingLiveStatus = new Set<string>();
   private readonly reviewTree = new SemanticReviewTreeProvider();
   private readonly reviewTimeline = new ReviewTimelineProvider();
@@ -371,6 +374,8 @@ class PysdController implements vscode.Disposable {
   private paused = false;
   private overlaysVisible = true;
   private hideComments = false;
+  /** "range" marks the exact changed range; "line" draws a strip at the start of each changed line. */
+  private lineHighlight: LineHighlightStyle = "range";
 
   // Category accents (overview-ruler ticks, borders, inline markers) use the
   // contributed intentumdiff.semanticChanges.* tokens so the live overlay shares
@@ -438,6 +443,16 @@ class PysdController implements vscode.Disposable {
       overviewRulerColor: new vscode.ThemeColor("intentumdiff.semanticChanges.incomplete"),
       overviewRulerLane: vscode.OverviewRulerLane.Full,
     }),
+  };
+
+  // The whole-line alternative to the range styles above: a 3 px strip in the category colour
+  // at the start of each changed line, plus the same overview-ruler tick.
+  private readonly lineStripTypes: Partial<Record<DecorationLike["kind"], vscode.TextEditorDecorationType>> = {
+    addition: lineStrip("addition"),
+    deletion: lineStrip("deletion"),
+    modification: lineStrip("modification"),
+    move: lineStrip("movedCode"),
+    refactoring: lineStrip("refactoring"),
   };
 
   private readonly semanticLineHintDecoration = vscode.window.createTextEditorDecorationType({
@@ -597,6 +612,8 @@ class PysdController implements vscode.Disposable {
       vscode.commands.registerCommand("intentumdiff.exportDiagnostics", () => this.telemetry.exportDiagnosticsReport()),
       vscode.commands.registerCommand("intentumdiff.cycleReviewGrouping", () => this.cycleReviewGrouping()),
       vscode.commands.registerCommand("intentumdiff.toggleReviewGroupBy", () => this.toggleReviewGroupBy()),
+      vscode.commands.registerCommand("intentumdiff.pickBaseRef", () => this.pickBaseRef()),
+      vscode.commands.registerCommand("intentumdiff.toggleLineHighlight", () => this.toggleLineHighlight()),
       vscode.commands.registerCommand(
         "intentumdiff.openReviewPanel",
         (payload?: OpenReviewPayload | ReviewTreeNode | ReviewWebviewPayload) => this.openReviewPanel(payload),
@@ -781,11 +798,12 @@ class PysdController implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.endReviewProgress();
     this.clearTimers();
     this.serverSessions.disposeAll();
     this.clearVisuals();
-    for (const decorationType of Object.values(this.decorationTypes)) {
-      decorationType.dispose();
+    for (const decorationType of [...Object.values(this.decorationTypes), ...Object.values(this.lineStripTypes)]) {
+      decorationType?.dispose();
     }
     this.semanticLineHintDecoration.dispose();
   }
@@ -896,6 +914,46 @@ class PysdController implements vscode.Disposable {
     await updateSettingWhereDefined("review.groupFilesBy", next);
     this.applyReviewGrouping();
     void vscode.window.showInformationMessage(`IntentumDiff review grouping: ${reviewGroupingModeLabel(next)}`);
+  }
+
+  /** Quick pick of HEAD, recent commits, branches and tags; writes intentumdiff.ref for the workspace. */
+  private async pickBaseRef(): Promise<void> {
+    const folder = vscode.window.activeTextEditor
+      ? vscode.workspace.getWorkspaceFolder(vscode.window.activeTextEditor.document.uri)
+      : vscode.workspace.workspaceFolders?.[0];
+    const current = readLiveServerSettings().ref;
+    type RefItem = vscode.QuickPickItem & { ref?: string; custom?: boolean };
+    const refs = folder ? await listGitRefs(folder) : [];
+    const kindLabel = { branch: "branch", remote: "remote branch", tag: "tag" } as const;
+    const items: RefItem[] = [
+      { label: "HEAD", description: "uncommitted changes (default)", ref: "HEAD" },
+      { label: "HEAD~1", description: "also the last commit", ref: "HEAD~1" },
+      { label: "@{u}", description: "unpushed commits", ref: "@{u}" },
+      ...(refs.length > 0 ? [{ label: "Branches and tags", kind: vscode.QuickPickItemKind.Separator } as RefItem] : []),
+      ...refs.map((ref): RefItem => ({ label: ref.name, description: kindLabel[ref.kind], ref: refForSetting(ref, refs) })),
+      { label: "Other ref or commit…", description: "type a branch, tag or SHA", custom: true },
+    ].map((item) => item.ref === current ? { ...item, description: `${item.description} · current` } : item);
+    const picked = await vscode.window.showQuickPick(items, {
+      title: "IntentumDiff: compare the working tree with…",
+      placeHolder: `Current base: ${current}`,
+      matchOnDescription: true,
+    });
+    if (!picked) {
+      return;
+    }
+    const ref = picked.custom
+      ? (await vscode.window.showInputBox({ title: "Base ref", prompt: "A branch, tag, commit SHA or rev expression", value: current }))?.trim()
+      : picked.ref;
+    if (!ref || ref === current) {
+      return;
+    }
+    if (folder && !(await resolveGitRef(folder, ref))) {
+      void vscode.window.showWarningMessage(`IntentumDiff: "${ref}" is not a commit in ${folder.name}.`);
+      return;
+    }
+    // A ref change restarts the engine and re-runs the review (see the configuration listener).
+    await vscode.workspace.getConfiguration("intentumdiff").update("ref", ref, vscode.ConfigurationTarget.Workspace);
+    this.flashStatus(`IntentumDiff: comparing with ${ref}`);
   }
 
   private async toggleReviewGroupBy(): Promise<void> {
@@ -1984,6 +2042,7 @@ class PysdController implements vscode.Disposable {
   }
 
   private clearReview(options: { preserveRefreshState?: boolean } = {}): void {
+    this.endReviewProgress();
     if (options.preserveRefreshState !== true) {
       this.cancelPendingReviewRefresh();
     }
@@ -2922,12 +2981,25 @@ class PysdController implements vscode.Disposable {
       current.push(options);
       byKind.set(decoration.kind, current);
     }
+    const strips = this.lineHighlight === "line";
     for (const [kind, decorationType] of Object.entries(this.decorationTypes)) {
-      editor.setDecorations(
-        decorationType,
-        byKind.get(kind as DecorationLike["kind"]) ?? [],
-      );
+      const stripped = strips && this.lineStripTypes[kind as DecorationLike["kind"]] !== undefined;
+      editor.setDecorations(decorationType, stripped ? [] : byKind.get(kind as DecorationLike["kind"]) ?? []);
     }
+    for (const [kind, decorationType] of Object.entries(this.lineStripTypes)) {
+      if (decorationType) {
+        editor.setDecorations(decorationType, strips ? byKind.get(kind as DecorationLike["kind"]) ?? [] : []);
+      }
+    }
+  }
+
+  private async toggleLineHighlight(): Promise<void> {
+    const next: LineHighlightStyle = this.lineHighlight === "line" ? "range" : "line";
+    // Write where the effective value comes from, so a workspace override can't mask the toggle.
+    await updateSettingWhereDefined("visualization.lineHighlight", next);
+    this.readVisualSettings();
+    this.refreshVisibleDecorations();
+    this.flashStatus(next === "line" ? "IntentumDiff: whole-line highlights" : "IntentumDiff: exact-range highlights");
   }
 
   private resolveDocument(document: vscode.TextDocument):
@@ -3069,13 +3141,46 @@ class PysdController implements vscode.Disposable {
   private readVisualSettings(): void {
     const config = vscode.workspace.getConfiguration("intentumdiff");
     this.hideComments = config.get("diff.hideComments", false);
+    this.lineHighlight = normalizeLineHighlight(config.get("visualization.lineHighlight"));
+    void vscode.commands.executeCommand("setContext", "intentumdiff.lineHighlight", this.lineHighlight);
   }
 
   private setWorkspaceStatus(text: string, tooltip?: string, severity?: StatusSeverity): void {
     this.workspaceStatus = text;
     this.workspaceStatusTooltip = tooltip;
     this.workspaceStatusSeverity = severity;
+    if (isReviewInProgressStatus(text)) {
+      this.beginReviewProgress();
+    } else {
+      this.endReviewProgress();
+    }
     this.refreshComparisonStatus();
+  }
+
+  /**
+   * The Changes view's own progress bar while a review runs; the tree keeps its last result
+   * underneath. Ends on any settled status, a cleared review, dispose, or after 10 minutes.
+   */
+  private beginReviewProgress(): void {
+    if (this.endReviewProgressFn) {
+      return;
+    }
+    void vscode.window.withProgress(
+      { location: { viewId: "intentumdiff.review" } },
+      () => new Promise<void>((resolve) => {
+        const timer = setTimeout(() => this.endReviewProgress(), 10 * 60 * 1000);
+        this.endReviewProgressFn = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+      }),
+    );
+  }
+
+  private endReviewProgress(): void {
+    const end = this.endReviewProgressFn;
+    this.endReviewProgressFn = undefined;
+    end?.();
   }
 
   private refreshComparisonStatus(): void {
@@ -3189,4 +3294,21 @@ class PysdController implements vscode.Disposable {
       this.output.appendLine(message);
     }
   }
+}
+
+type LineHighlightStyle = "range" | "line";
+
+function normalizeLineHighlight(value: unknown): LineHighlightStyle {
+  return value === "line" ? "line" : "range";
+}
+
+function lineStrip(color: string): vscode.TextEditorDecorationType {
+  return vscode.window.createTextEditorDecorationType({
+    isWholeLine: true,
+    borderStyle: "solid",
+    borderWidth: "0 0 0 3px",
+    borderColor: new vscode.ThemeColor(`intentumdiff.semanticChanges.${color}`),
+    overviewRulerColor: new vscode.ThemeColor(`intentumdiff.semanticChanges.${color}`),
+    overviewRulerLane: vscode.OverviewRulerLane.Right,
+  });
 }

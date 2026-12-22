@@ -48,6 +48,8 @@
     "onCommand:intentumdiff.refreshReview",
     "onCommand:intentumdiff.cycleReviewGrouping",
     "onCommand:intentumdiff.toggleReviewGroupBy",
+    "onCommand:intentumdiff.pickBaseRef",
+    "onCommand:intentumdiff.toggleLineHighlight",
     "onCommand:intentumdiff.openReviewDashboard",
     "onCommand:intentumdiff.openDiagnostics",
     "onCommand:intentumdiff.exportDiagnostics",
@@ -84,30 +86,32 @@
         "steps": [
           {
             "id": "intentumdiff.gettingStarted.baseRef",
-            "title": "Pick your base ref",
-            "description": "IntentumDiff compares your working tree against `intentumdiff.ref` (default `HEAD`).\n[Open the setting](command:workbench.action.openSettings?%22intentumdiff.ref%22)",
+            "title": "Choose what to compare",
+            "description": "Compare your working tree with HEAD (the default), a branch, a tag or a commit.\n[Pick a base ref](command:intentumdiff.pickBaseRef)",
             "media": {
               "markdown": "media/walkthroughs/base-ref.md"
             },
             "completionEvents": [
+              "onCommand:intentumdiff.pickBaseRef",
               "onSettingChanged:intentumdiff.ref"
             ]
           },
           {
             "id": "intentumdiff.gettingStarted.runReview",
-            "title": "Run a semantic review",
-            "description": "Parse the changed files and group them into intent.\n[Refresh Semantic Review](command:intentumdiff.refreshReview)",
+            "title": "Run your first review",
+            "description": "Changes are grouped by what they do: guardrails and behavior first, then refactors, moves and content, with formatting and noise collapsed.\n[Review Changes](command:intentumdiff.refreshReview)\n[Open Intent Review](command:intentumdiff.openReviewDashboard)",
             "media": {
               "markdown": "media/walkthroughs/run-review.md"
             },
             "completionEvents": [
-              "onCommand:intentumdiff.refreshReview"
+              "onCommand:intentumdiff.refreshReview",
+              "onCommand:intentumdiff.openReviewDashboard"
             ]
           },
           {
             "id": "intentumdiff.gettingStarted.readIntent",
-            "title": "Read the intent",
-            "description": "See what changed and why — open the IntentumDiff view, then pick a file from Semantic Changes.\n[Open the IntentumDiff view](command:workbench.view.extension.intentumdiffActivity)",
+            "title": "Read intent in the editor",
+            "description": "Each change carries one CodeLens naming its intent; hover for what, why and risk. Alt+] and Alt+[ step between changes.\n[Open the Changes view](command:intentumdiff.review.focus)",
             "media": {
               "markdown": "media/walkthroughs/read-intent.md"
             },
@@ -124,6 +128,18 @@
             },
             "completionEvents": [
               "onCommand:workbench.actions.view.problems"
+            ]
+          },
+          {
+            "id": "intentumdiff.gettingStarted.explainer",
+            "title": "Choose how intent is explained",
+            "description": "The built-in explainer runs locally. A language model can write richer explanations, with your own key and your consent; you choose how much code it may see.\n[Choose an explainer](command:workbench.action.openSettings?%22intentumdiff.intent%22)",
+            "media": {
+              "markdown": "media/walkthroughs/explainer.md"
+            },
+            "completionEvents": [
+              "onSettingChanged:intentumdiff.intent.explainer",
+              "onCommand:intentumdiff.setIntentExplainerKey"
             ]
           },
           {
@@ -259,6 +275,15 @@
         }
       },
       {
+        "id": "intentumdiff.semanticChanges.visual",
+        "description": "Image (Visual) changes in the Semantic Changes tree and the Intent Review overview.",
+        "defaults": {
+          "dark": "#ffab70",
+          "light": "#bc4c00",
+          "highContrast": "#ffab70"
+        }
+      },
+      {
         "id": "intentumdiff.semanticChanges.schemaStatus",
         "description": "Icon color for schema/profile status review entries.",
         "defaults": {
@@ -336,6 +361,11 @@
         "icon": "$(list-filter)"
       },
       {
+        "command": "intentumdiff.toggleLineHighlight",
+        "title": "IntentumDiff: Toggle Exact-Range / Whole-Line Highlights",
+        "icon": "$(symbol-color)"
+      },
+      {
         "command": "intentumdiff.restartServer",
         "title": "IntentumDiff: Restart LiveServer"
       },
@@ -350,6 +380,11 @@
       {
         "command": "intentumdiff.refreshReview",
         "title": "IntentumDiff: Refresh Semantic Review"
+      },
+      {
+        "command": "intentumdiff.pickBaseRef",
+        "title": "IntentumDiff: Compare With Branch, Tag or Commit…",
+        "icon": "$(git-compare)"
       },
       {
         "command": "intentumdiff.toggleReviewGroupBy",
@@ -506,18 +541,19 @@
         {
           "id": "intentumdiff.semanticChanges",
           "name": "Semantic Changes",
-          "contextualTitle": "IntentumDiff"
+          "contextualTitle": "IntentumDiff",
+          "when": "config.intentumdiff.review.showInSourceControl"
         }
       ]
     },
     "viewsWelcome": [
       {
         "view": "intentumdiff.review",
-        "contents": "Open this view to auto-refresh saved working-tree semantic changes against `intentumdiff.ref`. Use manual refresh if you need to rerun the review immediately.\n[Refresh Semantic Review](command:intentumdiff.refreshReview)"
+        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded.\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with `intentumdiff.ref` (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)"
       },
       {
         "view": "intentumdiff.semanticChanges",
-        "contents": "Open this view to auto-refresh saved working-tree semantic changes against `intentumdiff.ref`. Use manual refresh if you need to rerun the review immediately.\n[Refresh Semantic Review](command:intentumdiff.refreshReview)"
+        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded.\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with `intentumdiff.ref` (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)"
       }
     ],
     "menus": {
@@ -556,6 +592,11 @@
           "command": "intentumdiff.clearReview",
           "when": "view == intentumdiff.review || view == intentumdiff.semanticChanges",
           "group": "navigation@2"
+        },
+        {
+          "command": "intentumdiff.pickBaseRef",
+          "when": "view == intentumdiff.review || view == intentumdiff.semanticChanges",
+          "group": "navigation@3"
         }
       ],
       "editor/title": [
@@ -646,13 +687,18 @@
         },
         {
           "command": "intentumdiff.hideCommentChanges",
-          "when": "isInDiffEditor && resourceScheme == file && !intentumdiff.hideComments",
+          "when": "resourceScheme == file && !intentumdiff.hideComments",
           "group": "navigation@4"
         },
         {
           "command": "intentumdiff.showCommentChanges",
-          "when": "isInDiffEditor && resourceScheme == file && intentumdiff.hideComments",
+          "when": "resourceScheme == file && intentumdiff.hideComments",
           "group": "navigation@4"
+        },
+        {
+          "command": "intentumdiff.toggleLineHighlight",
+          "when": "intentumdiff.inSemanticDiff",
+          "group": "navigation@5"
         },
         {
           "command": "intentumdiff.configureVisibleChangeTypes",
@@ -719,14 +765,6 @@
         },
         {
           "command": "intentumdiff.hideEditorDiff",
-          "when": "false"
-        },
-        {
-          "command": "intentumdiff.showCommentChanges",
-          "when": "false"
-        },
-        {
-          "command": "intentumdiff.hideCommentChanges",
           "when": "false"
         },
         {
@@ -819,257 +857,302 @@
       "diffEditor.hideUnchangedRegions.minimumLineCount": 2,
       "diffEditor.hideUnchangedRegions.revealLineCount": 10
     },
-    "configuration": {
-      "title": "IntentumDiff",
-      "properties": {
-        "intentumdiff.executable": {
-          "type": "string",
-          "default": "intentumdiff",
-          "scope": "machine",
-          "description": "Machine/user-level path or command name for the IntentumDiff executable. Workspace values are ignored for safety."
-        },
-        "intentumdiff.ref": {
-          "type": "string",
-          "default": "HEAD",
-          "description": "Git ref to compare live buffers against."
-        },
-        "intentumdiff.enabled": {
-          "type": "boolean",
-          "default": true,
-          "description": "Enable live semantic diff feedback."
-        },
-        "intentumdiff.debounceMs": {
-          "type": "number",
-          "default": 250,
-          "minimum": 50,
-          "description": "Debounce delay in milliseconds before sending a live diff request."
-        },
-        "intentumdiff.liveServer.engine": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "native",
-            "python"
-          ],
-          "default": "auto",
-          "description": "'auto' uses the Rust live-server only on platforms with a published native release (none in 0.0.3) and the Python runtime (intentumdiff-python) everywhere else. 'native' always uses the Rust live-server. 'python' always uses the Python runtime. A bundled native server or an explicit intentumdiff.executable path wins."
-        },
-        "intentumdiff.review.maxAutoRetries": {
-          "type": "number",
-          "default": 2,
-          "minimum": 0,
-          "description": "Maximum consecutive automatic semantic-review retries after transient failures. Deterministic failures never auto-retry. Editing a file or running a manual refresh always resumes."
-        },
-        "intentumdiff.fuel": {
-          "type": [
-            "number",
-            "string",
-            "null"
-          ],
-          "default": null,
-          "description": "Wasm fuel override passed to IntentumDiff live-server. Defaults to IntentumDiff's bounded parser fuel; set 'inf' only for trusted workspaces that need uncapped parsing."
-        },
-        "intentumdiff.trace": {
-          "type": "boolean",
-          "default": false,
-          "description": "Write protocol traffic and server stderr to the IntentumDiff output channel."
-        },
-        "intentumdiff.review.pollIntervalMs": {
-          "type": "number",
-          "default": 5000,
-          "minimum": 500,
-          "description": "Fallback polling interval in milliseconds while the Semantic Changes view is visible and the VS Code Git status watcher is unavailable. File, save, rename, and Git status events still trigger refreshes immediately."
-        },
-        "intentumdiff.review.groupBy": {
-          "type": "string",
-          "enum": [
-            "intent",
-            "file"
-          ],
-          "enumDescriptions": [
-            "List changes by what they do, across files: guardrails and behavior first, then refactors, moves and content, with formatting and noise collapsed.",
-            "List changes under their files. Files can be grouped further with intentumdiff.review.groupFilesBy."
-          ],
-          "default": "intent",
-          "description": "How the Semantic Changes view groups a review."
-        },
-        "intentumdiff.review.groupFilesBy": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "none",
-            "language",
-            "schema",
-            "languageThenSchema"
-          ],
-          "default": "auto",
-          "description": "Controls how IntentumDiff groups files in the Intent Review page, and in Semantic Changes when intentumdiff.review.groupBy is \"file\". Auto stays flat for tiny single-language reviews, then groups mixed, larger, or schema-aware reviews."
-        },
-        "intentumdiff.review.diffSurface": {
-          "type": "string",
-          "enum": [
-            "native",
-            "panel"
-          ],
-          "enumDescriptions": [
-            "Open reviews in VS Code's native diff editor with semantic decorations, intent CodeLens and Peek.",
-            "Open reviews in the IntentumDiff semantic panel with per-hunk stage/revert, inline editing, collapsible non-semantic regions and syntax highlighting."
-          ],
-          "default": "native",
-          "description": "Which surface a Semantic Changes selection opens: VS Code's native diff editor, or the IntentumDiff semantic review panel. Image assets always use the panel."
-        },
-        "intentumdiff.review.diffContextLines": {
-          "type": "number",
-          "default": 1,
-          "minimum": 0,
-          "maximum": 10,
-          "description": "How many unchanged context lines to keep around each intent hunk in the IntentumDiff semantic panel before collapsing. 0 shows only the intent hunks; higher values show more surrounding code."
-        },
-        "intentumdiff.intent.explainer": {
-          "type": "string",
-          "enum": [
-            "deterministic",
-            "llm"
-          ],
-          "enumDescriptions": [
-            "Fast, offline explanations composed from the change evidence (node role + actual before/after value).",
-            "Enrich behavior-affecting changes with an LLM (see intentumdiff.intent.llm.*). Falls back to deterministic when unavailable."
-          ],
-          "default": "deterministic",
-          "description": "How IntentumDiff explains the intent 'why' on hovers."
-        },
-        "intentumdiff.intent.llm.provider": {
-          "type": "string",
-          "enum": [
-            "vscode-lm",
-            "anthropic",
-            "openai-compatible"
-          ],
-          "enumDescriptions": [
-            "Use your existing GitHub Copilot (or other registered chat model) via VS Code's Language Model API — no API key, VS Code asks for consent.",
-            "Bring-your-own Anthropic API key (stored in SecretStorage via 'IntentumDiff: Set Intent Explainer Key').",
-            "Bring-your-own OpenAI-compatible endpoint — cloud (OpenAI) or a local/self-hosted server (Ollama, LM Studio, vLLM) via intentumdiff.intent.llm.baseUrl."
-          ],
-          "default": "vscode-lm",
-          "markdownDescription": "LLM provider for intent explanations. `vscode-lm` uses VS Code's built-in models (Copilot) and never sends raw source. **⚠️ Any cloud provider means change summaries leave this machine** — see `intentumdiff.intent.llm.codeSharing` for exactly what is shared.",
-          "scope": "machine-overridable"
-        },
-        "intentumdiff.intent.llm.baseUrl": {
-          "type": "string",
-          "default": "",
-          "markdownDescription": "Endpoint for `anthropic`/`openai-compatible` providers. **⚠️ Everything the explainer shares is sent to this host.** Verbatim source (`full` sharing) is only honoured for loopback addresses (`localhost`, `127.0.0.0/8`, `[::1]`); any other host is capped to `signatures`.",
-          "scope": "machine-overridable"
-        },
-        "intentumdiff.intent.llm.model": {
-          "type": "string",
-          "default": "",
-          "markdownDescription": "Model name for the configured provider (free text; provider defaults apply when empty).",
-          "scope": "machine-overridable"
-        },
-        "intentumdiff.intent.llm.codeSharing": {
-          "type": "string",
-          "enum": [
-            "signatures",
-            "facts",
-            "full"
-          ],
-          "enumDescriptions": [
-            "Send a locally-derived summary plus symbol names and param/return types (the public API surface). Never sends function bodies, statements, or literal values. Recommended balance of privacy and accuracy.",
-            "Most private: send only structural facts (kind, arity, stub-vs-substantive, size, role, value-change category). No identifiers, no literals, no bodies — the model can't even name the symbol.",
-            "Send the actual changed source code. Maximum accuracy, but only ever transmitted to a LOCAL endpoint (localhost Ollama/LM Studio/vLLM); cloud providers and Copilot are automatically downgraded to 'signatures' so raw code never leaves your machine."
-          ],
-          "default": "signatures",
-          "markdownDescription": "How much the LLM explainer may see. `facts`: privacy-safe counts/enums only — no identifiers, no source. `signatures`: **⚠️ transmits identifiers** (symbol and parameter names) to the configured provider. `full`: **⚠️ raw source code is sent** — honoured ONLY for a local (loopback) endpoint; cloud endpoints are automatically capped to `signatures`.",
-          "scope": "machine-overridable"
-        },
-        "intentumdiff.diagnostics.fuelPeakWarning": {
-          "type": "number",
-          "default": 20000000,
-          "minimum": 0,
-          "description": "Peak Wasm fuel consumed by one parser call before IntentumDiff UI diagnostics mark a file as over policy."
-        },
-        "intentumdiff.diagnostics.fuelPerKbWarning": {
-          "type": "number",
-          "default": 15000000,
-          "minimum": 0,
-          "description": "Normalized Wasm fuel per KB before IntentumDiff UI diagnostics mark a parser call as over policy."
-        },
-        "intentumdiff.diagnostics.fuelPerLineWarning": {
-          "type": "number",
-          "default": 1500000,
-          "minimum": 0,
-          "description": "Normalized Wasm fuel per line before IntentumDiff UI diagnostics mark a parser call as over policy."
-        },
-        "intentumdiff.schemas.fetchMode": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "cache-only",
-            "off"
-          ],
-          "default": "cache-only",
-          "scope": "machine",
-          "description": "Machine/user-level control for runtime JSON/YAML schema fetching. Workspace values are ignored for safety. 'auto' fetches HTTPS schemas with cache fallback, 'cache-only' uses existing cached schemas only, and 'off' disables schema fetching."
-        },
-        "intentumdiff.schemas.cacheTtlHours": {
-          "type": "number",
-          "default": 24,
-          "minimum": 0,
-          "description": "Hours before cached remote JSON/YAML schemas are considered stale."
-        },
-        "intentumdiff.schemas.allowPrivateHosts": {
-          "type": "boolean",
-          "default": false,
-          "scope": "machine",
-          "description": "Machine/user-level opt-in for schema URLs that resolve to private, link-local, or loopback hosts. Workspace values are ignored for safety. Keep disabled unless you intentionally use internal schema servers."
-        },
-        "intentumdiff.diff.fallbackDiff": {
-          "type": "boolean",
-          "default": true,
-          "description": "Show fallback token/text diffs when a semantic parser falls back. Disable to surface a warning instead."
-        },
-        "intentumdiff.diff.defaultMode": {
-          "type": "string",
-          "enum": [
-            "full",
-            "semanticOnly"
-          ],
-          "default": "full",
-          "description": "Native diff mode used by Semantic Changes entries. 'full' opens the existing VS Code diff; 'semanticOnly' opens a filtered native diff containing only semantic change chunks."
-        },
-        "intentumdiff.diff.contextLines": {
-          "type": "number",
-          "default": 3,
-          "minimum": 0,
-          "description": "Context lines to include around each semantic change in semantic-only native diffs."
-        },
-        "intentumdiff.diff.hideComments": {
-          "type": "boolean",
-          "default": false,
-          "description": "Hide changes whose semantic nodes are comments."
-        },
-        "intentumdiff.visualization.showAdditions": {
-          "type": "boolean",
-          "default": true,
-          "description": "Show addition decorations."
-        },
-        "intentumdiff.visualization.showDeletions": {
-          "type": "boolean",
-          "default": true,
-          "description": "Show deletion decorations, including inline deletion markers."
-        },
-        "intentumdiff.visualization.showModifications": {
-          "type": "boolean",
-          "default": true,
-          "description": "Show modification decorations."
-        },
-        "intentumdiff.visualization.inlineDeletionMarkers": {
-          "type": "boolean",
-          "default": true,
-          "description": "Show subtle modified-editor markers for inline deletions whose removed text no longer exists in the buffer."
+    "configuration": [
+      {
+        "title": "Comparison",
+        "order": 0,
+        "properties": {
+          "intentumdiff.enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Enable live semantic diff feedback."
+          },
+          "intentumdiff.ref": {
+            "type": "string",
+            "default": "HEAD",
+            "description": "Git ref to compare live buffers against."
+          },
+          "intentumdiff.debounceMs": {
+            "type": "number",
+            "default": 250,
+            "minimum": 50,
+            "description": "Debounce delay in milliseconds before sending a live diff request."
+          }
+        }
+      },
+      {
+        "title": "Review",
+        "order": 1,
+        "properties": {
+          "intentumdiff.review.groupBy": {
+            "type": "string",
+            "enum": [
+              "intent",
+              "file"
+            ],
+            "enumDescriptions": [
+              "List changes by what they do, across files: guardrails and behavior first, then refactors, moves and content, with formatting and noise collapsed.",
+              "List changes under their files. Files can be grouped further with intentumdiff.review.groupFilesBy."
+            ],
+            "default": "intent",
+            "description": "How the Semantic Changes view groups a review."
+          },
+          "intentumdiff.review.groupFilesBy": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "none",
+              "language",
+              "schema",
+              "languageThenSchema"
+            ],
+            "default": "auto",
+            "description": "Controls how IntentumDiff groups files in the Intent Review page, and in Semantic Changes when intentumdiff.review.groupBy is \"file\". Auto stays flat for tiny single-language reviews, then groups mixed, larger, or schema-aware reviews."
+          },
+          "intentumdiff.review.showInSourceControl": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also show the Semantic Changes tree in the Source Control view. The IntentumDiff side bar always has it."
+          },
+          "intentumdiff.review.diffSurface": {
+            "type": "string",
+            "enum": [
+              "native",
+              "panel"
+            ],
+            "enumDescriptions": [
+              "Open reviews in VS Code's native diff editor with semantic decorations, intent CodeLens and Peek.",
+              "Open reviews in the IntentumDiff semantic panel with per-hunk stage/revert, inline editing, collapsible non-semantic regions and syntax highlighting."
+            ],
+            "default": "native",
+            "description": "Which surface a Semantic Changes selection opens: VS Code's native diff editor, or the IntentumDiff semantic review panel. Image assets always use the panel."
+          },
+          "intentumdiff.review.diffContextLines": {
+            "type": "number",
+            "default": 1,
+            "minimum": 0,
+            "maximum": 10,
+            "description": "How many unchanged context lines to keep around each intent hunk in the IntentumDiff semantic panel before collapsing. 0 shows only the intent hunks; higher values show more surrounding code."
+          },
+          "intentumdiff.diff.defaultMode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "semanticOnly"
+            ],
+            "default": "full",
+            "description": "Native diff mode used by Semantic Changes entries. 'full' opens the existing VS Code diff; 'semanticOnly' opens a filtered native diff containing only semantic change chunks."
+          },
+          "intentumdiff.diff.contextLines": {
+            "type": "number",
+            "default": 3,
+            "minimum": 0,
+            "description": "Context lines to include around each semantic change in semantic-only native diffs."
+          }
+        }
+      },
+      {
+        "title": "Display",
+        "order": 2,
+        "properties": {
+          "intentumdiff.visualization.showAdditions": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show addition decorations."
+          },
+          "intentumdiff.visualization.showDeletions": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show deletion decorations, including inline deletion markers."
+          },
+          "intentumdiff.visualization.showModifications": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show modification decorations."
+          },
+          "intentumdiff.visualization.inlineDeletionMarkers": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show subtle modified-editor markers for inline deletions whose removed text no longer exists in the buffer."
+          },
+          "intentumdiff.visualization.lineHighlight": {
+            "type": "string",
+            "enum": [
+              "range",
+              "line"
+            ],
+            "enumDescriptions": [
+              "Highlight the exact changed range, down to a single argument or word.",
+              "Draw a strip in the change category colour at the start of each changed line."
+            ],
+            "default": "range",
+            "description": "How the semantic overlay marks changed code. The overview ruler shows the category colour either way."
+          },
+          "intentumdiff.diff.hideComments": {
+            "type": "boolean",
+            "default": false,
+            "description": "Hide changes whose semantic nodes are comments."
+          },
+          "intentumdiff.diff.fallbackDiff": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show fallback token/text diffs when a semantic parser falls back. Disable to surface a warning instead."
+          }
+        }
+      },
+      {
+        "title": "Intent explainer",
+        "order": 3,
+        "properties": {
+          "intentumdiff.intent.explainer": {
+            "type": "string",
+            "enum": [
+              "deterministic",
+              "llm"
+            ],
+            "enumDescriptions": [
+              "Fast, offline explanations composed from the change evidence (node role + actual before/after value).",
+              "Enrich behavior-affecting changes with an LLM (see intentumdiff.intent.llm.*). Falls back to deterministic when unavailable."
+            ],
+            "default": "deterministic",
+            "description": "How IntentumDiff explains the intent 'why' on hovers."
+          },
+          "intentumdiff.intent.llm.provider": {
+            "type": "string",
+            "enum": [
+              "vscode-lm",
+              "anthropic",
+              "openai-compatible"
+            ],
+            "enumDescriptions": [
+              "Use your existing GitHub Copilot (or other registered chat model) via VS Code's Language Model API — no API key, VS Code asks for consent.",
+              "Bring-your-own Anthropic API key (stored in SecretStorage via 'IntentumDiff: Set Intent Explainer Key').",
+              "Bring-your-own OpenAI-compatible endpoint — cloud (OpenAI) or a local/self-hosted server (Ollama, LM Studio, vLLM) via intentumdiff.intent.llm.baseUrl."
+            ],
+            "default": "vscode-lm",
+            "markdownDescription": "LLM provider for intent explanations. `vscode-lm` uses VS Code's built-in models (Copilot) and never sends raw source. **⚠️ Any cloud provider means change summaries leave this machine** — see `intentumdiff.intent.llm.codeSharing` for exactly what is shared.",
+            "scope": "machine-overridable"
+          },
+          "intentumdiff.intent.llm.baseUrl": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "Endpoint for `anthropic`/`openai-compatible` providers. **⚠️ Everything the explainer shares is sent to this host.** Verbatim source (`full` sharing) is only honoured for loopback addresses (`localhost`, `127.0.0.0/8`, `[::1]`); any other host is capped to `signatures`.",
+            "scope": "machine-overridable"
+          },
+          "intentumdiff.intent.llm.model": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "Model name for the configured provider (free text; provider defaults apply when empty).",
+            "scope": "machine-overridable"
+          },
+          "intentumdiff.intent.llm.codeSharing": {
+            "type": "string",
+            "enum": [
+              "signatures",
+              "facts",
+              "full"
+            ],
+            "enumDescriptions": [
+              "Send a locally-derived summary plus symbol names and param/return types (the public API surface). Never sends function bodies, statements, or literal values. Recommended balance of privacy and accuracy.",
+              "Most private: send only structural facts (kind, arity, stub-vs-substantive, size, role, value-change category). No identifiers, no literals, no bodies — the model can't even name the symbol.",
+              "Send the actual changed source code. Maximum accuracy, but only ever transmitted to a LOCAL endpoint (localhost Ollama/LM Studio/vLLM); cloud providers and Copilot are automatically downgraded to 'signatures' so raw code never leaves your machine."
+            ],
+            "default": "signatures",
+            "markdownDescription": "How much the LLM explainer may see. `facts`: privacy-safe counts/enums only — no identifiers, no source. `signatures`: **⚠️ transmits identifiers** (symbol and parameter names) to the configured provider. `full`: **⚠️ raw source code is sent** — honoured ONLY for a local (loopback) endpoint; cloud endpoints are automatically capped to `signatures`.",
+            "scope": "machine-overridable"
+          }
+        }
+      },
+      {
+        "title": "Engine and diagnostics",
+        "order": 4,
+        "properties": {
+          "intentumdiff.executable": {
+            "type": "string",
+            "default": "intentumdiff",
+            "scope": "machine",
+            "description": "Machine/user-level path or command name for the IntentumDiff executable. Workspace values are ignored for safety."
+          },
+          "intentumdiff.liveServer.engine": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "native",
+              "python"
+            ],
+            "default": "auto",
+            "description": "'auto' uses the Rust live-server only on platforms with a published native release (none in 0.0.3) and the Python runtime (intentumdiff-python) everywhere else. 'native' always uses the Rust live-server. 'python' always uses the Python runtime. A bundled native server or an explicit intentumdiff.executable path wins."
+          },
+          "intentumdiff.review.maxAutoRetries": {
+            "type": "number",
+            "default": 2,
+            "minimum": 0,
+            "description": "Maximum consecutive automatic semantic-review retries after transient failures. Deterministic failures never auto-retry. Editing a file or running a manual refresh always resumes."
+          },
+          "intentumdiff.fuel": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ],
+            "default": null,
+            "description": "Wasm fuel override passed to IntentumDiff live-server. Defaults to IntentumDiff's bounded parser fuel; set 'inf' only for trusted workspaces that need uncapped parsing."
+          },
+          "intentumdiff.trace": {
+            "type": "boolean",
+            "default": false,
+            "description": "Write protocol traffic and server stderr to the IntentumDiff output channel."
+          },
+          "intentumdiff.review.pollIntervalMs": {
+            "type": "number",
+            "default": 5000,
+            "minimum": 500,
+            "description": "Fallback polling interval in milliseconds while the Semantic Changes view is visible and the VS Code Git status watcher is unavailable. File, save, rename, and Git status events still trigger refreshes immediately."
+          },
+          "intentumdiff.diagnostics.fuelPeakWarning": {
+            "type": "number",
+            "default": 20000000,
+            "minimum": 0,
+            "description": "Peak Wasm fuel consumed by one parser call before IntentumDiff UI diagnostics mark a file as over policy."
+          },
+          "intentumdiff.diagnostics.fuelPerKbWarning": {
+            "type": "number",
+            "default": 15000000,
+            "minimum": 0,
+            "description": "Normalized Wasm fuel per KB before IntentumDiff UI diagnostics mark a parser call as over policy."
+          },
+          "intentumdiff.diagnostics.fuelPerLineWarning": {
+            "type": "number",
+            "default": 1500000,
+            "minimum": 0,
+            "description": "Normalized Wasm fuel per line before IntentumDiff UI diagnostics mark a parser call as over policy."
+          },
+          "intentumdiff.schemas.fetchMode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "cache-only",
+              "off"
+            ],
+            "default": "cache-only",
+            "scope": "machine",
+            "description": "Machine/user-level control for runtime JSON/YAML schema fetching. Workspace values are ignored for safety. 'auto' fetches HTTPS schemas with cache fallback, 'cache-only' uses existing cached schemas only, and 'off' disables schema fetching."
+          },
+          "intentumdiff.schemas.cacheTtlHours": {
+            "type": "number",
+            "default": 24,
+            "minimum": 0,
+            "description": "Hours before cached remote JSON/YAML schemas are considered stale."
+          },
+          "intentumdiff.schemas.allowPrivateHosts": {
+            "type": "boolean",
+            "default": false,
+            "scope": "machine",
+            "description": "Machine/user-level opt-in for schema URLs that resolve to private, link-local, or loopback hosts. Workspace values are ignored for safety. Keep disabled unless you intentionally use internal schema servers."
+          }
         }
       }
-    }
+    ]
   },
   "scripts": {
     "compile": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\" && tsc -p ./",

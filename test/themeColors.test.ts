@@ -18,11 +18,17 @@ const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8")) as {
   contributes?: {
     colors?: Array<{ id?: string; defaults?: Record<string, string> }>;
     commands?: Array<{ command?: string; icon?: unknown }>;
-    configuration?: { properties?: Record<string, { default?: unknown; enum?: unknown[] }> };
+    configuration?: Array<{ title?: string; properties?: Record<string, { default?: unknown; enum?: unknown[] }> }>;
     menus?: Record<string, Array<{ command?: string; group?: string; when?: string }>>;
     views?: Record<string, Array<{ id?: string; type?: string }>>;
   };
 };
+
+/** Settings are contributed as titled sections; tests look keys up across all of them. */
+const configProperties: Record<string, { default?: unknown; enum?: unknown[] }> = Object.assign(
+  {},
+  ...(packageJson.contributes?.configuration ?? []).map((section) => section.properties ?? {}),
+);
 
 test("extension contributes vivid IntentumDiff semantic review colors", () => {
   const colors = new Map(
@@ -43,6 +49,7 @@ test("extension contributes vivid IntentumDiff semantic review colors", () => {
     "intentumdiff.semanticChanges.modification",
     "intentumdiff.semanticChanges.reorder",
     "intentumdiff.semanticChanges.crossFile",
+    "intentumdiff.semanticChanges.visual",
     "intentumdiff.semanticChanges.schemaStatus",
     "intentumdiff.semanticChanges.guardrail",
     "intentumdiff.semanticChanges.muted",
@@ -124,22 +131,38 @@ test("extension contributes both review trees and custom review webviews", () =>
     assert.ok(viewTitleRows.some((row) => row.command === command
       && row.when === "view == intentumdiff.review || view == intentumdiff.semanticChanges"), `${command} on the Changes views`);
   }
-  assert.deepEqual(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.groupBy"]?.enum, ["intent", "file"]);
-  assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.groupBy"]?.default, "intent");
-  assert.deepEqual(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.groupFilesBy"]?.enum, [
+  assert.deepEqual(configProperties["intentumdiff.review.groupBy"]?.enum, ["intent", "file"]);
+  // The Source Control copy of the tree is opt-in; the IntentumDiff side bar tree is primary.
+  const scmTree = scmViews.find((view) => view.id === "intentumdiff.semanticChanges") as { when?: string } | undefined;
+  assert.equal(scmTree?.when, "config.intentumdiff.review.showInSourceControl");
+  assert.equal(configProperties["intentumdiff.review.showInSourceControl"]?.default, false);
+  // Line highlights: exact ranges by default, switchable from a diff editor's title bar.
+  assert.deepEqual(configProperties["intentumdiff.visualization.lineHighlight"]?.enum, ["range", "line"]);
+  assert.equal(configProperties["intentumdiff.visualization.lineHighlight"]?.default, "range");
+  assert.ok((packageJson.contributes?.menus?.["editor/title"] ?? []).some((row) => row.command === "intentumdiff.toggleLineHighlight"
+    && row.when === "intentumdiff.inSemanticDiff"));
+  // Comment show/hide works in every file editor and from the Command Palette.
+  const commentRows = (packageJson.contributes?.menus?.["editor/title"] ?? [])
+    .filter((row) => /^intentumdiff\.(show|hide)CommentChanges$/u.test(row.command ?? ""));
+  assert.ok(commentRows.some((row) => (row.when ?? "").startsWith("resourceScheme == file")));
+  assert.ok(commentRows.every((row) => !(row.when ?? "").includes("isInDiffEditor")));
+  const palette = packageJson.contributes?.menus?.commandPalette ?? [];
+  assert.ok(!palette.some((row) => /^intentumdiff\.(show|hide)CommentChanges$/u.test(row.command ?? "")));
+  assert.equal(configProperties["intentumdiff.review.groupBy"]?.default, "intent");
+  assert.deepEqual(configProperties["intentumdiff.review.groupFilesBy"]?.enum, [
     "auto",
     "none",
     "language",
     "schema",
     "languageThenSchema",
   ]);
-  assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.groupFilesBy"]?.default, "auto");
-  assert.deepEqual(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.diffSurface"]?.enum, ["native", "panel"]);
-  assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.diffSurface"]?.default, "native");
-  assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.review.diffContextLines"]?.default, 1);
-  assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.diagnostics.fuelPeakWarning"]?.default, 20000000);
-  assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.diagnostics.fuelPerKbWarning"]?.default, 15000000);
-  assert.equal(packageJson.contributes?.configuration?.properties?.["intentumdiff.diagnostics.fuelPerLineWarning"]?.default, 1500000);
+  assert.equal(configProperties["intentumdiff.review.groupFilesBy"]?.default, "auto");
+  assert.deepEqual(configProperties["intentumdiff.review.diffSurface"]?.enum, ["native", "panel"]);
+  assert.equal(configProperties["intentumdiff.review.diffSurface"]?.default, "native");
+  assert.equal(configProperties["intentumdiff.review.diffContextLines"]?.default, 1);
+  assert.equal(configProperties["intentumdiff.diagnostics.fuelPeakWarning"]?.default, 20000000);
+  assert.equal(configProperties["intentumdiff.diagnostics.fuelPerKbWarning"]?.default, 15000000);
+  assert.equal(configProperties["intentumdiff.diagnostics.fuelPerLineWarning"]?.default, 1500000);
 });
 
 test("extension contributes Timeline, stage, and revert review surfaces", () => {
@@ -373,4 +396,41 @@ test("theme-native ratchet: chrome hex literals never increase (issue #27)", () 
     [],
     "review-panel chrome must stay free of hardcoded hex (issue #27 ratchet driven to zero under #84)",
   );
+});
+
+test("onboarding offers actions: welcome views, walkthrough steps and a base-ref picker", () => {
+  const contributes = packageJson.contributes as typeof packageJson.contributes & {
+    viewsWelcome?: Array<{ view: string; contents: string }>;
+    walkthroughs?: Array<{ steps: Array<{ id: string; description: string; completionEvents?: string[]; media?: { markdown?: string } }> }>;
+  };
+  for (const view of contributes?.viewsWelcome ?? []) {
+    assert.match(view.contents, /\(command:intentumdiff\.refreshReview\)/u, `${view.view} offers a review`);
+    assert.match(view.contents, /\(command:intentumdiff\.pickBaseRef\)/u, `${view.view} offers a base-ref pick`);
+  }
+  const steps = contributes?.walkthroughs?.[0]?.steps ?? [];
+  assert.match(steps.find((step) => step.id.endsWith(".baseRef"))?.description ?? "", /command:intentumdiff\.pickBaseRef/u);
+  const explainer = steps.find((step) => step.id.endsWith(".explainer"));
+  assert.ok(explainer, "an explainer step");
+  assert.ok(existsSync(path.join(extensionRoot, explainer.media?.markdown ?? "missing")), "the explainer step's page ships");
+  assert.ok((packageJson.contributes?.commands ?? []).some((command) => command.command === "intentumdiff.pickBaseRef"));
+});
+
+test("settings are grouped into titled sections, each key exactly once", () => {
+  const sections = packageJson.contributes?.configuration ?? [];
+  assert.deepEqual(sections.map((section) => section.title), ["Comparison", "Review", "Display", "Intent explainer", "Engine and diagnostics"]);
+  const keys = sections.flatMap((section) => Object.keys(section.properties ?? {}));
+  assert.equal(new Set(keys).size, keys.length, "no key in two sections");
+  assert.ok(keys.includes("intentumdiff.ref") && keys.includes("intentumdiff.executable"));
+});
+
+test("settings toggles write where the value is defined, never straight to user settings (#171 review)", () => {
+  const extensionSource = readFileSync(extensionSourcePath, "utf8");
+  // Every toggle goes through updateSettingWhereDefined; a direct Global write is masked by a
+  // workspace value. Only the executable path (machine-scoped by design) writes Global.
+  const globalWrites = extensionSource.split("\n")
+    .filter((line) => line.includes(".update(") && line.includes("ConfigurationTarget.Global"));
+  assert.ok(globalWrites.every((line) => line.includes('"executable"')), globalWrites.join("\n"));
+  for (const key of ["visualization.lineHighlight", "review.groupBy", "review.groupFilesBy"]) {
+    assert.match(extensionSource, new RegExp(`updateSettingWhereDefined\\("${key.replace(/\./gu, "\\.")}"`, "u"), key);
+  }
 });

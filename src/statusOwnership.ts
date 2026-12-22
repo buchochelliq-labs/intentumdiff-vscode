@@ -45,3 +45,8 @@ export function statusForOwner(
   const severity: StatusSeverity | undefined = owner.error ? "error" : settled ? statusSeverityForDiff(owner.diff!) : undefined;
   return { text, tooltip: incomplete !== undefined ? `${tooltip}\n\n${incomplete}` : tooltip, severity };
 }
+
+/** Workspace review statuses that mean a review is still running (queued or in flight). */
+export function isReviewInProgressStatus(text: string): boolean {
+  return /^IntentumDiff: (?:review queued|reviewing\b)/u.test(text);
+}

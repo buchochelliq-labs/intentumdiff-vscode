@@ -149,3 +149,44 @@ function statusFromCode(code: string): WorkingTreeStatus {
   }
   return "unknown";
 }
+
+export type GitRefKind = "branch" | "remote" | "tag";
+
+export interface GitRefEntry {
+  /** Short display name, e.g. "main", "origin/main", "v1.2.0". */
+  name: string;
+  kind: GitRefKind;
+  /** Full ref, e.g. "refs/heads/main": unambiguous where a branch and a tag share a name. */
+  full: string;
+}
+
+/**
+ * The ref to store in `intentumdiff.ref` for a picked entry: its short name when no other ref
+ * shares it, else the full ref. Git resolves an ambiguous short name to the tag before the
+ * branch (gitrevisions), so a branch named like a tag must be written out in full.
+ */
+export function refForSetting(entry: GitRefEntry, all: readonly GitRefEntry[]): string {
+  const ambiguous = all.some((other) => other.name === entry.name && other.full !== entry.full);
+  return ambiguous ? entry.full : entry.name;
+}
+
+/**
+ * Parse `git for-each-ref --format=%(refname)` output (one full ref per line) into short names.
+ * Remote HEAD aliases ("origin/HEAD") are dropped; order and duplicates follow the input.
+ */
+export function parseGitRefs(output: string): GitRefEntry[] {
+  const refs: GitRefEntry[] = [];
+  for (const line of output.split(/\r?\n/u)) {
+    const ref = line.trim();
+    const match = /^refs\/(heads|remotes|tags)\/(.+)$/u.exec(ref);
+    if (!match) {
+      continue;
+    }
+    const [, scope, name] = match;
+    if (scope === "remotes" && name.endsWith("/HEAD")) {
+      continue;
+    }
+    refs.push({ name, kind: scope === "heads" ? "branch" : scope === "remotes" ? "remote" : "tag", full: ref });
+  }
+  return refs;
+}

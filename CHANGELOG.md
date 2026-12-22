@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+- An image review opens on the before and after pictures side by side when the engine
+  produced both; the heatmap is under Difference. (It used to open on the heatmap.)
+- Each changed region shows the engine's severity as a label: High, Medium or Low.
+- Next and previous (the arrows above the image, or Alt+] / Alt+[) step through the changed
+  regions. In an image review they used to do nothing.
+- Images have their own colour, `intentumdiff.semanticChanges.visual`, in the Changes tree
+  and the Intent Review overview, instead of sharing another category's.
+- New command "Compare With Branch, Tag or Commit…" (also in the Changes view title bar): a
+  quick pick of HEAD, HEAD~1, unpushed commits, recent branches and tags, or any ref you
+  type. It checks that the ref is a commit, then sets `intentumdiff.ref` for the workspace.
+- The empty Changes view offers actions instead of describing a setting: Review Changes,
+  Compare With…, and a link to the walkthrough.
+- The walkthrough's steps run their action (pick a base ref, run the review, open Intent
+  Review), and a new step explains the intent explainer choices and what each one may send.
+- While a review runs, the Changes view shows VS Code's progress bar over the last result.
+- Settings are grouped into sections: Comparison, Review, Display, Intent explainer, and
+  Engine and diagnostics. No setting was renamed.
+- Line highlights are configurable: `intentumdiff.visualization.lineHighlight` is `range`
+  (default: the exact changed range, down to a single argument) or `line` (a strip in the
+  change category colour at the start of each changed line). A button in IntentumDiff diff
+  editors and the command "Toggle Exact-Range / Whole-Line Highlights" switch between them.
+- The Semantic Changes tree in Source Control is off by default; the IntentumDiff side bar
+  has the tree. Turn the Source Control copy back on with
+  `intentumdiff.review.showInSourceControl`.
+- Show/Hide comment changes is back in every file editor's title bar and in the Command
+  Palette, not only in diff editors.
+- Intent Review's per-file evidence uses the same plain words as the overview: the engine's
+  description or the changed name ("g", not "Meaningful change: g -> g"), then a plain
+  impact ("Changes a literal value"). The engine rule id stays as small secondary text.
+
 ## 0.0.5 — pre-release (unreleased)
 
 Ships on the pre-release channel, like 0.0.4. The review is reorganised around intent: what a

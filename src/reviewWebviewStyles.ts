@@ -118,6 +118,7 @@ export function styles(): string {
     .dashboard-signal strong,.dashboard-signal small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
     .dashboard-signal strong { font-size:12px; color:var(--bright-fg-strong); }
     .dashboard-signal small { color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.04em; }
+    .dashboard-signal small.dashboard-signal-rule { text-transform:none; letter-spacing:0; font-family:var(--vscode-editor-font-family, monospace); opacity:.8; }
     .dashboard-dock { position:absolute; z-index:15; top:0; bottom:0; width:288px; pointer-events:none; }
     .dashboard-dock-left { left:0; }
     .dashboard-dock-right { right:0; width:306px; }
@@ -482,6 +483,9 @@ export function styles(): string {
     .asset-opacity { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--vscode-descriptionForeground); }
     .asset-opacity input, .asset-blink-speed input { width:80px; }
     .asset-onion-ctl { display:none; align-items:center; gap:6px; }
+    .asset-hotspot-severity { margin-left:8px; padding:0 6px; border:1px solid currentColor; border-radius:8px; font-size:10px; font-weight:600; line-height:15px; vertical-align:1px; color:var(--muted); }
+    .asset-hotspot-severity.severity-high { color:var(--vscode-charts-red, var(--red)); }
+    .asset-hotspot-severity.severity-medium { color:var(--vscode-charts-orange, var(--amber)); }
     .asset-viewer[data-asset-mode="onion"] .asset-onion-ctl { display:flex; }
     .asset-blink { font-size:11px; color:var(--vscode-descriptionForeground); }
     .asset-blink-toggle { appearance:none; cursor:pointer; font:inherit; font-size:11px; padding:3px 8px; border-radius:6px; border:1px solid var(--vscode-panel-border,color-mix(in srgb, var(--text) 14%, transparent)); background:transparent; color:var(--vscode-foreground); }
@@ -848,7 +852,7 @@ export function styles(): string {
     .intent-refactor { --intent:var(--vscode-intentumdiff-semanticChanges-refactoring, var(--purple)); }
     .intent-moved { --intent:var(--vscode-intentumdiff-semanticChanges-movedCode, var(--mint)); }
     .intent-content { --intent:var(--vscode-intentumdiff-semanticChanges-schemaStatus, var(--cyan)); }
-    .intent-visual { --intent:var(--vscode-intentumdiff-semanticChanges-crossFile, var(--amber)); }
+    .intent-visual { --intent:var(--vscode-intentumdiff-semanticChanges-visual, var(--amber)); }
     .intent-files { --intent:var(--vscode-intentumdiff-semanticChanges-fileWithGroups, var(--cyan)); }
     .intent-attention { --intent:var(--vscode-editorWarning-foreground, var(--amber)); }
     .overview-section h3, .overview-callout h3 { display:flex; align-items:center; gap:8px; margin:0 0 4px; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--text); }
