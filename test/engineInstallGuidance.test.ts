@@ -19,7 +19,9 @@ test("the walkthrough starts by installing the engine (#install-guidance)", () =
 });
 
 test("the empty Changes view names the engine prerequisite", () => {
-  for (const view of pkg.contributes.viewsWelcome as Array<{ view: string; contents: string }>) {
+  // The not-a-repository welcome has its own message (gitWorkTree.test.ts).
+  for (const view of (pkg.contributes.viewsWelcome as Array<{ view: string; contents: string; when?: string }>)
+    .filter((entry) => entry.when !== "intentumdiff.noGitRepository")) {
     assert.ok(view.contents.includes(PYTHON_INSTALL_COMMAND), view.view);
     assert.ok(view.contents.includes(copyCommand), view.view);
   }

@@ -591,11 +591,23 @@
     "viewsWelcome": [
       {
         "view": "intentumdiff.review",
-        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded. Needs the IntentumDiff engine: pip install --pre intentumdiff-python ([copy](command:intentumdiff.copyEngineInstallCommand)).\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with the intentumdiff.ref setting (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)"
+        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded. Needs the IntentumDiff engine: pip install --pre intentumdiff-python ([copy](command:intentumdiff.copyEngineInstallCommand)).\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with the intentumdiff.ref setting (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)",
+        "when": "!intentumdiff.noGitRepository"
       },
       {
         "view": "intentumdiff.semanticChanges",
-        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded. Needs the IntentumDiff engine: pip install --pre intentumdiff-python ([copy](command:intentumdiff.copyEngineInstallCommand)).\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with the intentumdiff.ref setting (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)"
+        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded. Needs the IntentumDiff engine: pip install --pre intentumdiff-python ([copy](command:intentumdiff.copyEngineInstallCommand)).\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with the intentumdiff.ref setting (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)",
+        "when": "!intentumdiff.noGitRepository"
+      },
+      {
+        "view": "intentumdiff.review",
+        "contents": "This folder isn't in a git repository, so there are no changes to review: IntentumDiff compares your files with their git history.\n[Initialize Repository](command:git.init)\n[Check Again](command:intentumdiff.refreshReview)\nOr open a folder that is inside a git repository.",
+        "when": "intentumdiff.noGitRepository"
+      },
+      {
+        "view": "intentumdiff.semanticChanges",
+        "contents": "This folder isn't in a git repository, so there are no changes to review: IntentumDiff compares your files with their git history.\n[Initialize Repository](command:git.init)\n[Check Again](command:intentumdiff.refreshReview)\nOr open a folder that is inside a git repository.",
+        "when": "intentumdiff.noGitRepository"
       }
     ],
     "menus": {
