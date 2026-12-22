@@ -6,6 +6,12 @@ Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-
 `0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
 redesign: configurable highlights, onboarding and settings, and image review.
 
+- When the engine can't start, the Changes view shows "Engine couldn't start" with the
+  cause in plain words (not found, can't be run, too old, not responding) and the one fix;
+  the engine's own message is in the tooltip. Clicking it opens the output log. It used to
+  show the raw error and try to open a diff of a file that doesn't exist.
+- Region numbers on an image diff use the theme's badge colours, so they are readable in
+  dark themes.
 - An image review opens on the before and after pictures side by side when the engine
   produced both; the heatmap is under Difference. (It used to open on the heatmap.)
 - Each changed region shows the engine's severity as a label: High, Medium or Low.
