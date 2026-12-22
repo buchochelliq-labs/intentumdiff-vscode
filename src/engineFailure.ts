@@ -19,9 +19,18 @@ export interface EngineFailureHint {
   fix: string;
 }
 
+// Order matters: the first match wins. The session manager rewrites a spawn ENOENT into the
+// friendlier messages from config.ts (enoentFailureDetails), so match those, not only raw errors.
 const HINTS: Array<[RegExp, EngineFailureHint]> = [
   [
-    /\bENOENT\b|not found|no such file|is not recognized|cannot find|command not found/iu,
+    /bundled IntentumDiff engine is missing/iu,
+    {
+      cause: "The engine bundled with the extension is missing",
+      fix: "Reinstall the IntentumDiff extension.",
+    },
+  ],
+  [
+    /\bENOENT\b|not found|no such file|is not recognized|cannot find|command not found|could not find|does not exist|engine is missing/iu,
     {
       cause: "The IntentumDiff engine wasn't found",
       fix: "Install IntentumDiff, or set intentumdiff.executable to its path.",
