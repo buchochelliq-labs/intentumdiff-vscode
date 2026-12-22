@@ -62,7 +62,8 @@ test("extension contributes vivid IntentumDiff semantic review colors", () => {
 });
 
 test("live editor overlay decorations accent from contributed semanticChanges tokens", () => {
-  const extensionSource = readFileSync(extensionSourcePath, "utf8");
+  // The overlay's decoration types live in editorDecorations.ts (extracted from extension.ts).
+  const extensionSource = readFileSync(path.join(path.dirname(extensionSourcePath), "editorDecorations.ts"), "utf8");
   for (const id of ["addition", "deletion", "modification", "movedCode", "refactoring"]) {
     assert.match(
       extensionSource,
