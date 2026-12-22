@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import test from "node:test";
+import { loadManifest } from "./manifest";
 
-const pkg = JSON.parse(readFileSync(path.join(__dirname, "../../package.json"), "utf8")) as {
+const pkg = loadManifest() as {
   capabilities: { virtualWorkspaces?: { supported: boolean | "limited"; description?: string } };
 };
 

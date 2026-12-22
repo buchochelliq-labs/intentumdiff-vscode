@@ -1,7 +1,7 @@
 {
   "name": "intentumdiff",
-  "displayName": "IntentumDiff",
-  "description": "Live semantic review that surfaces moved code, refactorings, and meaningful changes.",
+  "displayName": "%extension.displayName%",
+  "description": "%extension.description%",
   "version": "0.0.6",
   "publisher": "buchochelliq-labs",
   "license": "MIT",
@@ -40,13 +40,13 @@
     "walkthroughs": [
       {
         "id": "intentumdiff.gettingStarted",
-        "title": "Get started with IntentumDiff",
-        "description": "Review the intent behind your changes: pick a base ref, run a semantic review, read the intent, mind the guardrails, and pipe out release notes.",
+        "title": "%walkthrough.intentumdiff.gettingStarted.title%",
+        "description": "%walkthrough.intentumdiff.gettingStarted.description%",
         "steps": [
           {
             "id": "intentumdiff.gettingStarted.installEngine",
-            "title": "Install the engine",
-            "description": "IntentumDiff's engine runs on your machine. Install it once with pip (it is a pre-release, so --pre is needed):\npip install --pre intentumdiff-python\n[Copy install command](command:intentumdiff.copyEngineInstallCommand)\n[Check the engine](command:intentumdiff.restartServer)",
+            "title": "%walkthrough.intentumdiff.gettingStarted.installEngine.title%",
+            "description": "%walkthrough.intentumdiff.gettingStarted.installEngine.description%",
             "media": {
               "markdown": "media/walkthroughs/install-engine.md"
             },
@@ -57,8 +57,8 @@
           },
           {
             "id": "intentumdiff.gettingStarted.baseRef",
-            "title": "Choose what to compare",
-            "description": "Compare your working tree with HEAD (the default), a branch, a tag or a commit.\n[Pick a base ref](command:intentumdiff.pickBaseRef)",
+            "title": "%walkthrough.intentumdiff.gettingStarted.baseRef.title%",
+            "description": "%walkthrough.intentumdiff.gettingStarted.baseRef.description%",
             "media": {
               "markdown": "media/walkthroughs/base-ref.md"
             },
@@ -69,8 +69,8 @@
           },
           {
             "id": "intentumdiff.gettingStarted.runReview",
-            "title": "Run your first review",
-            "description": "Changes are grouped by what they do: guardrails and behavior first, then refactors, moves and content, with formatting and noise collapsed.\n[Review Changes](command:intentumdiff.refreshReview)\n[Open Intent Review](command:intentumdiff.openReviewDashboard)",
+            "title": "%walkthrough.intentumdiff.gettingStarted.runReview.title%",
+            "description": "%walkthrough.intentumdiff.gettingStarted.runReview.description%",
             "media": {
               "markdown": "media/walkthroughs/run-review.md"
             },
@@ -81,8 +81,8 @@
           },
           {
             "id": "intentumdiff.gettingStarted.readIntent",
-            "title": "Read intent in the editor",
-            "description": "Each change carries one CodeLens naming its intent; hover for what, why and risk. Alt+] and Alt+[ step between changes.\n[Open the Changes view](command:intentumdiff.review.focus)",
+            "title": "%walkthrough.intentumdiff.gettingStarted.readIntent.title%",
+            "description": "%walkthrough.intentumdiff.gettingStarted.readIntent.description%",
             "media": {
               "markdown": "media/walkthroughs/read-intent.md"
             },
@@ -92,8 +92,8 @@
           },
           {
             "id": "intentumdiff.gettingStarted.guardrails",
-            "title": "Watch the guardrails",
-            "description": "Protected-symbol changes surface in Problems and pin to the top of the tree.\n[Open Problems](command:workbench.actions.view.problems)",
+            "title": "%walkthrough.intentumdiff.gettingStarted.guardrails.title%",
+            "description": "%walkthrough.intentumdiff.gettingStarted.guardrails.description%",
             "media": {
               "markdown": "media/walkthroughs/guardrails.md"
             },
@@ -103,8 +103,8 @@
           },
           {
             "id": "intentumdiff.gettingStarted.explainer",
-            "title": "Choose how intent is explained",
-            "description": "The built-in explainer runs locally. A language model can write richer explanations, with your own key and your consent; you choose how much code it may see.\n[Choose an explainer](command:workbench.action.openSettings?%22intentumdiff.intent%22)",
+            "title": "%walkthrough.intentumdiff.gettingStarted.explainer.title%",
+            "description": "%walkthrough.intentumdiff.gettingStarted.explainer.description%",
             "media": {
               "markdown": "media/walkthroughs/explainer.md"
             },
@@ -115,8 +115,8 @@
           },
           {
             "id": "intentumdiff.gettingStarted.releaseNotes",
-            "title": "Pipe out release notes",
-            "description": "Open a file's review from the IntentumDiff view, then switch to the Release Notes rail — copy as Markdown or export JSON.\n[Open the IntentumDiff view](command:workbench.view.extension.intentumdiffActivity)",
+            "title": "%walkthrough.intentumdiff.gettingStarted.releaseNotes.title%",
+            "description": "%walkthrough.intentumdiff.gettingStarted.releaseNotes.description%",
             "media": {
               "markdown": "media/walkthroughs/release-notes.md"
             },
@@ -130,7 +130,7 @@
     "colors": [
       {
         "id": "intentumdiff.semanticChanges.root",
-        "description": "Icon color for the IntentumDiff Semantic Changes root.",
+        "description": "%color.intentumdiff.semanticChanges.root.description%",
         "defaults": {
           "dark": "#4fd6ff",
           "light": "#0078a8",
@@ -139,7 +139,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.fileWithGroups",
-        "description": "Icon color for files with IntentumDiff semantic groups.",
+        "description": "%color.intentumdiff.semanticChanges.fileWithGroups.description%",
         "defaults": {
           "dark": "#4fd6ff",
           "light": "#0078a8",
@@ -148,7 +148,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.movedCode",
-        "description": "Icon color for moved-code review groups.",
+        "description": "%color.intentumdiff.semanticChanges.movedCode.description%",
         "defaults": {
           "dark": "#56d6c2",
           "light": "#007f73",
@@ -157,7 +157,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.refactoring",
-        "description": "Icon color for refactoring review groups.",
+        "description": "%color.intentumdiff.semanticChanges.refactoring.description%",
         "defaults": {
           "dark": "#b58cff",
           "light": "#6f45c9",
@@ -166,7 +166,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.meaningful",
-        "description": "Icon color for meaningful-change review groups.",
+        "description": "%color.intentumdiff.semanticChanges.meaningful.description%",
         "defaults": {
           "dark": "#f7c14d",
           "light": "#9a6500",
@@ -175,7 +175,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.ignoredStyle",
-        "description": "Icon color for ignored-style review groups.",
+        "description": "%color.intentumdiff.semanticChanges.ignoredStyle.description%",
         "defaults": {
           "dark": "#7ee787",
           "light": "#22863a",
@@ -184,7 +184,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.noiseSuppressed",
-        "description": "Icon color for suppressed-noise review groups.",
+        "description": "%color.intentumdiff.semanticChanges.noiseSuppressed.description%",
         "defaults": {
           "dark": "#8b949e",
           "light": "#6a737d",
@@ -193,7 +193,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.rawChange",
-        "description": "Icon color for raw change evidence rows.",
+        "description": "%color.intentumdiff.semanticChanges.rawChange.description%",
         "defaults": {
           "dark": "#d2a8ff",
           "light": "#8250df",
@@ -202,7 +202,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.addition",
-        "description": "Icon color for addition evidence rows.",
+        "description": "%color.intentumdiff.semanticChanges.addition.description%",
         "defaults": {
           "dark": "#7ee787",
           "light": "#22863a",
@@ -211,7 +211,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.deletion",
-        "description": "Icon color for deletion evidence rows.",
+        "description": "%color.intentumdiff.semanticChanges.deletion.description%",
         "defaults": {
           "dark": "#ff6b6b",
           "light": "#cf222e",
@@ -220,7 +220,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.modification",
-        "description": "Icon color for modification evidence rows.",
+        "description": "%color.intentumdiff.semanticChanges.modification.description%",
         "defaults": {
           "dark": "#f7c14d",
           "light": "#9a6500",
@@ -229,7 +229,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.reorder",
-        "description": "Icon color for reorder evidence rows.",
+        "description": "%color.intentumdiff.semanticChanges.reorder.description%",
         "defaults": {
           "dark": "#9aa4b2",
           "light": "#6a737d",
@@ -238,7 +238,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.crossFile",
-        "description": "Icon color for cross-file review entries.",
+        "description": "%color.intentumdiff.semanticChanges.crossFile.description%",
         "defaults": {
           "dark": "#ffab70",
           "light": "#bc4c00",
@@ -247,7 +247,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.visual",
-        "description": "Image (Visual) changes in the Semantic Changes tree and the Intent Review overview.",
+        "description": "%color.intentumdiff.semanticChanges.visual.description%",
         "defaults": {
           "dark": "#ffab70",
           "light": "#bc4c00",
@@ -256,7 +256,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.schemaStatus",
-        "description": "Icon color for schema/profile status review entries.",
+        "description": "%color.intentumdiff.semanticChanges.schemaStatus.description%",
         "defaults": {
           "dark": "#4fd6ff",
           "light": "#0078a8",
@@ -265,7 +265,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.guardrail",
-        "description": "Icon color for guardrail review entries.",
+        "description": "%color.intentumdiff.semanticChanges.guardrail.description%",
         "defaults": {
           "dark": "#ff6b6b",
           "light": "#cf222e",
@@ -274,7 +274,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.muted",
-        "description": "Icon color for muted IntentumDiff review states.",
+        "description": "%color.intentumdiff.semanticChanges.muted.description%",
         "defaults": {
           "dark": "#8b949e",
           "light": "#6a737d",
@@ -283,7 +283,7 @@
       },
       {
         "id": "intentumdiff.semanticChanges.incomplete",
-        "description": "Color for incomplete reviews and lines IntentumDiff could not explain.",
+        "description": "%color.intentumdiff.semanticChanges.incomplete.description%",
         "defaults": {
           "dark": "editorWarning.foreground",
           "light": "editorWarning.foreground",
@@ -294,101 +294,101 @@
     "commands": [
       {
         "command": "intentumdiff.toggle",
-        "title": "IntentumDiff: Toggle Live Semantic Diff"
+        "title": "%command.intentumdiff.toggle.title%"
       },
       {
         "command": "intentumdiff.toggleEditorDiff",
-        "title": "IntentumDiff: Toggle Semantic Diff Overlay",
+        "title": "%command.intentumdiff.toggleEditorDiff.title%",
         "icon": "$(eye)"
       },
       {
         "command": "intentumdiff.showEditorDiff",
-        "title": "IntentumDiff: Show Semantic Diff Overlay",
+        "title": "%command.intentumdiff.showEditorDiff.title%",
         "icon": "$(eye)"
       },
       {
         "command": "intentumdiff.hideEditorDiff",
-        "title": "IntentumDiff: Hide Semantic Diff Overlay",
+        "title": "%command.intentumdiff.hideEditorDiff.title%",
         "icon": "$(eye-closed)"
       },
       {
         "command": "intentumdiff.toggleHideComments",
-        "title": "IntentumDiff: Toggle Comment Changes",
+        "title": "%command.intentumdiff.toggleHideComments.title%",
         "icon": "$(comment)"
       },
       {
         "command": "intentumdiff.showCommentChanges",
-        "title": "IntentumDiff: Show Comment Changes",
+        "title": "%command.intentumdiff.showCommentChanges.title%",
         "icon": "$(comment)"
       },
       {
         "command": "intentumdiff.hideCommentChanges",
-        "title": "IntentumDiff: Hide Comment Changes",
+        "title": "%command.intentumdiff.hideCommentChanges.title%",
         "icon": "$(comment-unresolved)"
       },
       {
         "command": "intentumdiff.configureVisibleChangeTypes",
-        "title": "IntentumDiff: Configure Visible Change Types",
+        "title": "%command.intentumdiff.configureVisibleChangeTypes.title%",
         "icon": "$(list-filter)"
       },
       {
         "command": "intentumdiff.toggleLineHighlight",
-        "title": "IntentumDiff: Toggle Exact-Range / Whole-Line Highlights",
+        "title": "%command.intentumdiff.toggleLineHighlight.title%",
         "icon": "$(symbol-color)"
       },
       {
         "command": "intentumdiff.restartServer",
-        "title": "IntentumDiff: Restart LiveServer"
+        "title": "%command.intentumdiff.restartServer.title%"
       },
       {
         "command": "intentumdiff.copyEngineInstallCommand",
-        "title": "IntentumDiff: Copy Engine Install Command"
+        "title": "%command.intentumdiff.copyEngineInstallCommand.title%"
       },
       {
         "command": "intentumdiff.diffActiveFile",
-        "title": "IntentumDiff: Diff Active File"
+        "title": "%command.intentumdiff.diffActiveFile.title%"
       },
       {
         "command": "intentumdiff.showOutput",
-        "title": "IntentumDiff: Show Output"
+        "title": "%command.intentumdiff.showOutput.title%"
       },
       {
         "command": "intentumdiff.refreshReview",
-        "title": "IntentumDiff: Refresh Semantic Review"
+        "title": "%command.intentumdiff.refreshReview.title%"
       },
       {
         "command": "intentumdiff.pickBaseRef",
-        "title": "IntentumDiff: Compare With Branch, Tag or Commit…",
+        "title": "%command.intentumdiff.pickBaseRef.title%",
         "icon": "$(git-compare)"
       },
       {
         "command": "intentumdiff.toggleReviewGroupBy",
-        "title": "IntentumDiff: Group Changes by Intent or by File",
+        "title": "%command.intentumdiff.toggleReviewGroupBy.title%",
         "icon": "$(group-by-ref-type)"
       },
       {
         "command": "intentumdiff.cycleReviewGrouping",
-        "title": "IntentumDiff: Cycle Review File Grouping",
+        "title": "%command.intentumdiff.cycleReviewGrouping.title%",
         "icon": "$(list-tree)"
       },
       {
         "command": "intentumdiff.openReviewDashboard",
-        "title": "IntentumDiff: Open Intent Review",
+        "title": "%command.intentumdiff.openReviewDashboard.title%",
         "icon": "$(preview)"
       },
       {
         "command": "intentumdiff.openDiagnostics",
-        "title": "IntentumDiff: Open Diagnostics",
+        "title": "%command.intentumdiff.openDiagnostics.title%",
         "icon": "$(pulse)"
       },
       {
         "command": "intentumdiff.exportDiagnostics",
-        "title": "IntentumDiff: Export Diagnostics Report",
+        "title": "%command.intentumdiff.exportDiagnostics.title%",
         "icon": "$(save)"
       },
       {
         "command": "intentumdiff.openReviewPanel",
-        "title": "IntentumDiff: Open Custom Review",
+        "title": "%command.intentumdiff.openReviewPanel.title%",
         "icon": {
           "light": "resources/review-icon-light.svg",
           "dark": "resources/review-icon-dark.svg"
@@ -396,113 +396,113 @@
       },
       {
         "command": "intentumdiff.reviewPanel.openNativeDiff",
-        "title": "IntentumDiff: Open Native Diff",
+        "title": "%command.intentumdiff.reviewPanel.openNativeDiff.title%",
         "icon": "$(diff)"
       },
       {
         "command": "intentumdiff.setIntentExplainerKey",
-        "title": "IntentumDiff: Set Intent Explainer Key (BYOK)"
+        "title": "%command.intentumdiff.setIntentExplainerKey.title%"
       },
       {
         "command": "intentumdiff.clearIntentExplainerKey",
-        "title": "IntentumDiff: Clear Intent Explainer Key"
+        "title": "%command.intentumdiff.clearIntentExplainerKey.title%"
       },
       {
         "command": "intentumdiff.revokeIntentExplainerConsent",
-        "title": "IntentumDiff: Revoke LLM Consent"
+        "title": "%command.intentumdiff.revokeIntentExplainerConsent.title%"
       },
       {
         "command": "intentumdiff.reviewPanel.openSemanticOnlyDiff",
-        "title": "IntentumDiff: Open Semantic-Only Native Diff",
+        "title": "%command.intentumdiff.reviewPanel.openSemanticOnlyDiff.title%",
         "icon": "$(filter)"
       },
       {
         "command": "intentumdiff.reviewPanel.stageFile",
-        "title": "IntentumDiff: Stage File",
+        "title": "%command.intentumdiff.reviewPanel.stageFile.title%",
         "icon": "$(add)"
       },
       {
         "command": "intentumdiff.reviewPanel.revertFile",
-        "title": "IntentumDiff: Revert File",
+        "title": "%command.intentumdiff.reviewPanel.revertFile.title%",
         "icon": "$(discard)"
       },
       {
         "command": "intentumdiff.reviewPanel.previousChange",
-        "title": "IntentumDiff: Previous Review Intent",
+        "title": "%command.intentumdiff.reviewPanel.previousChange.title%",
         "icon": "$(arrow-up)"
       },
       {
         "command": "intentumdiff.reviewPanel.nextChange",
-        "title": "IntentumDiff: Next Review Intent",
+        "title": "%command.intentumdiff.reviewPanel.nextChange.title%",
         "icon": "$(arrow-down)"
       },
       {
         "command": "intentumdiff.reviewPanel.toggleRail",
-        "title": "IntentumDiff: Toggle Review Rail",
+        "title": "%command.intentumdiff.reviewPanel.toggleRail.title%",
         "icon": "$(layout-sidebar-left)"
       },
       {
         "command": "intentumdiff.reviewPanel.toggleEvidenceDrawer",
-        "title": "IntentumDiff: Toggle Evidence Drawer",
+        "title": "%command.intentumdiff.reviewPanel.toggleEvidenceDrawer.title%",
         "icon": "$(panel-bottom)"
       },
       {
         "command": "intentumdiff.openSemanticDiff",
-        "title": "IntentumDiff: Open Semantic Diff",
+        "title": "%command.intentumdiff.openSemanticDiff.title%",
         "icon": "$(go-to-file)"
       },
       {
         "command": "intentumdiff.openSemanticOnlyDiff",
-        "title": "IntentumDiff: Open Semantic-Only Native Diff",
+        "title": "%command.intentumdiff.openSemanticOnlyDiff.title%",
         "icon": "$(filter)"
       },
       {
         "command": "intentumdiff.openFullDiff",
-        "title": "IntentumDiff: Open Full VS Code Diff",
+        "title": "%command.intentumdiff.openFullDiff.title%",
         "icon": "$(diff)"
       },
       {
         "command": "intentumdiff.openChange",
-        "title": "IntentumDiff: Open Semantic Change"
+        "title": "%command.intentumdiff.openChange.title%"
       },
       {
         "command": "intentumdiff.nextSemanticChange",
-        "title": "IntentumDiff: Next Semantic Change",
+        "title": "%command.intentumdiff.nextSemanticChange.title%",
         "icon": "$(arrow-down)"
       },
       {
         "command": "intentumdiff.previousSemanticChange",
-        "title": "IntentumDiff: Previous Semantic Change",
+        "title": "%command.intentumdiff.previousSemanticChange.title%",
         "icon": "$(arrow-up)"
       },
       {
         "command": "intentumdiff.expandSemanticDiffContext",
-        "title": "IntentumDiff: Expand Semantic Diff Context",
+        "title": "%command.intentumdiff.expandSemanticDiffContext.title%",
         "icon": "$(unfold)"
       },
       {
         "command": "intentumdiff.collapseSemanticDiffContext",
-        "title": "IntentumDiff: Collapse Semantic Diff Context",
+        "title": "%command.intentumdiff.collapseSemanticDiffContext.title%",
         "icon": "$(fold)"
       },
       {
         "command": "intentumdiff.clearReview",
-        "title": "IntentumDiff: Clear Semantic Review"
+        "title": "%command.intentumdiff.clearReview.title%"
       },
       {
         "command": "intentumdiff.revealActiveFileInReview",
-        "title": "IntentumDiff: Reveal Active File in Semantic Review"
+        "title": "%command.intentumdiff.revealActiveFileInReview.title%"
       },
       {
         "command": "intentumdiff.reportIncompleteReview",
-        "title": "IntentumDiff: Report Incomplete Review…",
+        "title": "%command.intentumdiff.reportIncompleteReview.title%",
         "icon": "$(report)"
       }
     ],
     "customEditors": [
       {
         "viewType": "intentumdiff.imageDiff",
-        "displayName": "IntentumDiff Image Diff",
+        "displayName": "%customEditor.intentumdiff.imageDiff.displayName%",
         "selector": [
           {
             "filenamePattern": "*.png"
@@ -524,7 +524,7 @@
       "activitybar": [
         {
           "id": "intentumdiffActivity",
-          "title": "IntentumDiff",
+          "title": "%viewContainer.intentumdiffActivity.title%",
           "icon": "resources/activity-icon.svg"
         }
       ]
@@ -533,15 +533,15 @@
       "intentumdiffActivity": [
         {
           "id": "intentumdiff.review",
-          "name": "Semantic Changes",
-          "contextualTitle": "IntentumDiff"
+          "name": "%view.intentumdiff.review.name%",
+          "contextualTitle": "%view.intentumdiff.review.contextualTitle%"
         }
       ],
       "scm": [
         {
           "id": "intentumdiff.semanticChanges",
-          "name": "Semantic Changes",
-          "contextualTitle": "IntentumDiff",
+          "name": "%view.intentumdiff.semanticChanges.name%",
+          "contextualTitle": "%view.intentumdiff.semanticChanges.contextualTitle%",
           "when": "config.intentumdiff.review.showInSourceControl"
         }
       ]
@@ -549,22 +549,22 @@
     "viewsWelcome": [
       {
         "view": "intentumdiff.review",
-        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded. Needs the IntentumDiff engine: pip install --pre intentumdiff-python ([copy](command:intentumdiff.copyEngineInstallCommand)).\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with the intentumdiff.ref setting (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)",
+        "contents": "%viewsWelcome.intentumdiff.review%",
         "when": "!intentumdiff.noGitRepository"
       },
       {
         "view": "intentumdiff.semanticChanges",
-        "contents": "See what each change does (behavior, refactor, move or noise), not just which lines moved. Runs locally; nothing is uploaded. Needs the IntentumDiff engine: pip install --pre intentumdiff-python ([copy](command:intentumdiff.copyEngineInstallCommand)).\n[Review Changes](command:intentumdiff.refreshReview)\n[Compare With Branch, Tag or Commit…](command:intentumdiff.pickBaseRef)\nCompares the working tree with the intentumdiff.ref setting (HEAD unless you pick another). [Open the walkthrough](command:workbench.action.openWalkthrough?%22buchochelliq-labs.intentumdiff%23intentumdiff.gettingStarted%22)",
+        "contents": "%viewsWelcome.intentumdiff.semanticChanges%",
         "when": "!intentumdiff.noGitRepository"
       },
       {
         "view": "intentumdiff.review",
-        "contents": "This folder isn't in a git repository, so there are no changes to review: IntentumDiff compares your files with their git history.\n[Initialize Repository](command:git.init)\n[Check Again](command:intentumdiff.refreshReview)\nOr open a folder that is inside a git repository.",
+        "contents": "%viewsWelcome.intentumdiff.review.noGitRepository%",
         "when": "intentumdiff.noGitRepository"
       },
       {
         "view": "intentumdiff.semanticChanges",
-        "contents": "This folder isn't in a git repository, so there are no changes to review: IntentumDiff compares your files with their git history.\n[Initialize Repository](command:git.init)\n[Check Again](command:intentumdiff.refreshReview)\nOr open a folder that is inside a git repository.",
+        "contents": "%viewsWelcome.intentumdiff.semanticChanges.noGitRepository%",
         "when": "intentumdiff.noGitRepository"
       }
     ],
@@ -891,29 +891,29 @@
     },
     "configuration": [
       {
-        "title": "Comparison",
+        "title": "%config.section.comparison.title%",
         "order": 0,
         "properties": {
           "intentumdiff.enabled": {
             "type": "boolean",
             "default": true,
-            "description": "Enable live semantic diff feedback."
+            "description": "%config.intentumdiff.enabled.description%"
           },
           "intentumdiff.ref": {
             "type": "string",
             "default": "HEAD",
-            "description": "Git ref to compare live buffers against."
+            "description": "%config.intentumdiff.ref.description%"
           },
           "intentumdiff.debounceMs": {
             "type": "number",
             "default": 250,
             "minimum": 50,
-            "description": "Debounce delay in milliseconds before sending a live diff request."
+            "description": "%config.intentumdiff.debounceMs.description%"
           }
         }
       },
       {
-        "title": "Review",
+        "title": "%config.section.review.title%",
         "order": 1,
         "properties": {
           "intentumdiff.review.groupBy": {
@@ -923,11 +923,11 @@
               "file"
             ],
             "enumDescriptions": [
-              "List changes by what they do, across files: guardrails and behavior first, then refactors, moves and content, with formatting and noise collapsed.",
-              "List changes under their files. Files can be grouped further with intentumdiff.review.groupFilesBy."
+              "%config.intentumdiff.review.groupBy.enumDescriptions.0%",
+              "%config.intentumdiff.review.groupBy.enumDescriptions.1%"
             ],
             "default": "intent",
-            "description": "How the Semantic Changes view groups a review."
+            "description": "%config.intentumdiff.review.groupBy.description%"
           },
           "intentumdiff.review.groupFilesBy": {
             "type": "string",
@@ -939,12 +939,12 @@
               "languageThenSchema"
             ],
             "default": "auto",
-            "description": "Controls how IntentumDiff groups files in the Intent Review page, and in Semantic Changes when intentumdiff.review.groupBy is \"file\". Auto stays flat for tiny single-language reviews, then groups mixed, larger, or schema-aware reviews."
+            "description": "%config.intentumdiff.review.groupFilesBy.description%"
           },
           "intentumdiff.review.showInSourceControl": {
             "type": "boolean",
             "default": false,
-            "description": "Also show the Semantic Changes tree in the Source Control view. The IntentumDiff side bar always has it."
+            "description": "%config.intentumdiff.review.showInSourceControl.description%"
           },
           "intentumdiff.review.diffSurface": {
             "type": "string",
@@ -953,18 +953,18 @@
               "panel"
             ],
             "enumDescriptions": [
-              "Open reviews in VS Code's native diff editor with semantic decorations, intent CodeLens and Peek.",
-              "Open reviews in the IntentumDiff semantic panel with per-hunk stage/revert, inline editing, collapsible non-semantic regions and syntax highlighting."
+              "%config.intentumdiff.review.diffSurface.enumDescriptions.0%",
+              "%config.intentumdiff.review.diffSurface.enumDescriptions.1%"
             ],
             "default": "native",
-            "description": "Which surface a Semantic Changes selection opens: VS Code's native diff editor, or the IntentumDiff semantic review panel. Image assets always use the panel."
+            "description": "%config.intentumdiff.review.diffSurface.description%"
           },
           "intentumdiff.review.diffContextLines": {
             "type": "number",
             "default": 1,
             "minimum": 0,
             "maximum": 10,
-            "description": "How many unchanged context lines to keep around each intent hunk in the IntentumDiff semantic panel before collapsing. 0 shows only the intent hunks; higher values show more surrounding code."
+            "description": "%config.intentumdiff.review.diffContextLines.description%"
           },
           "intentumdiff.review.nativeDiffMode": {
             "type": "string",
@@ -973,7 +973,7 @@
               "semanticOnly"
             ],
             "default": "full",
-            "description": "Native diff mode used by Semantic Changes entries. 'full' opens the existing VS Code diff; 'semanticOnly' opens a filtered native diff containing only semantic change chunks."
+            "description": "%config.intentumdiff.review.nativeDiffMode.description%"
           },
           "intentumdiff.diff.defaultMode": {
             "type": "string",
@@ -982,52 +982,52 @@
               "semanticOnly"
             ],
             "default": "full",
-            "description": "Native diff mode used by Semantic Changes entries. 'full' opens the existing VS Code diff; 'semanticOnly' opens a filtered native diff containing only semantic change chunks.",
-            "markdownDeprecationMessage": "Renamed to `#intentumdiff.review.nativeDiffMode#`. This key still works; where both are set at the same scope, the new one wins."
+            "description": "%config.intentumdiff.diff.defaultMode.description%",
+            "markdownDeprecationMessage": "%config.intentumdiff.diff.defaultMode.markdownDeprecationMessage%"
           },
           "intentumdiff.review.nativeDiffContextLines": {
             "type": "number",
             "default": 3,
             "minimum": 0,
-            "markdownDescription": "Context lines to include around each semantic change in semantic-only native diffs (VS Code's diff editor). The Intent Review panel uses `#intentumdiff.review.diffContextLines#` instead."
+            "markdownDescription": "%config.intentumdiff.review.nativeDiffContextLines.markdownDescription%"
           },
           "intentumdiff.diff.contextLines": {
             "type": "number",
             "default": 3,
             "minimum": 0,
-            "description": "Context lines to include around each semantic change in semantic-only native diffs.",
-            "markdownDeprecationMessage": "Renamed to `#intentumdiff.review.nativeDiffContextLines#`. This key still works; where both are set at the same scope, the new one wins."
+            "description": "%config.intentumdiff.diff.contextLines.description%",
+            "markdownDeprecationMessage": "%config.intentumdiff.diff.contextLines.markdownDeprecationMessage%"
           }
         }
       },
       {
-        "title": "Display",
+        "title": "%config.section.display.title%",
         "order": 2,
         "properties": {
           "intentumdiff.visualization.showAdditions": {
             "type": "boolean",
             "default": true,
-            "description": "Show addition decorations."
+            "description": "%config.intentumdiff.visualization.showAdditions.description%"
           },
           "intentumdiff.visualization.showDeletions": {
             "type": "boolean",
             "default": true,
-            "description": "Show deletion decorations, including inline deletion markers."
+            "description": "%config.intentumdiff.visualization.showDeletions.description%"
           },
           "intentumdiff.visualization.showModifications": {
             "type": "boolean",
             "default": true,
-            "description": "Show modification decorations."
+            "description": "%config.intentumdiff.visualization.showModifications.description%"
           },
           "intentumdiff.visualization.movedCode": {
             "type": "boolean",
             "default": true,
-            "description": "Show moved-code and refactoring decorations (renames, extractions, moves)."
+            "description": "%config.intentumdiff.visualization.movedCode.description%"
           },
           "intentumdiff.visualization.inlineDeletionMarkers": {
             "type": "boolean",
             "default": true,
-            "description": "Show subtle modified-editor markers for inline deletions whose removed text no longer exists in the buffer."
+            "description": "%config.intentumdiff.visualization.inlineDeletionMarkers.description%"
           },
           "intentumdiff.visualization.lineHighlight": {
             "type": "string",
@@ -1036,38 +1036,38 @@
               "line"
             ],
             "enumDescriptions": [
-              "Highlight the exact changed range, down to a single argument or word.",
-              "Draw a strip in the change category colour at the start of each changed line."
+              "%config.intentumdiff.visualization.lineHighlight.enumDescriptions.0%",
+              "%config.intentumdiff.visualization.lineHighlight.enumDescriptions.1%"
             ],
             "default": "range",
-            "description": "How the semantic overlay marks changed code. The overview ruler shows the category colour either way."
+            "description": "%config.intentumdiff.visualization.lineHighlight.description%"
           },
           "intentumdiff.visualization.hideComments": {
             "type": "boolean",
             "default": false,
-            "description": "Hide changes whose semantic nodes are comments."
+            "description": "%config.intentumdiff.visualization.hideComments.description%"
           },
           "intentumdiff.diff.hideComments": {
             "type": "boolean",
             "default": false,
-            "description": "Hide changes whose semantic nodes are comments.",
-            "markdownDeprecationMessage": "Renamed to `#intentumdiff.visualization.hideComments#`. This key still works; where both are set at the same scope, the new one wins."
+            "description": "%config.intentumdiff.diff.hideComments.description%",
+            "markdownDeprecationMessage": "%config.intentumdiff.diff.hideComments.markdownDeprecationMessage%"
           },
           "intentumdiff.visualization.fallbackDiff": {
             "type": "boolean",
             "default": true,
-            "description": "Show fallback token/text diffs when a semantic parser falls back. Disable to surface a warning instead."
+            "description": "%config.intentumdiff.visualization.fallbackDiff.description%"
           },
           "intentumdiff.diff.fallbackDiff": {
             "type": "boolean",
             "default": true,
-            "description": "Show fallback token/text diffs when a semantic parser falls back. Disable to surface a warning instead.",
-            "markdownDeprecationMessage": "Renamed to `#intentumdiff.visualization.fallbackDiff#`. This key still works; where both are set at the same scope, the new one wins."
+            "description": "%config.intentumdiff.diff.fallbackDiff.description%",
+            "markdownDeprecationMessage": "%config.intentumdiff.diff.fallbackDiff.markdownDeprecationMessage%"
           }
         }
       },
       {
-        "title": "Intent explainer",
+        "title": "%config.section.intent-explainer.title%",
         "order": 3,
         "properties": {
           "intentumdiff.intent.explainer": {
@@ -1077,11 +1077,11 @@
               "llm"
             ],
             "enumDescriptions": [
-              "Fast, offline explanations composed from the change evidence (node role + actual before/after value).",
-              "Enrich behavior-affecting changes with an LLM (see intentumdiff.intent.llm.*). Falls back to deterministic when unavailable."
+              "%config.intentumdiff.intent.explainer.enumDescriptions.0%",
+              "%config.intentumdiff.intent.explainer.enumDescriptions.1%"
             ],
             "default": "deterministic",
-            "description": "How IntentumDiff explains the intent 'why' on hovers."
+            "description": "%config.intentumdiff.intent.explainer.description%"
           },
           "intentumdiff.intent.llm.provider": {
             "type": "string",
@@ -1091,24 +1091,24 @@
               "openai-compatible"
             ],
             "enumDescriptions": [
-              "Use your existing GitHub Copilot (or other registered chat model) via VS Code's Language Model API — no API key, VS Code asks for consent.",
-              "Bring-your-own Anthropic API key (stored in SecretStorage via 'IntentumDiff: Set Intent Explainer Key').",
-              "Bring-your-own OpenAI-compatible endpoint — cloud (OpenAI) or a local/self-hosted server (Ollama, LM Studio, vLLM) via intentumdiff.intent.llm.baseUrl."
+              "%config.intentumdiff.intent.llm.provider.enumDescriptions.0%",
+              "%config.intentumdiff.intent.llm.provider.enumDescriptions.1%",
+              "%config.intentumdiff.intent.llm.provider.enumDescriptions.2%"
             ],
             "default": "vscode-lm",
-            "markdownDescription": "LLM provider for intent explanations. `vscode-lm` uses VS Code's built-in models (Copilot) and never sends raw source. **⚠️ Any cloud provider means change summaries leave this machine** — see `intentumdiff.intent.llm.codeSharing` for exactly what is shared. Read from user settings only: a workspace value is ignored, so a repository cannot choose where your summaries and API key go.",
+            "markdownDescription": "%config.intentumdiff.intent.llm.provider.markdownDescription%",
             "scope": "machine"
           },
           "intentumdiff.intent.llm.baseUrl": {
             "type": "string",
             "default": "",
-            "markdownDescription": "Endpoint for `anthropic`/`openai-compatible` providers. **⚠️ Everything the explainer shares is sent to this host.** Verbatim source (`full` sharing) is only honoured for loopback addresses (`localhost`, `127.0.0.0/8`, `[::1]`); any other host is capped to `signatures`. Read from user settings only: a workspace value is ignored, so a repository cannot redirect your summaries and API key. You are asked before the first send to each host.",
+            "markdownDescription": "%config.intentumdiff.intent.llm.baseUrl.markdownDescription%",
             "scope": "machine"
           },
           "intentumdiff.intent.llm.model": {
             "type": "string",
             "default": "",
-            "markdownDescription": "Model name for the configured provider (free text; provider defaults apply when empty).",
+            "markdownDescription": "%config.intentumdiff.intent.llm.model.markdownDescription%",
             "scope": "machine-overridable"
           },
           "intentumdiff.intent.llm.codeSharing": {
@@ -1119,25 +1119,25 @@
               "full"
             ],
             "enumDescriptions": [
-              "Send a locally-derived summary plus symbol names and param/return types (the public API surface). Never sends function bodies, statements, or literal values. Recommended balance of privacy and accuracy.",
-              "Most private: send only structural facts (kind, arity, stub-vs-substantive, size, role, value-change category). No identifiers, no literals, no bodies — the model can't even name the symbol.",
-              "Send the actual changed source code. Maximum accuracy, but only ever transmitted to a LOCAL endpoint (localhost Ollama/LM Studio/vLLM); cloud providers and Copilot are automatically downgraded to 'signatures' so raw code never leaves your machine."
+              "%config.intentumdiff.intent.llm.codeSharing.enumDescriptions.0%",
+              "%config.intentumdiff.intent.llm.codeSharing.enumDescriptions.1%",
+              "%config.intentumdiff.intent.llm.codeSharing.enumDescriptions.2%"
             ],
             "default": "signatures",
-            "markdownDescription": "How much the LLM explainer may see. `facts`: privacy-safe counts/enums only — no identifiers, no source. `signatures`: **⚠️ transmits identifiers** (symbol and parameter names) to the configured provider. `full`: **⚠️ raw source code is sent** — honoured ONLY for a local (loopback) endpoint; cloud endpoints are automatically capped to `signatures`.",
+            "markdownDescription": "%config.intentumdiff.intent.llm.codeSharing.markdownDescription%",
             "scope": "machine-overridable"
           }
         }
       },
       {
-        "title": "Engine and diagnostics",
+        "title": "%config.section.engine-and-diagnostics.title%",
         "order": 4,
         "properties": {
           "intentumdiff.executable": {
             "type": "string",
             "default": "intentumdiff",
             "scope": "machine",
-            "description": "Machine/user-level path or command name for the IntentumDiff executable. Workspace values are ignored for safety."
+            "description": "%config.intentumdiff.executable.description%"
           },
           "intentumdiff.liveServer.engine": {
             "type": "string",
@@ -1147,13 +1147,13 @@
               "python"
             ],
             "default": "auto",
-            "description": "'auto' uses the Rust live-server only on platforms with a published native release (none in 0.0.3) and the Python runtime (intentumdiff-python) everywhere else. 'native' always uses the Rust live-server. 'python' always uses the Python runtime. A bundled native server or an explicit intentumdiff.executable path wins."
+            "description": "%config.intentumdiff.liveServer.engine.description%"
           },
           "intentumdiff.review.maxAutoRetries": {
             "type": "number",
             "default": 2,
             "minimum": 0,
-            "description": "Maximum consecutive automatic semantic-review retries after transient failures. Deterministic failures never auto-retry. Editing a file or running a manual refresh always resumes."
+            "description": "%config.intentumdiff.review.maxAutoRetries.description%"
           },
           "intentumdiff.fuel": {
             "type": [
@@ -1162,36 +1162,36 @@
               "null"
             ],
             "default": null,
-            "description": "Wasm fuel override passed to IntentumDiff live-server. Defaults to IntentumDiff's bounded parser fuel; set 'inf' only for trusted workspaces that need uncapped parsing."
+            "description": "%config.intentumdiff.fuel.description%"
           },
           "intentumdiff.trace": {
             "type": "boolean",
             "default": false,
-            "description": "Write protocol traffic and server stderr to the IntentumDiff output channel."
+            "description": "%config.intentumdiff.trace.description%"
           },
           "intentumdiff.review.pollIntervalMs": {
             "type": "number",
             "default": 5000,
             "minimum": 500,
-            "description": "Fallback polling interval in milliseconds while the Semantic Changes view is visible and the VS Code Git status watcher is unavailable. File, save, rename, and Git status events still trigger refreshes immediately."
+            "description": "%config.intentumdiff.review.pollIntervalMs.description%"
           },
           "intentumdiff.diagnostics.fuelPeakWarning": {
             "type": "number",
             "default": 20000000,
             "minimum": 0,
-            "description": "Peak Wasm fuel consumed by one parser call before IntentumDiff UI diagnostics mark a file as over policy."
+            "description": "%config.intentumdiff.diagnostics.fuelPeakWarning.description%"
           },
           "intentumdiff.diagnostics.fuelPerKbWarning": {
             "type": "number",
             "default": 15000000,
             "minimum": 0,
-            "description": "Normalized Wasm fuel per KB before IntentumDiff UI diagnostics mark a parser call as over policy."
+            "description": "%config.intentumdiff.diagnostics.fuelPerKbWarning.description%"
           },
           "intentumdiff.diagnostics.fuelPerLineWarning": {
             "type": "number",
             "default": 1500000,
             "minimum": 0,
-            "description": "Normalized Wasm fuel per line before IntentumDiff UI diagnostics mark a parser call as over policy."
+            "description": "%config.intentumdiff.diagnostics.fuelPerLineWarning.description%"
           },
           "intentumdiff.schemas.fetchMode": {
             "type": "string",
@@ -1202,19 +1202,19 @@
             ],
             "default": "cache-only",
             "scope": "machine",
-            "description": "Machine/user-level control for runtime JSON/YAML schema fetching. Workspace values are ignored for safety. 'auto' fetches HTTPS schemas with cache fallback, 'cache-only' uses existing cached schemas only, and 'off' disables schema fetching."
+            "description": "%config.intentumdiff.schemas.fetchMode.description%"
           },
           "intentumdiff.schemas.cacheTtlHours": {
             "type": "number",
             "default": 24,
             "minimum": 0,
-            "description": "Hours before cached remote JSON/YAML schemas are considered stale."
+            "description": "%config.intentumdiff.schemas.cacheTtlHours.description%"
           },
           "intentumdiff.schemas.allowPrivateHosts": {
             "type": "boolean",
             "default": false,
             "scope": "machine",
-            "description": "Machine/user-level opt-in for schema URLs that resolve to private, link-local, or loopback hosts. Workspace values are ignored for safety. Keep disabled unless you intentionally use internal schema servers."
+            "description": "%config.intentumdiff.schemas.allowPrivateHosts.description%"
           }
         }
       }
@@ -1258,7 +1258,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In untrusted workspaces the LLM explainer is capped to privacy-safe facts and its provider/endpoint/sharing settings cannot be escalated by workspace configuration.",
+      "description": "%capabilities.untrustedWorkspaces.description%",
       "restrictedConfigurations": [
         "intentumdiff.intent.llm.provider",
         "intentumdiff.intent.llm.baseUrl",
@@ -1268,7 +1268,7 @@
     },
     "virtualWorkspaces": {
       "supported": false,
-      "description": "IntentumDiff compares files with their git history using a local engine, so it needs a folder on disk. Open the repository locally, or in a container or remote that has one."
+      "description": "%capabilities.virtualWorkspaces.description%"
     }
   },
   "dependencies": {
