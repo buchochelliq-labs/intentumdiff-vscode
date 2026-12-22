@@ -287,10 +287,10 @@ test("image assets are routed to asset review instead of text semantic diff", ()
   // (the engine drops them from commit_diff.file_diffs, so they'd hang "pending").
   assert.match(extensionSource, /reconcileSkippedReviewFiles\(folder, request\.snapshot\)/u);
   assert.match(assetDiffSource, /export function nonTextAssetReviewDiff\(file: ReviewRefreshFile\): SemanticDiff/u);
-  // The image-fallback message moved with the open flow to
-  // diffSurfaceController.ts (issue #79 stage 2).
+  // Images open in the read-only image diff editor (never a text diff); see
+  // imageDiffEditor.test.ts for the editor and the deleted-image fallback.
   const diffSurfaceSource = readFileSync(path.join(__dirname, "..", "..", "src", "diffSurfaceController.ts"), "utf8");
-  assert.match(diffSurfaceSource, /image assets open in the custom review panel/u);
+  assert.match(diffSurfaceSource, /await this\.host\.openImageDiff\(filePayload\);/u);
   assert.match(webviewSource, /localResourceRoots: \[folderUri, mediaUri, codiconsRoot\]/u);
   assert.match(webviewSource, /webview\.asWebviewUri\(vscode\.Uri\.file\(resourcePath\)\)/u);
   assert.match(modelSource, /Working tree image/u);
@@ -426,10 +426,14 @@ test("settings are grouped into titled sections, each key exactly once", () => {
 test("settings toggles write where the value is defined, never straight to user settings (#171 review)", () => {
   const extensionSource = readFileSync(extensionSourcePath, "utf8");
   // Every toggle goes through updateSettingWhereDefined; a direct Global write is masked by a
-  // workspace value. Only the executable path (machine-scoped by design) writes Global.
+  // workspace value. Only the executable path (machine-scoped by design) and the one-time
+  // migration of renamed keys in the user's own settings write Global.
   const globalWrites = extensionSource.split("\n")
     .filter((line) => line.includes(".update(") && line.includes("ConfigurationTarget.Global"));
-  assert.ok(globalWrites.every((line) => line.includes('"executable"')), globalWrites.join("\n"));
+  assert.ok(
+    globalWrites.every((line) => line.includes('"executable"') || /\bstep\.(?:to|from)\b/u.test(line)),
+    globalWrites.join("\n"),
+  );
   for (const key of ["visualization.lineHighlight", "review.groupBy", "review.groupFilesBy"]) {
     assert.match(extensionSource, new RegExp(`updateSettingWhereDefined\\("${key.replace(/\./gu, "\\.")}"`, "u"), key);
   }

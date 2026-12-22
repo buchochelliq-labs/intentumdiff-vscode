@@ -148,6 +148,8 @@ import {
   type SemanticOnlyOptions,
   type SemanticOnlyProjection,
 } from "./semanticOnlyDiff";
+import { IMAGE_DIFF_VIEW_TYPE, ImageDiffEditorProvider } from "./imageDiffEditor";
+import { keysAffecting, planGlobalMigration, readRenamedSetting } from "./settingsMigration";
 import type { CommitDiff, DecorationLike, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
 import {
   DiagnosticsParserCall,
@@ -266,8 +268,26 @@ function warnAboutRetiredExtension(): void {
     });
 }
 
+/**
+ * Move renamed settings in the user's own settings to their new keys. Workspace and folder
+ * values are left alone (they live in the user's repository) and keep working through
+ * readRenamedSetting; see settingsMigration.ts.
+ */
+async function migrateRenamedUserSettings(): Promise<void> {
+  const config = vscode.workspace.getConfiguration("intentumdiff");
+  for (const step of planGlobalMigration(config)) {
+    try {
+      await config.update(step.to, step.value, vscode.ConfigurationTarget.Global);
+      await config.update(step.from, undefined, vscode.ConfigurationTarget.Global);
+    } catch {
+      // Unwritable user settings: the old key still works through readRenamedSetting.
+    }
+  }
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   warnAboutRetiredExtension();
+  void migrateRenamedUserSettings();
   const controller = new PysdController(context);
   context.subscriptions.push(controller);
   controller.activate();
@@ -326,6 +346,7 @@ class PysdController implements vscode.Disposable {
   private scmReviewView: vscode.TreeView<ReviewTreeNode> | undefined;
   private reviewDashboardProvider: ReviewOverviewPanel | undefined;
   private reviewPanelController: ReviewPanelWebviewController | undefined;
+  private imageDiffEditors: ImageDiffEditorProvider | undefined;
   private reviewPanelPayload: OpenFileReviewPayload | undefined;
   private reviewViewVisible = false;
   private reviewWasVisible = false;
@@ -472,6 +493,7 @@ class PysdController implements vscode.Disposable {
       reviewFileFor: (folderUri, relativePath) => this.reviewFiles.get(reviewKey(folderUri, relativePath)),
       resolvedCommitFor: (folderUri) => this.reviewSnapshots.get(folderUri)?.resolvedCommit,
       openReviewPanel: (payload) => this.openReviewPanel(payload),
+      openImageDiff: (payload) => this.openImageDiff(payload),
       applyDiffVisuals: (uri, diff) => this.applyDiffVisuals(uri, diff),
       applyBaseDiffVisuals: (uri, diff) => this.applyBaseDiffVisuals(uri, diff),
       setDecorationsForUri: (uri, decorations) => this.setDecorationsForUri(uri, decorations),
@@ -551,6 +573,13 @@ class PysdController implements vscode.Disposable {
     this.scmReviewView = scmReviewView;
     this.reviewDashboardProvider = reviewDashboardProvider;
     this.reviewPanelController = reviewPanelController;
+    const imageDiffEditors = ImageDiffEditorProvider.register(this.context.extensionUri, {
+      modelForUri: (uri) => this.imageDiffModelForUri(uri),
+      handleMessage: (message) => this.handleReviewWebviewMessage(message),
+      compareRef: () => readLiveServerSettings().ref,
+    });
+    this.imageDiffEditors = imageDiffEditors.provider;
+    this.context.subscriptions.push(imageDiffEditors.registration);
     this.context.subscriptions.push(
       this.output,
       this.diagnostics,
@@ -753,18 +782,18 @@ class PysdController implements vscode.Disposable {
         ) {
           this.restartAll();
         } else if (
-          event.affectsConfiguration("intentumdiff.diff.hideComments")
-          || event.affectsConfiguration("intentumdiff.diff.fallbackDiff")
-          || event.affectsConfiguration("intentumdiff.diff.contextLines")
-          || event.affectsConfiguration("intentumdiff.diff.defaultMode")
+          ["review.nativeDiffMode", "review.nativeDiffContextLines", "visualization.hideComments", "visualization.fallbackDiff"]
+            .flatMap(keysAffecting)
+            .some((key) => event.affectsConfiguration(`intentumdiff.${key}`))
           || event.affectsConfiguration("intentumdiff.visualization")
         ) {
           this.readVisualSettings();
           this.updateEditorContext();
           this.refreshVisibleDecorations();
           if (
-            event.affectsConfiguration("intentumdiff.diff.hideComments")
-            || event.affectsConfiguration("intentumdiff.diff.contextLines")
+            ["review.nativeDiffContextLines", "visualization.hideComments"]
+              .flatMap(keysAffecting)
+              .some((key) => event.affectsConfiguration(`intentumdiff.${key}`))
             || event.affectsConfiguration("intentumdiff.visualization")
           ) {
             void this.diffSurfaces.refreshOpenSemanticOnly();
@@ -854,13 +883,13 @@ class PysdController implements vscode.Disposable {
       { label: "Modifications", setting: "visualization.showModifications" },
       { label: "Moves and Refactorings", setting: "visualization.movedCode" },
       { label: "Inline Deletion Markers", setting: "visualization.inlineDeletionMarkers" },
-      { label: "Comment Changes", setting: "diff.hideComments", inverted: true },
+      { label: "Comment Changes", setting: "visualization.hideComments", inverted: true },
     ];
     const picked = await vscode.window.showQuickPick(
       options.map((option) => ({
         ...option,
         picked: option.inverted
-          ? !config.get(option.setting, false)
+          ? !readRenamedSetting(config, option.setting, false)
           : config.get(option.setting, true),
       })),
       {
@@ -2296,8 +2325,40 @@ class PysdController implements vscode.Disposable {
     return undefined;
   }
 
+  /**
+   * Open a changed image in its own read-only image diff editor. A deleted image has no file
+   * to open an editor on, so it opens in the review panel instead.
+   */
+  private async openImageDiff(payload: OpenFileReviewPayload): Promise<void> {
+    const uri = vscode.Uri.file(path.join(vscode.Uri.parse(payload.folderUri).fsPath, payload.relativePath));
+    try {
+      await vscode.workspace.fs.stat(uri);
+    } catch {
+      await this.openReviewPanel(payload);
+      return;
+    }
+    await vscode.commands.executeCommand("vscode.openWith", uri, IMAGE_DIFF_VIEW_TYPE);
+  }
+
+  /** The review model for an image editor; undefined when the image isn't in the review. */
+  private async imageDiffModelForUri(uri: vscode.Uri): Promise<ReturnType<typeof buildReviewPanelModel> | undefined> {
+    const target = this.resolveWorkspaceLikeUri(uri);
+    if (!target) {
+      return undefined;
+    }
+    const folderUri = target.folder.uri.toString();
+    const file = this.reviewFiles.get(reviewKey(folderUri, target.relativePath));
+    // Unchanged (or skipped) images have no comparison; a failed one still renders, so the
+    // editor shows "Review unavailable" with Retry rather than "No changes to compare".
+    if (!file || file.status === "skipped") {
+      return undefined;
+    }
+    return this.buildReviewPanelModelForPayload({ folderUri, relativePath: target.relativePath });
+  }
+
   private refreshReviewWebviews(): void {
     this.reviewDashboardProvider?.refresh();
+    this.imageDiffEditors?.refreshAll();
     if (this.reviewPanelPayload) {
       void this.refreshOpenReviewPanel();
     }
@@ -2506,13 +2567,13 @@ class PysdController implements vscode.Disposable {
 
   private async adjustSemanticContextLines(delta: 1 | -1): Promise<void> {
     const config = vscode.workspace.getConfiguration("intentumdiff");
-    const current = Math.max(0, config.get("diff.contextLines", 3));
+    const current = Math.max(0, readRenamedSetting(config, "review.nativeDiffContextLines", 3));
     const next = Math.max(0, current + delta);
     if (next === current) {
       void vscode.window.showInformationMessage("IntentumDiff: semantic-only context is already collapsed.");
       return;
     }
-    await config.update("diff.contextLines", next, vscode.ConfigurationTarget.Workspace);
+    await config.update("review.nativeDiffContextLines", next, vscode.ConfigurationTarget.Workspace);
     this.flashStatus(`IntentumDiff: semantic context ${next}`);
     this.updateEditorContext();
     await this.diffSurfaces.refreshOpenSemanticOnly();
@@ -2789,6 +2850,7 @@ class PysdController implements vscode.Disposable {
     this.reviewFiles.set(key, { ...existing, diff: apply(existing.diff) });
     this.updateReviewTree();
     void this.refreshOpenReviewPanel();
+    this.imageDiffEditors?.refreshAll();
   }
 
   private applyCommitReview(folder: vscode.WorkspaceFolder, commitDiff: CommitDiff): void {
@@ -3140,7 +3202,7 @@ class PysdController implements vscode.Disposable {
 
   private readVisualSettings(): void {
     const config = vscode.workspace.getConfiguration("intentumdiff");
-    this.hideComments = config.get("diff.hideComments", false);
+    this.hideComments = readRenamedSetting(config, "visualization.hideComments", false);
     this.lineHighlight = normalizeLineHighlight(config.get("visualization.lineHighlight"));
     void vscode.commands.executeCommand("setContext", "intentumdiff.lineHighlight", this.lineHighlight);
   }

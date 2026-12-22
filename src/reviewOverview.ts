@@ -10,6 +10,7 @@ import {
   type ReviewIntentGroup,
 } from "./reviewIntentGroups";
 import { impactForNodeType } from "./intentExplain";
+import { isReviewStatusPath } from "./engineFailure";
 import type { ReviewEntry, ReviewFile } from "./reviewModel";
 import { commandAttributes, escapeHtml } from "./reviewWebviewHtml";
 import type { ReviewWebviewPayload } from "./reviewWebviewModel";
@@ -75,7 +76,7 @@ const HINTS: Partial<Record<ReviewIntentCategory, string>> = {
 const ROWS_SHOWN = 8;
 
 export function buildReviewOverviewModel(files: readonly ReviewFile[]): ReviewOverviewModel {
-  const groups = groupReviewEntriesByIntent(files.filter((file) => file.relativePath !== ".intentumdiff-review"));
+  const groups = groupReviewEntriesByIntent(files.filter((file) => !isReviewStatusPath(file.relativePath)));
   const byCategory = new Map(groups.map((group) => [group.category, group]));
   const count = (category: ReviewIntentCategory): number => byCategory.get(category)?.items.length ?? 0;
   const segments = SEGMENT_CATEGORIES
