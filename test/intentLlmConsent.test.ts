@@ -127,3 +127,18 @@ test("consentOrigin keeps scheme and port, drops the path", () => {
   assert.equal(consentOrigin("https://api.anthropic.com/"), "https://api.anthropic.com");
   assert.equal(consentOrigin("http://gpu-box:8080/v1"), "http://gpu-box:8080");
 });
+
+test("after a decline, revoking consent lets the same change ask again", async () => {
+  reset();
+  const { instance } = explainer();
+  const same = change();
+  answer = undefined; // declined
+  assert.equal(await instance.explain(same, token as never), undefined);
+  assert.equal(await instance.explain(same, token as never), undefined);
+  assert.equal(prompts.length, 1, "the decline is remembered");
+  await instance.revokeConsent();
+  answer = "Allow";
+  assert.equal(await instance.explain(same, token as never), "Explains it.");
+  assert.equal(prompts.length, 2);
+  assert.equal(sent.length, 1);
+});

@@ -107,3 +107,21 @@ test("a broken install is named as such", () => {
   assert.equal(engineFailureHint("LiveServer exited unexpectedly: code=1\nModuleNotFoundError: No module named 'intentumdiff_core'").cause,
     "The IntentumDiff engine is installed incorrectly");
 });
+
+test("an engine failure is not hidden behind the file's last live result (#engine-failure)", async () => {
+  const { statusForOwner } = await import("../src/statusOwnership");
+  const clean = { files: [], changes: [], change_groups: [] } as never;
+  const failed = "IntentumDiff: review 1 error";
+  // The stale result, if kept, outranks the workspace error: that was the bug.
+  const stale = statusForOwner(failed, undefined, { relativePath: "a.py", baseline: "live file", diff: clean }, "engine died", "error");
+  assert.notEqual(stale.severity, "error");
+  // With it dropped, the error shows.
+  const shown = statusForOwner(failed, undefined, undefined, "engine died", "error");
+  assert.equal(shown.text, failed);
+  assert.equal(shown.severity, "error");
+  // And the failure handler does drop the result of every file whose edit went unanswered.
+  const source = readFileSync(path.join(__dirname, "../../src/extension.ts"), "utf8");
+  const handler = source.slice(source.indexOf("private async notifyLiveServerFailure"));
+  assert.match(handler.slice(0, handler.indexOf("this.refreshComparisonStatus()")),
+    /this\.pendingLiveStatus\.delete\(uri\);\s*this\.liveIntentContexts\.delete\(uri\);/u);
+});

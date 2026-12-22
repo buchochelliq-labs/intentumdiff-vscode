@@ -166,7 +166,10 @@ export function script(): string {
         const side = button.getAttribute("data-dashboard-dock");
         const pinned = side === "left" ? dashboardState.leftPinned : dashboardState.rightPinned;
         const open = pinned || (side === "left" ? dashboardState.leftOpen : dashboardState.rightOpen);
-        if (button.classList.contains("dashboard-dock-tab")) button.setAttribute("aria-expanded", String(open));
+        // The panel also opens while the dock is hovered or holds focus (CSS); say so.
+        const dock = button.closest(".dashboard-dock");
+        const shown = open || Boolean(dock && (dock.matches(":hover") || dock.matches(":focus-within")));
+        if (button.classList.contains("dashboard-dock-tab")) button.setAttribute("aria-expanded", String(shown));
         else button.setAttribute("aria-pressed", String(pinned));
       });
       dashboard.querySelectorAll("[data-dashboard-group]").forEach((group) => {
@@ -215,6 +218,15 @@ export function script(): string {
       persist();
     }
     applyDashboardState();
+    if (dashboard) {
+      // Focus and hover open a dock panel without changing the saved state; keep the tab's
+      // aria-expanded in step. focusout runs before focus lands, so wait a tick.
+      dashboard.querySelectorAll(".dashboard-dock").forEach((dock) => {
+        for (const type of ["focusin", "focusout", "mouseenter", "mouseleave"]) {
+          dock.addEventListener(type, () => setTimeout(applyDashboardState, 0));
+        }
+      });
+    }
     // The host rebuilds the page on every review update; keep the reader's place and the
     // "Show N more" sections they opened instead of snapping back to the top.
     if (dashboard) {

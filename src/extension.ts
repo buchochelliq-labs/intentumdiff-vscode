@@ -1763,10 +1763,12 @@ class PysdController implements vscode.Disposable {
       error: details.message,
     });
     // Files waiting on this engine will get no answer; leaving them pending kept the status bar
-    // on "IntentumDiff: diffing" and hid the error.
+    // on "IntentumDiff: diffing" and hid the error. Their last live result predates the edit
+    // the engine never answered, so drop it too: shown first, it read "clean" over the error.
     for (const uri of [...this.pendingLiveStatus]) {
       if (vscode.workspace.getWorkspaceFolder(vscode.Uri.parse(uri))?.uri.toString() === folderUri) {
         this.pendingLiveStatus.delete(uri);
+        this.liveIntentContexts.delete(uri);
       }
     }
     this.updateReviewTree();

@@ -67,3 +67,15 @@ test("a closed dock panel is hidden from focus and does not widen the page", () 
   assert.match(css, /\.dashboard-dock:focus-within \.dashboard-dock-panel/u, "a panel in use stays open");
   assert.match(css, /\.dashboard-app \{[^}]*overflow-x:clip/u);
 });
+
+test("a dock tab says it is expanded while focus opens its panel", async () => {
+  const window = load(renderDashboardHtml(buildReviewDashboardModel(files, []), options));
+  const dockTab = window.document.querySelector(".dashboard-dock-tab") as HTMLElement;
+  assert.equal(dockTab.getAttribute("aria-expanded"), "false");
+  dockTab.focus();
+  await new Promise((resolve) => window.setTimeout(resolve, 5));
+  assert.equal(dockTab.getAttribute("aria-expanded"), "true", "focus-within shows the panel");
+  dockTab.blur();
+  await new Promise((resolve) => window.setTimeout(resolve, 5));
+  assert.equal(dockTab.getAttribute("aria-expanded"), "false");
+});

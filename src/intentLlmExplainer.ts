@@ -160,6 +160,7 @@ export class IntentLlmExplainer {
     });
     if (key) {
       await this.secrets.store(SECRET_KEY, key.trim());
+      this.forgetFailures();
       void vscode.window.showInformationMessage("IntentumDiff: LLM API key saved to SecretStorage.");
     }
   }
@@ -183,8 +184,21 @@ export class IntentLlmExplainer {
     return Array.isArray(stored) ? stored.filter((value): value is string => typeof value === "string") : [];
   }
 
+  /**
+   * A declined or failed request is cached as "" so a hover doesn't retry it on every
+   * render. Once consent or the key changes, those changes deserve another try.
+   */
+  private forgetFailures(): void {
+    for (const [key, text] of this.cache) {
+      if (text === "") {
+        this.cache.delete(key);
+      }
+    }
+  }
+
   private async forgetConsent(): Promise<void> {
     this.declinedOrigins.clear();
+    this.forgetFailures();
     await this.globalState.update(CONSENT_ORIGINS_KEY, undefined);
   }
 
