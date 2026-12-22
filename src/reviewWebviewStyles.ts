@@ -386,8 +386,8 @@ export function styles(): string {
     .diff-cta-summary { margin:0; font-family:var(--vscode-editor-font-family); color:var(--vscode-descriptionForeground); }
     .diff-cta-detail { margin:0; color:var(--vscode-descriptionForeground); line-height:1.5; }
     .diff-cta-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; }
-    .diff-workbench { position:relative; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:10px 12px 10px 50px; }
-    .diff-app[data-rail="right"] .diff-workbench { padding-left:12px; padding-right:50px; }
+    /* No side gutter: the intent rail it was kept for is no longer rendered. */
+    .diff-workbench { position:relative; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:10px 12px; }
     .diff-app[data-minimap-open="false"] .diff-minimap { display:none; }
     .diff-app[data-rail="right"] .diff-surface { grid-column:1; }
     .diff-app[data-drawer-open="true"] .diff-workbench { min-height:0; }
@@ -811,8 +811,7 @@ export function styles(): string {
       .asset-artifact-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .asset-comparison-grid { grid-template-columns:minmax(0,1fr); }
       .asset-unavailable-state { grid-template-columns:minmax(0,1fr); justify-content:start; }
-      .diff-workbench { padding:8px 8px 8px 42px; }
-      .diff-app[data-rail="right"] .diff-workbench { padding-left:8px; padding-right:42px; }
+      .diff-workbench { padding:8px; }
       .rail-dock-tab { left:8px; }
       .diff-app[data-rail="right"] .rail-dock-tab { right:8px; }
       .intent-rail { left:8px; width:min(292px, calc(100% - 76px)); }
@@ -839,6 +838,34 @@ export function styles(): string {
       .diff-link-line { width:16px; }
       .hunk-title small { display:none; }
       .hunk-count { font-size:10px; }
+    }
+    /* Narrow editors (a split editor, a small window): one code column, and the side tabs move
+       above the content so no width is lost to gutters. */
+    @media (max-width: 560px) {
+      .diff-workbench { padding:6px; }
+      /* Each change reads old line, then new line, both full width. */
+      .diff-surface { --diff-grid:20px 34px minmax(0,1fr); }
+      .diff-column-heads, .diff-row > .diff-link-gutter, .diff-hunk > .hunk-connector { display:none; }
+      .diff-row > .diff-marker { grid-column:1; grid-row:span 2; }
+      .diff-row > .line-no { grid-column:2; }
+      .diff-row > code { grid-column:3; }
+      /* An inserted or deleted line has nothing on the other side; an unchanged line reads once. */
+      .diff-row > code.empty-code, .diff-row > .line-no:has(+ code.empty-code),
+      .diff-equal > code ~ .line-no, .diff-equal > code ~ code { display:none; }
+      .diff-row:has(> code.empty-code) > .diff-marker, .diff-equal > .diff-marker, .diff-collapsed > .diff-marker { grid-row:auto; }
+      .diff-collapsed > .line-no, .diff-collapsed > code:not(.collapsed-summary) { display:none; }
+      .diff-collapsed > .diff-link-gutter { display:flex; grid-column:2; }
+      .hunk-glyph { grid-column:1 / 3; }
+      .hunk-title { grid-column:3; }
+      .hunk-count, .hunk-actions { grid-column:1 / -1; }
+      /* Intent Review: Filters and Selection sit above the board instead of beside it. */
+      .dashboard-workspace { padding-top:40px; }
+      .dashboard-board, .dashboard-app[data-left-pinned="true"] .dashboard-board, .dashboard-app[data-right-pinned="true"] .dashboard-board { padding:0; }
+      .dashboard-dock, .dashboard-dock-right { width:100%; }
+      .dashboard-dock-tab { top:0; width:auto; min-height:30px; padding:0 12px; writing-mode:horizontal-tb; }
+      .dashboard-dock-left .dashboard-dock-tab { left:0; }
+      .dashboard-dock-right .dashboard-dock-tab { right:0; }
+      .dashboard-dock-panel { top:40px; }
     }
     /* Intent overview: one sentence, a proportion bar, guardrails, then changes by intent. */
     .overview { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:14px 16px; border:1px solid var(--line); border-radius:8px; background:var(--panel); }
