@@ -1167,8 +1167,13 @@ test("asset viewer enables onion-skin with before/after layers and numbered hots
   assert.match(panelHtml, /vscode-resource:\/out\/after\.png/u);
   // Opacity (blend) slider present.
   assert.match(panelHtml, /type="range"[^>]*data-asset-opacity/u);
-  // Difference is the default active view with the heatmap image.
+  // With both layers, side by side is the default view; Difference (the heatmap) is one click away.
+  assert.match(panelHtml, /data-asset-viewer data-asset-mode="side-by-side"/u);
+  assert.match(panelHtml, /data-asset-mode="side-by-side" aria-selected="true"/u);
   assert.match(panelHtml, /data-asset-view="difference"/u);
+  // Each region carries the engine's severity as a visible label.
+  assert.match(panelHtml, /class="asset-hotspot-severity severity-high">High</u);
+  assert.match(panelHtml, /class="asset-hotspot-severity severity-low">Low</u);
   // Numbered markers positioned from the engine's normalized centroids.
   assert.match(panelHtml, /class="asset-marker severity-high" data-asset-hotspot="hotspot-1"[^>]*left:75\.00%;top:25\.00%[^>]*>1</u);
   assert.match(panelHtml, /class="asset-marker severity-low" data-asset-hotspot="hotspot-2"[^>]*left:20\.00%;top:60\.00%[^>]*>2</u);
@@ -1189,13 +1194,29 @@ test("asset viewer enables onion-skin with before/after layers and numbered hots
   assert.match(panelHtml, /class="asset-hotspot severity-high" data-asset-hotspot="hotspot-1" role="button"/u);
   assert.match(panelHtml, /class="asset-hotspot-badge">1</u);
   assert.match(panelHtml, /data-asset-hotspot-step="prev"/u);
-  // Difference is the default active view with the heatmap image.
   // Client script wires the mode switch, blend slider, swipe, blink, and hotspots.
   assert.match(panelHtml, /function setAssetMode/u);
   assert.match(panelHtml, /function setAssetOpacity/u);
   assert.match(panelHtml, /function toggleAssetBlink/u);
   assert.match(panelHtml, /function setAssetSwipe/u);
   assert.match(panelHtml, /function selectAssetHotspot/u);
+
+  // Next / previous (toolbar arrows, Alt+] / Alt+[) step through the changed regions.
+  const dom = new JSDOM(panelHtml, { pretendToBeVisual: true, runScripts: "outside-only" });
+  const { window } = dom;
+  (window as unknown as { acquireVsCodeApi: () => unknown }).acquireVsCodeApi = () => ({
+    postMessage: () => undefined, getState: () => ({}), setState: () => undefined,
+  });
+  window.eval(window.document.querySelector("script:not([src])")?.textContent ?? "");
+  const selected = () => window.document.querySelector(".asset-hotspot.is-selected")?.getAttribute("data-asset-hotspot");
+  const next = window.document.querySelector('[data-panel-action="nextChange"]');
+  assert.ok(next, "the toolbar has a next-region button");
+  next?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  assert.equal(selected(), "hotspot-1");
+  next?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  assert.equal(selected(), "hotspot-2");
+  window.dispatchEvent(new window.MessageEvent("message", { data: { command: "previousChange" } }));
+  assert.equal(selected(), "hotspot-1", "the host's previous-change command steps back a region");
 });
 
 function imagePanelHtml(metadata: Record<string, unknown>): string {

@@ -259,6 +259,15 @@
         }
       },
       {
+        "id": "intentumdiff.semanticChanges.visual",
+        "description": "Image (Visual) changes in the Semantic Changes tree and the Intent Review overview.",
+        "defaults": {
+          "dark": "#ffab70",
+          "light": "#bc4c00",
+          "highContrast": "#ffab70"
+        }
+      },
+      {
         "id": "intentumdiff.semanticChanges.schemaStatus",
         "description": "Icon color for schema/profile status review entries.",
         "defaults": {
