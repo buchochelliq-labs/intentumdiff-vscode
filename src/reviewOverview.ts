@@ -9,6 +9,7 @@ import {
   type ReviewIntentCategory,
   type ReviewIntentGroup,
 } from "./reviewIntentGroups";
+import { impactForNodeType } from "./intentExplain";
 import type { ReviewEntry, ReviewFile } from "./reviewModel";
 import { commandAttributes, escapeHtml } from "./reviewWebviewHtml";
 import type { ReviewWebviewPayload } from "./reviewWebviewModel";
@@ -103,7 +104,7 @@ function rowsFor(group: ReviewIntentGroup): ReviewOverviewRow[] {
   return group.items.map(({ file, entry }) => ({
     label: rowLabel(group, entry),
     location: entry.position ? `${file.relativePath}:${entry.position.start_line + 1}` : file.relativePath,
-    detail: entry.description,
+    detail: rowDetail(entry),
     severity: entry.severity,
     command: group.category === "visual" ? "openCustomDiff" : "openNativeDiff",
     payload: {
@@ -116,15 +117,43 @@ function rowsFor(group: ReviewIntentGroup): ReviewOverviewRow[] {
 }
 
 /**
- * The section heading already names the category, so the engine's generic "Meaningful change"
- * prefix is dropped; a bare one becomes "<Category> change" (a prose edit is not "Meaningful").
+ * The engine's own description of the change is the row's text when it has one: it says what
+ * happened ("Update number('1') -> number('2') in pair('retries')"). Otherwise the group's label
+ * is used without the generic "Meaningful change" prefix (the section heading already names the
+ * category); a bare one becomes "<Category> change" (a prose edit is not "Meaningful"), and a
+ * label pair that did not change ("g -> g") is named once.
  */
 function rowLabel(group: ReviewIntentGroup, entry: ReviewEntry): string {
+  const described = entry.change?.description?.trim();
+  if (entry.group && described) {
+    return described;
+  }
   const match = /^Meaningful change(?::\s*(.+))?$/u.exec(entry.label);
   if (!match) {
     return entry.label;
   }
+  const pair = match[1] ? /^(.+?) -> (.+)$/u.exec(match[1]) : null;
+  if (pair && pair[1] === pair[2]) {
+    return pair[1];
+  }
   return match[1] ?? `${group.label} change`;
+}
+
+/** Engine rule ids such as `refinement.entity_child_content_changed (90%)`: internal, never shown. */
+const RULE_ID = /^[a-z0-9_]+(?:\.[a-z0-9_]+)+(?: \(\d+%(?: hidden)?\))?$/u;
+
+/**
+ * A plain-language impact ("Changes a literal value") in place of the engine's rule id; other
+ * descriptions (an asset provider, a guardrail message) are already prose and pass through.
+ */
+function rowDetail(entry: ReviewEntry): string | undefined {
+  const description = entry.description?.trim();
+  if (!description || !RULE_ID.test(description)) {
+    return description || undefined;
+  }
+  const node = entry.change?.new_node ?? entry.change?.old_node;
+  const impact = impactForNodeType(node?.node_type);
+  return impact ? impact.replace(/^\w/u, (c) => c.toUpperCase()) : undefined;
 }
 
 function plural(count: number, singular: string, pluralForm = `${singular}s`): string {

@@ -186,6 +186,9 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: real-runtime-${{ matrix.runtime }}-${{ matrix.capture }}-${{ matrix.profile }}
+          # A re-run attempt must replace the failed attempt's capture: the media job downloads
+          # by name, and a stale same-name artifact (no capture-manifest.json) broke run 50929166617.
+          overwrite: true
           include-hidden-files: true
           path: |
             artifacts/real-runtime/

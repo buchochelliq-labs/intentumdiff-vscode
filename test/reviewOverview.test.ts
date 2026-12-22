@@ -54,16 +54,44 @@ test("overview counts the review by intent and says so in one sentence", () => {
   assert.equal(model.hiddenCount, 1);
 });
 
-test("overview rows drop the generic prefix and open the diff at the change", () => {
+test("overview rows use the engine's description and open the diff at the change", () => {
   const model = buildReviewOverviewModel(files);
   const behavior = model.sections.find((section) => section.category === "behavior");
-  assert.equal(behavior?.rows[0].label, "total -> applyDiscount");
+  assert.equal(behavior?.rows[0].label, "Discount before tax");
   assert.equal(behavior?.rows[0].location, "src/checkout.ts:44");
   assert.equal(behavior?.rows[0].command, "openNativeDiff");
   assert.equal(behavior?.rows[0].payload.relativePath, "src/checkout.ts");
   // A meaningful change in prose is labelled as content, never "Meaningful".
   const content = model.sections.find((section) => section.category === "content");
-  assert.equal(content?.rows[0].label, "Content change");
+  assert.equal(content?.rows[0].label, "Reword intro");
+});
+
+test("overview rows never show engine rule ids or an unchanged label pair", () => {
+  const model = buildReviewOverviewModel([
+    file("edit.py", {
+      diff: {
+        language: "python",
+        change_groups: [{
+          kind: "MEANINGFUL_CHANGE", raw_change_indices: [0], old_labels: ["g"], new_labels: ["g"],
+          rule_id: "refinement.entity_child_content_changed", confidence: 0.9,
+        }, {
+          kind: "MEANINGFUL_CHANGE", raw_change_indices: [1], old_labels: ["h"], new_labels: ["h"],
+          rule_id: "refinement.entity_child_content_changed", confidence: 0.9,
+        }],
+        changes: [
+          { change_type: "MODIFICATION", new_node: { node_type: "integer", position: position(1) } },
+          { change_type: "MODIFICATION", description: "Update integer('1') -> integer('2') in function_definition('h')",
+            new_node: { node_type: "integer", position: position(4) } },
+        ],
+      },
+    } as Partial<ReviewFile>),
+  ]);
+  const rows = model.sections.find((section) => section.category === "behavior")?.rows ?? [];
+  assert.deepEqual(rows.map((row) => [row.label, row.detail]), [
+    ["g", "Changes a literal value"],
+    ["Update integer('1') -> integer('2') in function_definition('h')", "Changes a literal value"],
+  ]);
+  assert.doesNotMatch(renderReviewOverview(model), /refinement\.|\(90%\)/u);
 });
 
 test("an empty or in-progress review has an honest sentence and no bar", () => {
