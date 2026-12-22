@@ -13,6 +13,11 @@ redesign: configurable highlights, onboarding and settings, and image review.
   so a repository's `.vscode/settings.json` can no longer send your summaries and key
   elsewhere. **IntentumDiff: Revoke LLM Consent** withdraws consent; clearing the key does
   too. Consent given to an earlier version is asked for again once.
+- **Configure Visible Change Types** works again. It failed with "movedCode is not a
+  registered configuration" because `intentumdiff.visualization.movedCode` was never
+  registered; it is now a setting under Display. The picker writes only the types you
+  changed, at the scope that already defines each one (your user settings otherwise), so it
+  no longer fills the repository's `.vscode/settings.json` and works with no folder open.
 - When the engine fails, the status bar says so in the error colour instead of staying on
   "IntentumDiff: diffing", and the engine's own error output (the last 20 lines it printed)
   is written to the IntentumDiff output log on every exit. It was only logged with tracing
