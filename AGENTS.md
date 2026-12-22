@@ -3,7 +3,9 @@
 The VS Code extension: **renders what the engine serves — never computes semantics**.
 
 ## Hard invariants
-- Native-first: diffs open with `vscode.diff`; no webview diff editors, no Monaco embeds.
+- Native-first: text diffs open with `vscode.diff`; no webview text diff editors, no Monaco
+  embeds. One exception: changed binary images (which `vscode.diff` can't compare) may open
+  in the read-only `intentumdiff.imageDiff` editor, registered with priority `option`.
 - Theme-native: `--vscode-*` variables + contributed color IDs only; no hardcoded chrome hex;
   codicons only; must read in Dark+, Light+, High-Contrast.
 - Privacy/BYOK (`PRIVACY.md`): no bundled keys; SecretStorage; consent before any cloud send;

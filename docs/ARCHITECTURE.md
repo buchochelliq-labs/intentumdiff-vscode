@@ -26,7 +26,7 @@ start, that is reported as an error (there is no automatic fallback to the other
 
 - **The native diff editor is primary** — diffs open with `vscode.diff` (left: read-only
   `intentumdiff-base:` from `git show`; right: the real working-tree file). Editing re-runs the
-  engine (debounced) and refreshes intent live. No webview diff editors (see "Editing
+  engine (debounced) and refreshes intent live. No webview text diff editors; the one exception is the read-only image editor below (see "Editing
   boundary" below for the review panel's verified hunk actions). An open comparison
   records its identity (baseline ref + working-tree right side); every live or review result
   for the same file and baseline reconciles it in place (CodeLens, status, navigation and the
