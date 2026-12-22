@@ -118,6 +118,7 @@ export function styles(): string {
     .dashboard-signal strong,.dashboard-signal small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
     .dashboard-signal strong { font-size:12px; color:var(--bright-fg-strong); }
     .dashboard-signal small { color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.04em; }
+    .dashboard-signal small.dashboard-signal-rule { text-transform:none; letter-spacing:0; font-family:var(--vscode-editor-font-family, monospace); opacity:.8; }
     .dashboard-dock { position:absolute; z-index:15; top:0; bottom:0; width:288px; pointer-events:none; }
     .dashboard-dock-left { left:0; }
     .dashboard-dock-right { right:0; width:306px; }
