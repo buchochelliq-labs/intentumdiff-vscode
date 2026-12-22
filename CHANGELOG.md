@@ -18,11 +18,12 @@ redesign: configurable highlights, onboarding and settings, and image review.
   registered; it is now a setting under Display. The picker writes only the types you
   changed, at the scope that already defines each one (your user settings otherwise), so it
   no longer fills the repository's `.vscode/settings.json` and works with no folder open.
-- The LLM explainer says why it fell back to the built-in explanation instead of failing
-  silently: no API key stored, the host rejecting the key (with the HTTP status), a server
-  error, no Copilot model, a timeout or a network error. Each reason is shown once per
-  session, with **Set Key** or **Open Settings**, and written to the IntentumDiff output
-  log every time. Closing a hover while it waits is not reported.
+- When the engine fails, the status bar says so in the error colour instead of staying on
+  "IntentumDiff: diffing", and the engine's own error output (the last 20 lines it printed)
+  is written to the IntentumDiff output log on every exit. It was only logged with tracing
+  on. An engine too old for LiveServer and a broken install are now named as such. After
+  three failed starts in a row the extension stops restarting the engine on every edit;
+  **IntentumDiff: Restart LiveServer** tries again.
 - When the engine can't start, the Changes view shows "Engine couldn't start" with the
   cause in plain words (not found, can't be run, too old, not responding) and the one fix;
   the engine's own message is in the tooltip. Clicking it opens the output log. It used to
