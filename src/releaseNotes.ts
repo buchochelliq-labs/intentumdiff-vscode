@@ -1,3 +1,4 @@
+import { INCOMPLETE_REVIEW_LABEL, incompleteMessage, reviewCompleteness } from "./reviewCompleteness";
 import type { GuardrailViolation, SemanticChange, SemanticDiff } from "./types";
 import { categoryForKind, coveredChangeIndices, kindForChange, riskForContent } from "./intentCodeLens";
 import { contentClassForDiff } from "./contentClass";
@@ -131,15 +132,32 @@ export function hasReleaseNotes(notes: ReleaseNotes): boolean {
   return notes.behavior.length > 0 || notes.internal.length > 0 || notes.other.length > 0 || notes.guardrails.length > 0;
 }
 
-/** One-line summary, e.g. "2 behavior · 1 internal · 1 docs · 1 guardrail" (or a clean-state note). */
-export function releaseNotesSummary(notes: ReleaseNotes): string {
+/** One-line summary, e.g. "2 behavior · 1 internal · 1 docs · 1 guardrail". With no notes it
+ *  says why, from the engine's own verdict: an incomplete review, no changes at all, or only
+ *  formatting and noise. It never calls an unexplained change "formatting". */
+export function releaseNotesSummary(notes: ReleaseNotes, diff?: SemanticDiff): string {
   const parts = [
     notes.behavior.length ? `${notes.behavior.length} behavior` : "",
     notes.internal.length ? `${notes.internal.length} internal` : "",
     notes.other.length ? `${notes.other.length} docs/chore${notes.other.length === 1 ? "" : "s"}` : "",
     notes.guardrails.length ? `${notes.guardrails.length} guardrail${notes.guardrails.length === 1 ? "" : "s"}` : "",
   ].filter(Boolean);
-  return parts.length > 0 ? parts.join(" · ") : "No release-worthy changes — formatting or noise only.";
+  if (parts.length > 0) {
+    return parts.join(" · ");
+  }
+  if (incompleteMessage(diff) !== undefined) {
+    return INCOMPLETE_REVIEW_LABEL;
+  }
+  const groups = diff?.change_groups ?? [];
+  const styleOrNoise = groups.some((group) => group.kind === "IGNORED_STYLE" || group.kind === "NOISE_SUPPRESSED")
+    || reviewCompleteness(diff) === "equivalent";
+  if (styleOrNoise) {
+    return "No release-worthy changes — formatting or noise only.";
+  }
+  if (diff !== undefined && (diff.changes ?? []).length === 0 && groups.length === 0) {
+    return "No changes in this file.";
+  }
+  return "No release-worthy changes.";
 }
 
 function markdownSection(title: string, lines: string[], emptyLine: string): string {
