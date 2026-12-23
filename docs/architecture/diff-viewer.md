@@ -88,6 +88,11 @@ consumes `SemanticDiff` (`src/types.ts`) and renders it across the surfaces abov
 - `intentCodeLensProvider.ts` (vscode-facing) registers the provider over the working doc and
   the `intentumdiff-base:` side, caches per-file contexts (`liveIntentContexts`) so lenses show
   while editing, and implements the `intentumdiff.peekIntent` command.
+- **Rename check** (`renameCheck.ts` pure, `renameCheckCommand.ts` vscode-facing): a renamed
+  function, method or type (`RENAME_SYMBOL`) also gets **Check for leftover uses**. It runs only
+  when clicked. `git grep` finds every place the old name appears; the editor's own language
+  support may only *clear* a place, by resolving it to a different symbol. Everything else is
+  reported as possibly needing an update. With no language support it is a text search and says so.
 - Risk is **derived** (not a discrete engine field): `MEANINGFUL_CHANGE → Behavior`;
   `REFACTORING`/`MOVED_CODE → Internal`; `IGNORED_STYLE`/`NOISE_SUPPRESSED → excluded`;
   guardrail violations → critical.

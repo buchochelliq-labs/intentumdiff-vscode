@@ -15,6 +15,8 @@ import { contentClassForDiff } from "./contentClass";
 import { explainChange, explainGroup, extractFacts, type IntentExplanation } from "./intentExplain";
 import type { IntentLlmExplainer } from "./intentLlmExplainer";
 import type { IntentExplainInput } from "./intentLlmPrompt";
+import { renamedSymbolFor } from "./renameCheck";
+import { l10n } from "./l10n";
 import type { NodePosition, SemanticChange, SemanticDiff } from "./types";
 
 function commandUri(command: string, args: unknown[]): string {
@@ -230,7 +232,10 @@ export class IntentHoverProvider implements vscode.HoverProvider {
     const panelArgs = [{ folderUri: context.folderUri, relativePath: context.relativePath }];
     md.appendMarkdown(
       `[$(search) Peek before/after](${commandUri("intentumdiff.peekIntent", peekArgs)})`
-      + ` · [$(list-tree) Open review panel](${commandUri("intentumdiff.openReviewPanel", panelArgs)})`,
+      + ` · [$(list-tree) Open review panel](${commandUri("intentumdiff.openReviewPanel", panelArgs)})`
+      + (renamedSymbolFor(context.diff, intent.groupIndex)
+        ? ` · [$(references) ${l10n.t("Check for leftover uses")}](${commandUri("intentumdiff.checkRename", peekArgs)})`
+        : ""),
     );
     return new vscode.Hover(md);
   }
@@ -261,7 +266,13 @@ export class IntentCodeActionProvider implements vscode.CodeActionProvider {
       codeAction.command = { command, title, arguments: args };
       return codeAction;
     };
+    const renamed = renamedSymbolFor(context.diff, intent.groupIndex);
     return [
+      ...(renamed ? [action(
+        l10n.t("IntentumDiff: Check for leftover uses of \"{0}\"", renamed.oldName),
+        "intentumdiff.checkRename",
+        [{ ...file, side: context.side, line: range.start.line, groupIndex: intent.groupIndex }],
+      )] : []),
       action(
         `IntentumDiff: Explain intent (${intentDisplayLabelForContent(intent.category, contentClassForDiff(context.diff))})`,
         "intentumdiff.peekIntent",
@@ -301,21 +312,31 @@ export class IntentCodeLensProvider implements vscode.CodeLensProvider {
       return [];
     }
     const diff = context.diff;
-    return contentAwareLenses(diff, context.side).map((lens) => {
+    return contentAwareLenses(diff, context.side).flatMap((lens) => {
       const range = new vscode.Range(lens.line, 0, lens.line, 0);
       const explanation = explanationFor(diff, lens.groupIndex);
-      return new vscode.CodeLens(range, {
+      const args = [{
+        folderUri: context.folderUri,
+        relativePath: context.relativePath,
+        side: lens.side,
+        line: lens.line,
+        groupIndex: lens.groupIndex,
+      }];
+      const intent = new vscode.CodeLens(range, {
         title: lensTitle(lens, explanation ? stripCode(explanation.what) : lens.why),
         tooltip: explanation ? `${stripCode(explanation.what)} — ${explanation.why}` : `${intentDisplayLabel(lens.category)} — Peek intent`,
         command: "intentumdiff.peekIntent",
-        arguments: [{
-          folderUri: context.folderUri,
-          relativePath: context.relativePath,
-          side: lens.side,
-          line: lens.line,
-          groupIndex: lens.groupIndex,
-        }],
+        arguments: args,
       });
+      const renamed = context.side === "modified" ? renamedSymbolFor(diff, lens.groupIndex) : undefined;
+      return renamed
+        ? [intent, new vscode.CodeLens(range, {
+          title: `$(references) ${l10n.t("Check for leftover uses")}`,
+          tooltip: l10n.t("Look for places that still say \"{0}\", using the language support installed in this editor", renamed.oldName),
+          command: "intentumdiff.checkRename",
+          arguments: args,
+        })]
+        : [intent];
     });
   }
 }

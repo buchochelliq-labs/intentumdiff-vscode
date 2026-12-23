@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Check for leftover uses** on a renamed function, method or type (above the declaration, in
+  the hover and in the lightbulb menu). It lists the places in the repository that still say
+  the old name, leaving out those your editor's language support shows belong to a different
+  symbol of the same name, and says how many uses of the new name it confirmed. It runs only
+  when you click it, on your machine; without language support for the file it is a text search
+  and says so.
+
 ## 0.0.6 — pre-release (unreleased)
 
 Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-python

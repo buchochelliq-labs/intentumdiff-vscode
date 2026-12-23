@@ -150,6 +150,8 @@ import { EditorDecorations, type LineHighlightStyle } from "./editorDecorations"
 import { copyEngineInstallCommand, pickBaseRef, pickVisibleChangeTypes } from "./userCommands";
 import { migrateRenamedUserSettings, updateSettingWhereDefined, warnAboutRetiredExtension } from "./startupSettings";
 import { GitWorkTreeCache } from "./gitWorkTree";
+import { renamedSymbolFor } from "./renameCheck";
+import { runRenameCheck } from "./renameCheckCommand";
 import { keysAffecting, readRenamedSetting } from "./settingsMigration";
 import type { CommitDiff, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
 import {
@@ -467,6 +469,7 @@ class PysdController implements vscode.Disposable {
         "intentumdiff.peekIntent",
         (args?: PeekIntentArgs) => this.peekIntent(args),
       ),
+      vscode.commands.registerCommand("intentumdiff.checkRename", (args?: PeekIntentArgs) => this.checkRename(args)),
       reviewView,
       scmReviewView,
       reviewView.onDidChangeVisibility(() => this.syncReviewViewVisibility("view visibility")),
@@ -2347,6 +2350,16 @@ class PysdController implements vscode.Disposable {
 
   private liveIntentContextFor(folderUri: string, relativePath: string): SemanticDiff | undefined {
     return this.liveIntentContexts.get(this.workingUriFor(folderUri, relativePath).toString())?.diff;
+  }
+
+  /** "Check for leftover uses" on a renamed declaration; does nothing for any other change. */
+  private async checkRename(args?: PeekIntentArgs): Promise<void> {
+    const diff = args && (this.diffSurfaces.forFile(args.folderUri, args.relativePath)?.diff
+      ?? this.liveIntentContextFor(args.folderUri, args.relativePath));
+    const symbol = diff ? renamedSymbolFor(diff, args.groupIndex) : undefined;
+    if (args && symbol) {
+      await runRenameCheck(vscode.Uri.parse(args.folderUri).fsPath, this.workingUriFor(args.folderUri, args.relativePath), symbol);
+    }
   }
 
   /**
