@@ -5,15 +5,14 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import test from "node:test";
 import {
-  belongsToOtherSymbol,
   declarationNamePosition,
   gitGrepArgs,
-  occurrencesInText,
-  onlyImportsName,
   parseGitGrep,
+  parseVerdict,
   renamedSymbolFor,
   wholeWordColumns,
 } from "../src/renameCheck";
+import { LiveServerClient, type ClientEvent } from "../src/protocol";
 import type { SemanticDiff } from "../src/types";
 
 const at = (line: number) => ({ start_line: line, start_col: 0, end_line: line + 2, end_col: 0 });
@@ -70,26 +69,46 @@ test("git grep finds tracked and new files, skips ignored ones, and copes with o
   }
 });
 
-test("a definition elsewhere clears a place; an import of the old name does not", () => {
-  const name = "total";
-  const places = [
-    ...occurrencesInText("/other.ts", "export function total() {}\ntotal();", name),
-    ...occurrencesInText("/stale.ts", "import {\n  total,\n} from './m';\ntotal();", name),
-  ];
-  assert.equal(belongsToOtherSymbol([], places, name), false, "no answer never clears");
-  assert.equal(belongsToOtherSymbol([{ path: "/other.ts", line: 0 }], places, name), true);
-  assert.equal(belongsToOtherSymbol([{ path: "/stale.ts", line: 1 }], places, name), false);
-  assert.equal(belongsToOtherSymbol([{ path: "/lib.d.ts", line: 40 }], places, name), true);
+test("an engine answer that does not match the question is refused", () => {
+  const good = { confirmed_uses: null, places: ["unconfirmed", "other_symbol"], other_symbols: 1 };
+  assert.deepEqual(parseVerdict(good, 2), good);
+  assert.equal(parseVerdict(good, 3), undefined, "one verdict per place, or none can be trusted");
+  assert.equal(parseVerdict({ ...good, confirmed_uses: "2" }, 2), undefined);
+  assert.equal(parseVerdict({}, 0), undefined);
 });
 
-test("import lines are recognised across languages", () => {
-  for (const line of ["from m import total", "import { total as t } from './m'", "use crate::m::total;", "const { total } = require('./m')", "  total,", "  total as sum,", "export { total }",
-    "  total, // legacy name", "  total, /* old */", "  total,  # legacy", "  type total,", "  total, other,", "  other, total as sum", "  total: sum,", "  total)", "  total, \\"]) {
-    assert.equal(onlyImportsName(line, "total"), true, line);
-  }
-  for (const line of ["def total(x):", "export function total() {", "const total = 3;", "return total(x)", "int total(int x) {", "func total() {", "total = 3", "class total:"]) {
-    assert.equal(onlyImportsName(line, "total"), false, line);
-  }
+function clientWith(operations?: string[]) {
+  const sent: Array<Record<string, unknown>> = [];
+  const events: ClientEvent[] = [];
+  const client = new LiveServerClient({ writeLine: (line) => sent.push(JSON.parse(line)) });
+  client.onEvent((event) => events.push(event));
+  client.handleLine(JSON.stringify({ op: "ready", ok: true, protocol_version: 2, capabilities: { operations } }));
+  events.length = 0;
+  return { client, sent, events };
+}
+
+test("the check is offered only when the engine says it serves it", () => {
+  assert.equal(clientWith(["diff", "rename_check"]).client.supports("rename_check"), true);
+  assert.equal(clientWith(["diff"]).client.supports("rename_check"), false);
+  assert.equal(clientWith().client.supports("rename_check"), false);
+});
+
+test("the engine's answer reaches the caller that asked, and nothing else", async () => {
+  const { client, sent, events } = clientWith(["rename_check"]);
+  const [first, second] = [client.renameCheck({ old_name: "a" }), client.renameCheck({ old_name: "b" })];
+  assert.deepEqual(sent.map((item) => [item.op, item.old_name]), [["rename_check", "a"], ["rename_check", "b"]]);
+  client.handleLine(JSON.stringify({ op: "rename_check", seq: sent[1].seq, ok: true, result: { from: "second" } }));
+  client.handleLine(JSON.stringify({ op: "rename_check", seq: sent[0].seq, ok: false, error: { code: "invalid_request", message: "no names" } }));
+  assert.deepEqual(await second, { from: "second" });
+  await assert.rejects(first, /no names/u);
+  assert.deepEqual(events, [], "a failed check must not show up as a review error");
+  assert.equal(client.pendingCount, 0);
+});
+
+test("a silent engine ends the check", async () => {
+  const { client } = clientWith(["rename_check"]);
+  await assert.rejects(client.renameCheck({}, 5), /did not answer/u);
+  assert.equal(client.pendingCount, 0);
 });
 
 test("the server is asked at the declaration's name, past decorators", () => {

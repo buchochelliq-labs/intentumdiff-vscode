@@ -233,7 +233,7 @@ export class IntentHoverProvider implements vscode.HoverProvider {
     md.appendMarkdown(
       `[$(search) Peek before/after](${commandUri("intentumdiff.peekIntent", peekArgs)})`
       + ` · [$(list-tree) Open review panel](${commandUri("intentumdiff.openReviewPanel", panelArgs)})`
-      + (renamedSymbolFor(context.diff, intent.groupIndex)
+      + (context.canCheckRename && renamedSymbolFor(context.diff, intent.groupIndex)
         ? ` · [$(references) ${l10n.t("Check for leftover uses")}](${commandUri("intentumdiff.checkRename", peekArgs)})`
         : ""),
     );
@@ -266,7 +266,7 @@ export class IntentCodeActionProvider implements vscode.CodeActionProvider {
       codeAction.command = { command, title, arguments: args };
       return codeAction;
     };
-    const renamed = renamedSymbolFor(context.diff, intent.groupIndex);
+    const renamed = context.canCheckRename ? renamedSymbolFor(context.diff, intent.groupIndex) : undefined;
     return [
       ...(renamed ? [action(
         l10n.t("IntentumDiff: Check for leftover uses of \"{0}\"", renamed.oldName),
@@ -328,7 +328,7 @@ export class IntentCodeLensProvider implements vscode.CodeLensProvider {
         command: "intentumdiff.peekIntent",
         arguments: args,
       });
-      const renamed = context.side === "modified" ? renamedSymbolFor(diff, lens.groupIndex) : undefined;
+      const renamed = context.canCheckRename && context.side === "modified" ? renamedSymbolFor(diff, lens.groupIndex) : undefined;
       return renamed
         ? [intent, new vscode.CodeLens(range, {
           title: `$(references) ${l10n.t("Check for leftover uses")}`,

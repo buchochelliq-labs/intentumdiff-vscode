@@ -2328,6 +2328,7 @@ class PysdController implements vscode.Disposable {
         side,
         folderUri: context.folderUri,
         relativePath: context.relativePath,
+        canCheckRename: this.canCheckRename(context.folderUri),
       };
     }
     // Fall back to the live diff so lenses appear on the working buffer itself.
@@ -2339,9 +2340,15 @@ class PysdController implements vscode.Disposable {
         side: "modified",
         folderUri: live.folderUri,
         relativePath: live.relativePath,
+        canCheckRename: this.canCheckRename(live.folderUri),
       };
     }
     return undefined;
+  }
+
+  /** An older engine does not serve the check, so it is not offered there. */
+  private canCheckRename(folderUri: string): boolean {
+    return this.serverSessions.get(folderUri)?.client.supports("rename_check") ?? false;
   }
 
   private workingUriFor(folderUri: string, relativePath: string): vscode.Uri {
@@ -2358,7 +2365,14 @@ class PysdController implements vscode.Disposable {
       ?? this.liveIntentContextFor(args.folderUri, args.relativePath));
     const symbol = diff ? renamedSymbolFor(diff, args.groupIndex) : undefined;
     if (args && symbol) {
-      await runRenameCheck(vscode.Uri.parse(args.folderUri).fsPath, this.workingUriFor(args.folderUri, args.relativePath), symbol);
+      const uri = this.workingUriFor(args.folderUri, args.relativePath);
+      await runRenameCheck(vscode.Uri.parse(args.folderUri).fsPath, uri, symbol, async (facts) => {
+        const client = this.serverSessions.get(args.folderUri)?.client;
+        if (!client?.supports("rename_check")) {
+          throw new Error(l10n.t("The running IntentumDiff engine does not support this check."));
+        }
+        return client.renameCheck(facts);
+      });
     }
   }
 

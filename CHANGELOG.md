@@ -7,7 +7,8 @@
   the old name, leaving out those your editor's language support shows belong to a different
   symbol of the same name, and says how many uses of the new name it confirmed. It runs only
   when you click it, on your machine; without language support for the file it is a text search
-  and says so.
+  and says so. The engine makes the decision, so the action appears only with an engine that
+  supports it, which no released version does yet.
 
 ## 0.0.6 — pre-release (unreleased)
 

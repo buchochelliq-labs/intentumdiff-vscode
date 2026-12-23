@@ -1,10 +1,37 @@
-/** Runs in a real VS Code with its built-in TypeScript server: no engine, no fakes. */
+/**
+ * Runs in a real VS Code with its built-in TypeScript server and checks what the extension
+ * gathers from it. What those facts mean is the engine's decision, tested in intentumdiff-core;
+ * set INTENTUMDIFF_TEST_RENAME_ENGINE to an engine that serves `rename_check` to use it here,
+ * otherwise a canned answer stands in for it.
+ */
 import * as assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
+import type { RenameCheckFacts } from "../../src/renameCheck";
 import { checkRename, renameCheckMessage } from "../../src/renameCheckCommand";
+
+const ENGINE = process.env.INTENTUMDIFF_TEST_RENAME_ENGINE;
+let sent: RenameCheckFacts | undefined;
+
+async function engine(facts: RenameCheckFacts): Promise<Record<string, unknown>> {
+  sent = facts;
+  if (ENGINE) {
+    const run = spawnSync(ENGINE, ["live-server", "--repo", process.env.INTENTUMDIFF_VSCODE_FIXTURE as string], {
+      input: `${JSON.stringify({ op: "rename_check", seq: 1, ...facts })}\n`, encoding: "utf8",
+    });
+    const answer = run.stdout.split("\n").filter(Boolean).map((line) => JSON.parse(line)).find((item) => item.seq === 1);
+    assert.ok(answer?.ok, `${JSON.stringify(answer)}\n${run.stderr}`);
+    return answer.result;
+  }
+  const places = facts.places.map((place) => place.definitions.includes("function total() {") ? "other_symbol" : "unconfirmed");
+  return {
+    confirmed_uses: facts.references && facts.references.found - 1,
+    places,
+    other_symbols: places.filter((item) => item === "other_symbol").length,
+  };
+}
 
 const FILES: Record<string, string> = {
   "tsconfig.json": "{\"compilerOptions\":{\"strict\":true,\"module\":\"commonjs\"}}\n",
@@ -28,10 +55,17 @@ export async function run(): Promise<void> {
   const symbol = { oldName: "total", newName: "subtotal", startLine: 0, endLine: 2 };
 
   await vscode.window.showTextDocument(uri);
-  const result = await checkRename(folder, uri, symbol);
+  const result = await checkRename(folder, uri, symbol, engine);
   const places = result.unconfirmed.map((item) => `${path.basename(item.path)}:${item.line + 1}`).sort();
   console.log(`[rename] ${JSON.stringify({ ...result, unconfirmed: places })}`);
   console.log(`[rename] ${renameCheckMessage(symbol, result)}`);
+
+  // The facts: every reference with the declaration among them, and where each old name leads.
+  assert.deepEqual(sent?.references, { found: 3, includes_declaration: true });
+  const definitions = new Set(sent?.places.flatMap((place) => place.definitions));
+  for (const line of ["function total() {", "  total, // legacy name", "import { total } from \"./price\";"]) {
+    assert.ok(definitions.has(line), `${line} missing from ${JSON.stringify([...definitions])}`);
+  }
 
   // The broken import and its use, the untyped call and the string all still need a look.
   assert.deepEqual(places, ["multiline.ts:2", "multiline.ts:4", "stale.ts:1", "stale.ts:2", "untyped.ts:2", "untyped.ts:4"]);
@@ -43,7 +77,8 @@ export async function run(): Promise<void> {
   // A file type with no language support: everything found by text, and nothing cleared.
   const notes = path.join(folder, "notes.txt");
   fs.writeFileSync(notes, "subtotal\n");
-  const textOnly = await checkRename(folder, vscode.Uri.file(notes), { ...symbol, endLine: 0 });
+  const textOnly = await checkRename(folder, vscode.Uri.file(notes), { ...symbol, endLine: 0 }, engine);
+  assert.equal(sent?.references, null);
   assert.equal(textOnly.confirmedUses, undefined);
   assert.equal(textOnly.otherSymbols, 0);
   assert.equal(textOnly.unconfirmed.length, 8);

@@ -81,7 +81,11 @@ type PendingRequest =
   | { kind: "diff"; path: string; diffKey: string; purpose: DiffRequestPurpose }
   | { kind: "review" }
   | { kind: "asset_diff"; path: string }
+  | { kind: "rename_check"; settle: (outcome: Record<string, unknown> | Error) => void }
   | { kind: "hello" };
+
+/** The engine answers a rename check from the request alone, so a long silence means it is gone. */
+const RENAME_CHECK_TIMEOUT_MS = 30_000;
 
 export class LiveServerClient {
   private seq = 0;
@@ -222,6 +226,32 @@ export class LiveServerClient {
     return nextSeq;
   }
 
+  /** Whether the engine behind this client serves `operation`, as it said when it started. */
+  supports(operation: string): boolean {
+    const operations = this.ready?.capabilities?.operations;
+    return Array.isArray(operations) && operations.includes(operation);
+  }
+
+  /** Ask the engine what the gathered facts say about leftover uses of a renamed symbol. */
+  renameCheck(facts: object, timeoutMs = RENAME_CHECK_TIMEOUT_MS): Promise<Record<string, unknown>> {
+    return new Promise((resolve, reject) => {
+      const seq = this.start({
+        kind: "rename_check",
+        settle: (outcome) => {
+          clearTimeout(timer);
+          this.release(seq);
+          if (outcome instanceof Error) reject(outcome);
+          else resolve(outcome);
+        },
+      });
+      const timer = setTimeout(() => {
+        this.release(seq);
+        reject(new Error("The engine did not answer."));
+      }, timeoutMs);
+      this.send({ ...facts, op: "rename_check", seq });
+    });
+  }
+
   /** Forget an asset request once its outcome (result or error) has been handled. */
   forgetAssetDiff(seq: number): void {
     if (this.pending.get(seq)?.kind === "asset_diff") {
@@ -295,6 +325,12 @@ export class LiveServerClient {
         // current request's outcome; ownership is checked before emitting.
         return;
       }
+      const failed = this.pending.get(seq);
+      if (failed?.kind === "rename_check") {
+        // Its caller is waiting and reports the failure; it is not a review error.
+        failed.settle(new Error(response.error?.message ?? "IntentumDiff returned an unsuccessful response"));
+        return;
+      }
       // An error is terminal for its request.
       this.release(seq);
       this.emit({
@@ -335,6 +371,13 @@ export class LiveServerClient {
         kind: "asset_diff",
         result: { seq, path: request.path, manifest: response.result, response },
       });
+      return;
+    }
+
+    if (response.op === "rename_check" && response.result) {
+      if (request?.kind === "rename_check") {
+        request.settle(response.result);
+      }
       return;
     }
 

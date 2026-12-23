@@ -1,15 +1,13 @@
 import type { SemanticChange, SemanticDiff } from "./types";
 
 /**
- * Rename check logic (pure: no vscode import, so it runs under `node --test`; the editor
- * shell is renameCheckCommand.ts).
+ * What the extension gathers for "Check for leftover uses" (pure: no vscode import, so it runs
+ * under `node --test`; the editor shell is renameCheckCommand.ts).
  *
- * After a rename the open question is whether anything still says the old name. A text search
- * finds every place, but counts unrelated symbols that share the name. A language server knows
- * which symbol a name refers to, but misses strings and untyped calls. So both are used: text
- * search finds the places, and the server is only allowed to CLEAR one, by showing that the
- * name there belongs to a different symbol. Whatever is not cleared is reported as unconfirmed,
- * never as safe.
+ * The extension finds where the old name still appears and asks the editor's language support
+ * about each place, because only the editor can. The ENGINE decides what those answers mean
+ * (live operation `rename_check`): which places belong to a different symbol and which stay
+ * unconfirmed. Nothing here draws that conclusion.
  */
 
 export interface RenamedSymbol {
@@ -28,19 +26,40 @@ export interface NameOccurrence {
   lineText: string;
 }
 
-/** Where a language server says a name is defined. */
-export interface DefinitionTarget {
-  path: string;
-  line: number;
+/** The facts sent with a `rename_check` request. */
+export interface RenameCheckFacts {
+  old_name: string;
+  new_name: string;
+  /** What the language server found for the renamed declaration; null when none answered. */
+  references: { found: number; includes_declaration: boolean } | null;
+  /** One per occurrence, in order: the text of each line said to define the name there. */
+  places: Array<{ definitions: Array<string | null> }>;
+}
+
+/** The engine's answer. `places` lines up with the places that were sent. */
+export interface RenameCheckVerdict {
+  confirmed_uses: number | null;
+  places: string[];
+  other_symbols: number;
 }
 
 export interface RenameCheckResult {
-  /** Uses of the new name the server resolved, excluding the declaration; undefined = no answer. */
+  /** Uses of the new name, excluding the declaration; undefined = no language support answered. */
   confirmedUses: number | undefined;
-  /** Places the old name appears that nothing ties to a different symbol. */
+  /** Places the old name appears that the engine did not tie to a different symbol. */
   unconfirmed: NameOccurrence[];
-  /** Places the old name appears that the server resolved to a different symbol. */
+  /** How many places the engine tied to a different symbol. */
   otherSymbols: number;
+}
+
+/** The engine's verdict, or undefined when the response is not one for `count` places. */
+export function parseVerdict(value: Record<string, unknown>, count: number): RenameCheckVerdict | undefined {
+  const { confirmed_uses: uses, places, other_symbols: other } = value;
+  if (!Array.isArray(places) || places.length !== count || typeof other !== "number"
+    || !(uses === null || typeof uses === "number")) {
+    return undefined;
+  }
+  return { confirmed_uses: uses, places: places.map(String), other_symbols: other };
 }
 
 const IDENTIFIER = /^[\p{L}_$][\p{L}\p{N}_$]*$/u;
@@ -116,38 +135,6 @@ export function occurrencesInText(path: string, text: string, name: string): Nam
 
 function occurrencesInLine(path: string, line: number, lineText: string, name: string): NameOccurrence[] {
   return wholeWordColumns(lineText, name).map((column) => ({ path, line, column, lineText }));
-}
-
-/**
- * Whether a line only brings a name in from elsewhere (or lists it, as in a multi-line import).
- * Servers answer "defined at this import" when the import itself no longer resolves, so such a
- * line does not show that the name still exists.
- */
-export function onlyImportsName(lineText: string, name: string): boolean {
-  if (/\b(?:import|from|require|include|using|use)\b|\bexport\s*(?:type\s*)?\{/u.test(lineText)) {
-    return true;
-  }
-  // A line inside a multi-line import: names between commas, perhaps renamed, perhaps commented.
-  // Object members can look the same; those stay listed, which is the safe way to be wrong.
-  const code = lineText.replace(/\/\*.*?(?:\*\/|$)|\/\/.*$|#.*$/gu, "");
-  const item = "(?:type\\s+)?[\\p{L}\\p{N}_$]+(?:\\s*(?:\\bas\\b|:)\\s*[\\p{L}\\p{N}_$]+)?";
-  return new RegExp(`^[\\s(){}]*${item}(?:\\s*,\\s*${item})*[\\s,(){}\\\\]*$`, "u").test(code)
-    && wholeWordColumns(code, name).length > 0;
-}
-
-/**
- * Whether the server showed that this occurrence belongs to a different symbol: at least one
- * definition that is not merely an import of the old name.
- */
-export function belongsToOtherSymbol(
-  targets: readonly DefinitionTarget[],
-  occurrences: readonly NameOccurrence[],
-  name: string,
-): boolean {
-  return targets.some((target) => {
-    const sameName = occurrences.find((item) => item.path === target.path && item.line === target.line);
-    return !sameName || !onlyImportsName(sameName.lineText, name);
-  });
 }
 
 /** Position of the renamed declaration's own name: the first whole-word match inside it. */
