@@ -1229,6 +1229,7 @@
     "test": "npm run compile && npm run test:unit",
     "test:unit": "node --test out/test/*.test.js",
     "test:integration": "npm run compile && node out/test/integration/runTests.js",
+    "test:rename-check": "npm run compile && node out/test/integration/runRenameCheck.js",
     "test:semanticdiff-comparison": "npm run compile && node out/test/comparison/runComparison.js",
     "vsix": "npm run compile && vsce package --pre-release --baseContentUrl https://github.com/buchochelliq-labs/intentumdiff-vscode/blob/HEAD --baseImagesUrl https://github.com/buchochelliq-labs/intentumdiff-vscode/raw/HEAD",
     "release:dry-run": "powershell -ExecutionPolicy Bypass -File ../../scripts/verify-vscode-extension-release.ps1",

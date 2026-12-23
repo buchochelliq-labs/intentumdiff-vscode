@@ -150,6 +150,8 @@ import { EditorDecorations, type LineHighlightStyle } from "./editorDecorations"
 import { copyEngineInstallCommand, pickBaseRef, pickVisibleChangeTypes } from "./userCommands";
 import { migrateRenamedUserSettings, updateSettingWhereDefined, warnAboutRetiredExtension } from "./startupSettings";
 import { GitWorkTreeCache } from "./gitWorkTree";
+import { renamedSymbolFor } from "./renameCheck";
+import { runRenameCheck } from "./renameCheckCommand";
 import { keysAffecting, readRenamedSetting } from "./settingsMigration";
 import type { CommitDiff, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
 import {
@@ -467,6 +469,7 @@ class PysdController implements vscode.Disposable {
         "intentumdiff.peekIntent",
         (args?: PeekIntentArgs) => this.peekIntent(args),
       ),
+      vscode.commands.registerCommand("intentumdiff.checkRename", (args?: PeekIntentArgs) => this.checkRename(args)),
       reviewView,
       scmReviewView,
       reviewView.onDidChangeVisibility(() => this.syncReviewViewVisibility("view visibility")),
@@ -2325,6 +2328,7 @@ class PysdController implements vscode.Disposable {
         side,
         folderUri: context.folderUri,
         relativePath: context.relativePath,
+        canCheckRename: this.canCheckRename(context.folderUri),
       };
     }
     // Fall back to the live diff so lenses appear on the working buffer itself.
@@ -2336,9 +2340,15 @@ class PysdController implements vscode.Disposable {
         side: "modified",
         folderUri: live.folderUri,
         relativePath: live.relativePath,
+        canCheckRename: this.canCheckRename(live.folderUri),
       };
     }
     return undefined;
+  }
+
+  /** An older engine does not serve the check, so it is not offered there. */
+  private canCheckRename(folderUri: string): boolean {
+    return this.serverSessions.get(folderUri)?.client.supports("rename_check") ?? false;
   }
 
   private workingUriFor(folderUri: string, relativePath: string): vscode.Uri {
@@ -2347,6 +2357,23 @@ class PysdController implements vscode.Disposable {
 
   private liveIntentContextFor(folderUri: string, relativePath: string): SemanticDiff | undefined {
     return this.liveIntentContexts.get(this.workingUriFor(folderUri, relativePath).toString())?.diff;
+  }
+
+  /** "Check for leftover uses" on a renamed declaration; does nothing for any other change. */
+  private async checkRename(args?: PeekIntentArgs): Promise<void> {
+    const diff = args && (this.diffSurfaces.forFile(args.folderUri, args.relativePath)?.diff
+      ?? this.liveIntentContextFor(args.folderUri, args.relativePath));
+    const symbol = diff ? renamedSymbolFor(diff, args.groupIndex) : undefined;
+    if (args && symbol) {
+      const uri = this.workingUriFor(args.folderUri, args.relativePath);
+      await runRenameCheck(vscode.Uri.parse(args.folderUri).fsPath, uri, symbol, async (facts) => {
+        const client = this.serverSessions.get(args.folderUri)?.client;
+        if (!client?.supports("rename_check")) {
+          throw new Error(l10n.t("The running IntentumDiff engine does not support this check."));
+        }
+        return client.renameCheck(facts);
+      });
+    }
   }
 
   /**

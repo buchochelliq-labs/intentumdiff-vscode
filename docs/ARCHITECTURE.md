@@ -93,6 +93,7 @@ source-derived semantic claim of its own (#131, #133).
 | Display bucket of an **ungrouped** change (`kindForChange`) | Presentation | Fixed 1:1 rendering of the engine enums above (ADDITION/DELETION/MODIFICATION → Meaningful, MOVE/REORDER → Moved, REFACTORING or `refactoring_kind` → Refactoring, STYLE_ONLY → Style). Any other or missing `change_type` is **Unclassified**: shown, with no risk. |
 | Risk badge (Behavior / Internal / Content) | Presentation, derived | Derived only from the engine kind above plus the content class; an unknown kind has no risk and lands in release-notes "Other", never "Behavior". |
 | Content class (code / docs / config / data / text) | Presentation heuristic today | `contentClass.ts` uses the engine's `language`, `metadata.content_type.category` and node types to choose wording and to say "Content" instead of "Behavior" on non-code files. It must only *soften* claims, never add one. |
+| Leftover uses after a rename (**Check for leftover uses**) | Engine (authoritative) | The extension finds where the old name appears and collects what the editor's language support answers, which only it can ask. The engine's `rename_check` operation decides which places belong to a different symbol; the extension shows that verdict, and offers the check only when the engine serves it. |
 | Noise / style disposition, guardrails, asset artifacts | Engine (authoritative) | Never decided on the host. |
 
 Open engine-schema gap: the content class and a per-group risk/impact are not engine fields
