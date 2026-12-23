@@ -12,6 +12,8 @@ const FILES: Record<string, string> = {
   "price.ts": "export function subtotal(items: number[]): number {\n  return items.length;\n}\n",
   "updated.ts": "import { subtotal } from \"./price\";\nexport const a = subtotal([1]);\n",
   "stale.ts": "import { total } from \"./price\";\nexport const b = total([1]);\n",
+  // The server resolves both of these to the broken import, whose line is not obviously one.
+  "multiline.ts": "import {\n  total, // legacy name\n} from \"./price\";\nexport const d = total([1]);\n",
   "untyped.ts": "export function run(price: any) {\n  return price.total([1]);\n}\nexport const label = \"total\";\n",
   "unrelated.ts": "function total() {\n  return 1;\n}\nexport const c = total();\n",
 };
@@ -32,7 +34,7 @@ export async function run(): Promise<void> {
   console.log(`[rename] ${renameCheckMessage(symbol, result)}`);
 
   // The broken import and its use, the untyped call and the string all still need a look.
-  assert.deepEqual(places, ["stale.ts:1", "stale.ts:2", "untyped.ts:2", "untyped.ts:4"]);
+  assert.deepEqual(places, ["multiline.ts:2", "multiline.ts:4", "stale.ts:1", "stale.ts:2", "untyped.ts:2", "untyped.ts:4"]);
   // The unrelated function of the same name, and its use, do not.
   assert.equal(result.otherSymbols, 2);
   // The import and the call in updated.ts.
@@ -44,5 +46,5 @@ export async function run(): Promise<void> {
   const textOnly = await checkRename(folder, vscode.Uri.file(notes), { ...symbol, endLine: 0 });
   assert.equal(textOnly.confirmedUses, undefined);
   assert.equal(textOnly.otherSymbols, 0);
-  assert.equal(textOnly.unconfirmed.length, 6);
+  assert.equal(textOnly.unconfirmed.length, 8);
 }

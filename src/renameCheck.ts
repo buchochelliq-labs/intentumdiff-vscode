@@ -127,8 +127,12 @@ export function onlyImportsName(lineText: string, name: string): boolean {
   if (/\b(?:import|from|require|include|using|use)\b|\bexport\s*(?:type\s*)?\{/u.test(lineText)) {
     return true;
   }
-  const rest = lineText.replace(name, "").replace(/\bas\s+[\p{L}\p{N}_$]+/u, "").replace(/\btype\b/u, "");
-  return /^[\s,(){}]*$/u.test(rest);
+  // A line inside a multi-line import: names between commas, perhaps renamed, perhaps commented.
+  // Object members can look the same; those stay listed, which is the safe way to be wrong.
+  const code = lineText.replace(/\/\*.*?(?:\*\/|$)|\/\/.*$|#.*$/gu, "");
+  const item = "(?:type\\s+)?[\\p{L}\\p{N}_$]+(?:\\s*(?:\\bas\\b|:)\\s*[\\p{L}\\p{N}_$]+)?";
+  return new RegExp(`^[\\s(){}]*${item}(?:\\s*,\\s*${item})*[\\s,(){}\\\\]*$`, "u").test(code)
+    && wholeWordColumns(code, name).length > 0;
 }
 
 /**

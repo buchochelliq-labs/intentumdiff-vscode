@@ -83,10 +83,11 @@ test("a definition elsewhere clears a place; an import of the old name does not"
 });
 
 test("import lines are recognised across languages", () => {
-  for (const line of ["from m import total", "import { total as t } from './m'", "use crate::m::total;", "const { total } = require('./m')", "  total,", "  total as sum,", "export { total }"]) {
+  for (const line of ["from m import total", "import { total as t } from './m'", "use crate::m::total;", "const { total } = require('./m')", "  total,", "  total as sum,", "export { total }",
+    "  total, // legacy name", "  total, /* old */", "  total,  # legacy", "  type total,", "  total, other,", "  other, total as sum", "  total: sum,", "  total)", "  total, \\"]) {
     assert.equal(onlyImportsName(line, "total"), true, line);
   }
-  for (const line of ["def total(x):", "export function total() {", "const total = 3;", "return total(x)"]) {
+  for (const line of ["def total(x):", "export function total() {", "const total = 3;", "return total(x)", "int total(int x) {", "func total() {", "total = 3", "class total:"]) {
     assert.equal(onlyImportsName(line, "total"), false, line);
   }
 });
