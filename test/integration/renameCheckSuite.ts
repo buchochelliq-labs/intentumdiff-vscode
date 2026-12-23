@@ -18,7 +18,7 @@ let sent: RenameCheckFacts | undefined;
 async function engine(facts: RenameCheckFacts): Promise<Record<string, unknown>> {
   sent = facts;
   if (ENGINE) {
-    const run = spawnSync(ENGINE, ["live-server", "--repo", process.env.INTENTUMDIFF_VSCODE_FIXTURE as string], {
+    const run = spawnSync(ENGINE, ["live-server", process.env.INTENTUMDIFF_VSCODE_FIXTURE as string, "--stdio"], {
       input: `${JSON.stringify({ op: "rename_check", seq: 1, ...facts })}\n`, encoding: "utf8",
     });
     const answer = run.stdout.split("\n").filter(Boolean).map((line) => JSON.parse(line)).find((item) => item.seq === 1);
