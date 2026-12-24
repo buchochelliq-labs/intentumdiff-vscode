@@ -152,6 +152,8 @@ import { migrateRenamedUserSettings, updateSettingWhereDefined, warnAboutRetired
 import { GitWorkTreeCache } from "./gitWorkTree";
 import { renamedSymbolFor } from "./renameCheck";
 import { runRenameCheck } from "./renameCheckCommand";
+import { parseImpactGraph } from "./impactGraph";
+import { IMPACT_DEPTH, ImpactTreeProvider, impactMessage, type FolderImpact } from "./impactTree";
 import { keysAffecting, readRenamedSetting } from "./settingsMigration";
 import type { CommitDiff, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
 import {
@@ -242,6 +244,11 @@ class PysdController implements vscode.Disposable {
   private endReviewProgressFn: (() => void) | undefined;
   private readonly pendingLiveStatus = new Set<string>();
   private readonly reviewTree = new SemanticReviewTreeProvider();
+  private readonly impactTree = new ImpactTreeProvider();
+  private impactView: vscode.TreeView<unknown> | undefined;
+  /** The Impact view shows an earlier review's graph, or none. */
+  private impactStale = true;
+  private impactLoading = false;
   private readonly reviewTimeline = new ReviewTimelineProvider();
   private readonly baseContentProvider = new BaseContentProvider(this.output);
   private readonly emptyContentProvider = new EmptyContentProvider();
@@ -397,6 +404,15 @@ class PysdController implements vscode.Disposable {
       treeDataProvider: this.reviewTree,
       showCollapseAll: true,
     });
+    this.impactView = vscode.window.createTreeView("intentumdiff.impact", {
+      treeDataProvider: this.impactTree,
+      showCollapseAll: true,
+    });
+    this.context.subscriptions.push(
+      this.impactView,
+      this.impactTree,
+      this.impactView.onDidChangeVisibility(() => void this.loadImpact()),
+    );
     const reviewDashboardProvider = new ReviewOverviewPanel(
       () => buildReviewDashboardModel(
         [...this.reviewFiles.values()],
@@ -1972,7 +1988,11 @@ class PysdController implements vscode.Disposable {
     this.telemetry.clearFuelHistory();
     this.reviewCrossFileEntries = [];
     this.reviewSnapshots.clear();
-    if (!options.preserveRefreshState) this.reviewPanelPayload = undefined;
+    if (!options.preserveRefreshState) {
+      this.reviewPanelPayload = undefined;
+      this.impactTree.setImpacts([]);
+      if (this.impactView) this.impactView.message = undefined;
+    }
     // Keep comparisons whose native tabs are still open; the next live or
     // review result reconciles them in place instead of orphaning the tab.
     const openDiffTabs = this.openDiffTabUris();
@@ -2872,6 +2892,53 @@ class PysdController implements vscode.Disposable {
     this.refreshReviewWebviews();
   }
 
+  /**
+   * Fill the Impact view after a review. The engine reads the whole project for it, so it is
+   * asked only while the view is open, and once per review.
+   */
+  private async loadImpact(): Promise<void> {
+    const folders = (vscode.workspace.workspaceFolders ?? []).flatMap((folder) => {
+      const client = this.serverSessions.get(folder.uri.toString())?.client;
+      return client?.supports("impact") ? [{ folder, client }] : [];
+    });
+    // An older engine does not serve the graph, so the view is not offered there.
+    void vscode.commands.executeCommand("setContext", "intentumdiff.impactAvailable", folders.length > 0);
+    const view = this.impactView;
+    if (!view?.visible || !this.impactStale || this.impactLoading || folders.length === 0) {
+      return;
+    }
+    this.impactStale = false;
+    this.impactLoading = true;
+    const reviewGeneration = this.reviewGeneration;
+    const oldRef = readLiveServerSettings().ref;
+    const answers = await vscode.window.withProgress({ location: { viewId: "intentumdiff.impact" } }, () =>
+      Promise.all(folders.map(async ({ folder, client }): Promise<FolderImpact | string> => {
+        try {
+          const graph = parseImpactGraph(await client.impact({ oldRef, depth: IMPACT_DEPTH }));
+          return graph
+            ? { folderUri: folder.uri.toString(), folderName: folder.name, graph }
+            : l10n.t("The engine's answer could not be read.");
+        } catch (error) {
+          return error instanceof Error ? error.message : String(error);
+        }
+      })));
+    this.impactLoading = false;
+    if (this.impactStale) {
+      // A review finished meanwhile, so this answer is already out of date.
+      await this.loadImpact();
+      return;
+    }
+    if (reviewGeneration !== this.reviewGeneration) {
+      return; // Cleared, or being reviewed again; that review loads its own.
+    }
+    const impacts = answers.filter((answer): answer is FolderImpact => typeof answer !== "string");
+    const failure = answers.find((answer): answer is string => typeof answer === "string");
+    this.impactTree.setImpacts(impacts);
+    view.message = failure === undefined
+      ? impactMessage(impacts.map((impact) => impact.graph))
+      : l10n.t("Couldn't work out the impact: {0}", failure);
+  }
+
   private finishReviewIfIdle(): void {
     const pendingCount = this.reviewRequests.size + this.incrementalReviewRequests.size;
     if (pendingCount > 0) {
@@ -2879,6 +2946,8 @@ class PysdController implements vscode.Disposable {
       return;
     }
     this.updateReviewTree();
+    this.impactStale = true;
+    void this.loadImpact();
     this.telemetry.recordTimelineSnapshot();
     const summary = summarizeReviewWithCrossFile(
       [...this.reviewFiles.values()],

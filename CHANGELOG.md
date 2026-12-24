@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Impact** view, under Semantic Changes: what your change deleted, renamed or gave new
+  parameters, and beneath each the places that use it. Imports that will fail come first.
+  Expand a place to see what uses it in turn, and click any place to open it at its line. It
+  works from saved files, refreshes with the review, and names what it could not follow.
+  Python only for now. The view appears only with an engine that serves the graph, which no
+  released version does yet.
 - **Check for leftover uses** on a renamed function, method or type (above the declaration, in
   the hover and in the lightbulb menu). It lists the places in the repository that still say
   the old name, leaving out those your editor's language support shows belong to a different

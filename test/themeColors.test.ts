@@ -98,10 +98,12 @@ test("extension contributes both review trees and custom review webviews", () =>
       dark: "resources/review-icon-dark.svg",
     },
   );
-  // The side bar holds one native tree. The intent review page opens in the editor area
+  // The side bar holds native trees only. The intent review page opens in the editor area
   // (intentumdiff.openReviewDashboard), so no webview view is contributed.
-  assert.deepEqual(activityViews.map((view) => view.id), ["intentumdiff.review"]);
+  assert.deepEqual(activityViews.map((view) => view.id), ["intentumdiff.review", "intentumdiff.impact"]);
   assert.ok(activityViews.every((view) => view.type !== "webview"));
+  // An engine without the impact graph gets no empty view for it.
+  assert.equal((activityViews[1] as { when?: string }).when, "intentumdiff.impactAvailable");
   assert.ok(scmViews.some((view) => view.id === "intentumdiff.semanticChanges"));
   const editorTitleRows = packageJson.contributes?.menus?.["editor/title"] ?? [];
   assert.ok(editorTitleRows.some((row) => row.command === "intentumdiff.openReviewPanel"

@@ -173,6 +173,17 @@ media and public candidate identities. Git actions, all image modes and remainin
 still need dedicated interaction evidence.
 
 
+## Impact view against a real engine
+
+```bash
+INTENTUMDIFF_TEST_IMPACT_ENGINE=/path/to/intentumdiff npm run test:impact
+```
+
+Opens a small Python project in a real VS Code, checks the Impact view, follows a place and
+fixes a caller. It needs an engine that serves the `impact` live operation, which no published
+version does yet, so CI does not run it. `INTENTUMDIFF_TEST_SCREENSHOT=/path/to/view.png`
+also saves a picture (Linux, with ImageMagick).
+
 ## Native runtime candidate
 
 The current Linux x64 test artifact comes from [native-server run 50921703428](https://github.com/buchochelliq-labs/intentumdiff-live-server/actions/runs/50921703428)
