@@ -536,6 +536,13 @@
           "id": "intentumdiff.review",
           "name": "%view.intentumdiff.review.name%",
           "contextualTitle": "%view.intentumdiff.review.contextualTitle%"
+        },
+        {
+          "id": "intentumdiff.impact",
+          "name": "%view.intentumdiff.impact.name%",
+          "contextualTitle": "%view.intentumdiff.impact.contextualTitle%",
+          "when": "intentumdiff.impactAvailable",
+          "visibility": "collapsed"
         }
       ],
       "scm": [
@@ -1230,6 +1237,7 @@
     "test:unit": "node --test out/test/*.test.js",
     "test:integration": "npm run compile && node out/test/integration/runTests.js",
     "test:rename-check": "npm run compile && node out/test/integration/runRenameCheck.js",
+    "test:impact": "npm run compile && node out/test/integration/runImpact.js",
     "test:semanticdiff-comparison": "npm run compile && node out/test/comparison/runComparison.js",
     "vsix": "npm run compile && vsce package --pre-release --baseContentUrl https://github.com/buchochelliq-labs/intentumdiff-vscode/blob/HEAD --baseImagesUrl https://github.com/buchochelliq-labs/intentumdiff-vscode/raw/HEAD",
     "release:dry-run": "powershell -ExecutionPolicy Bypass -File ../../scripts/verify-vscode-extension-release.ps1",

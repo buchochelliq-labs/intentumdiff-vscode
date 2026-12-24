@@ -94,7 +94,7 @@ test("engine failure clears only its folder requests and permits a manual retry"
     reviewFiles: new Map([["folder:file", { folderUri: "folder", status: "pending" }], ["other:file", { folderUri: "other", status: "ready" }]]),
     // Suppress only the notification UI, after cleanup has run.
     liveServerWarningKeys: new Set(["folder::stopped::"]),
-    updateReviewTree() {}, setWorkspaceStatus() {},
+    updateReviewTree() {}, setWorkspaceStatus() {}, loadImpact() {},
     telemetry: { recordTimelineSnapshot() {} }, output: { appendLine() {} },
     reviewCrossFileEntries: [], reviewRefreshQueued: true,
     pendingReviewReason: "save", pendingReviewForceFull: true,

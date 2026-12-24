@@ -81,11 +81,13 @@ type PendingRequest =
   | { kind: "diff"; path: string; diffKey: string; purpose: DiffRequestPurpose }
   | { kind: "review" }
   | { kind: "asset_diff"; path: string }
-  | { kind: "rename_check"; settle: (outcome: Record<string, unknown> | Error) => void }
+  | { kind: "ask"; op: string; settle: (outcome: Record<string, unknown> | Error) => void }
   | { kind: "hello" };
 
 /** The engine answers a rename check from the request alone, so a long silence means it is gone. */
 const RENAME_CHECK_TIMEOUT_MS = 30_000;
+/** An impact graph reads the whole project, and waits its turn behind a running review. */
+const IMPACT_TIMEOUT_MS = 180_000;
 
 export class LiveServerClient {
   private seq = 0;
@@ -234,9 +236,20 @@ export class LiveServerClient {
 
   /** Ask the engine what the gathered facts say about leftover uses of a renamed symbol. */
   renameCheck(facts: object, timeoutMs = RENAME_CHECK_TIMEOUT_MS): Promise<Record<string, unknown>> {
+    return this.ask("rename_check", facts, timeoutMs);
+  }
+
+  /** Ask the engine what else uses the declarations changed since `oldRef`. */
+  impact(options: { oldRef?: string; depth: number }, timeoutMs = IMPACT_TIMEOUT_MS): Promise<Record<string, unknown>> {
+    return this.ask("impact", { ...(options.oldRef ? { old_ref: options.oldRef } : {}), depth: options.depth }, timeoutMs);
+  }
+
+  /** One request with one answer, which goes to the caller and not to the listeners. */
+  private ask(op: string, payload: object, timeoutMs: number): Promise<Record<string, unknown>> {
     return new Promise((resolve, reject) => {
       const seq = this.start({
-        kind: "rename_check",
+        kind: "ask",
+        op,
         settle: (outcome) => {
           clearTimeout(timer);
           this.release(seq);
@@ -248,7 +261,7 @@ export class LiveServerClient {
         this.release(seq);
         reject(new Error("The engine did not answer."));
       }, timeoutMs);
-      this.send({ ...facts, op: "rename_check", seq });
+      this.send({ ...payload, op, seq });
     });
   }
 
@@ -326,7 +339,7 @@ export class LiveServerClient {
         return;
       }
       const failed = this.pending.get(seq);
-      if (failed?.kind === "rename_check") {
+      if (failed?.kind === "ask") {
         // Its caller is waiting and reports the failure; it is not a review error.
         failed.settle(new Error(response.error?.message ?? "IntentumDiff returned an unsuccessful response"));
         return;
@@ -374,8 +387,8 @@ export class LiveServerClient {
       return;
     }
 
-    if (response.op === "rename_check" && response.result) {
-      if (request?.kind === "rename_check") {
+    if (request?.kind === "ask") {
+      if (response.op === request.op && response.result) {
         request.settle(response.result);
       }
       return;
