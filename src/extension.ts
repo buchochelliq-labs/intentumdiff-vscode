@@ -411,7 +411,10 @@ class PysdController implements vscode.Disposable {
     this.context.subscriptions.push(
       this.impactView,
       this.impactTree,
-      this.impactView.onDidChangeVisibility(() => void this.loadImpact()),
+      this.impactView.onDidChangeVisibility(() => {
+        this.syncReviewViewVisibility("impact visibility");
+        void this.loadImpact();
+      }),
     );
     const reviewDashboardProvider = new ReviewOverviewPanel(
       () => buildReviewDashboardModel(
@@ -1258,6 +1261,7 @@ class PysdController implements vscode.Disposable {
     this.setReviewViewVisible(
       this.reviewView?.visible === true
         || this.scmReviewView?.visible === true
+        || this.impactView?.visible === true
         || this.reviewDashboardProvider?.visible === true
         || this.imageDiffEditors?.visible === true,
       reason,

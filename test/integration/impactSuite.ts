@@ -79,7 +79,10 @@ export async function run(): Promise<void> {
   assert.equal(path.basename(editor?.document.uri.fsPath ?? ""), "basket.py");
   assert.equal(editor?.selection.active.line, 8);
 
-  // Updating a caller takes it off the list without asking for anything.
+  // Updating a caller takes it off the list without asking for anything, also when the Impact
+  // view is the only one of ours on screen.
+  await vscode.commands.executeCommand("intentumdiff.review.toggleVisibility");
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
   const basket = path.join(folder, "basket.py");
   fs.writeFileSync(basket, fs.readFileSync(basket, "utf8").replace("price.total", "price.order_total"));
   await until("the fixed caller to leave the list", () => shown().length > 0 && !shown().some((row) => row.includes("basket.py")));
