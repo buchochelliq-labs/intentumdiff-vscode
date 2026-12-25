@@ -5,7 +5,8 @@
 Ships on the pre-release channel, like 0.0.6. It is tested with the released
 intentumdiff-python `0.0.3b6` (core `357dee9`) and the matching native live server. It shows what
 a change affects elsewhere, finds what a rename left behind, and keeps reviewing when one file
-has a syntax error.
+has a syntax error. It asks before sending anything to each LLM host, and says plainly what is
+wrong when the engine or a review fails.
 
 - A changed signature is no longer described as "behavior preserved". It now says to check the call
   sites, in the panel, the release notes and above the code.
@@ -37,13 +38,6 @@ has a syntax error.
   when you click it, on your machine; without language support for the file it is a text search
   and says so. The engine makes the decision; it needs intentumdiff-python
   0.0.3b6 or newer.
-
-## 0.0.6 — 2026-12-25 (pre-release)
-
-Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-python
-`0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
-redesign: configurable highlights, onboarding and settings, and image review.
-
 - The LLM explainer asks before sending to each host, not once for all of them. The dialog
   names the host and says whether your API key goes with the summary; declining stops it
   asking again for the rest of the session. The provider and endpoint
@@ -62,10 +56,6 @@ redesign: configurable highlights, onboarding and settings, and image review.
   on. An engine too old for LiveServer and a broken install are now named as such. After
   three failed starts in a row the extension stops restarting the engine on every edit;
   **IntentumDiff: Restart LiveServer** tries again.
-- When the engine can't start, the Changes view shows "Engine couldn't start" with the
-  cause in plain words (not found, can't be run, too old, not responding) and the one fix;
-  the engine's own message is in the tooltip. Clicking it opens the output log. It used to
-  show the raw error and try to open a diff of a file that doesn't exist.
 - New users are told to install the engine. The walkthrough starts with **Install the
   engine** (`pip install --pre intentumdiff-python`, with Copy and Check buttons), the empty
   Changes view names the prerequisite, and the "IntentumDiff was not found" notification
@@ -124,6 +114,17 @@ redesign: configurable highlights, onboarding and settings, and image review.
   560px the diff becomes one code column, each change reading old line then new line at full
   width instead of two wrapped half-columns, and Intent Review's Filters and Selection tabs sit
   above the content instead of taking width at its sides.
+
+## 0.0.6 — 2026-12-25 (pre-release)
+
+Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-python
+`0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
+redesign: configurable highlights, onboarding and settings, and image review.
+
+- When the engine can't start, the Changes view shows "Engine couldn't start" with the
+  cause in plain words (not found, can't be run, too old, not responding) and the one fix;
+  the engine's own message is in the tooltip. Clicking it opens the output log. It used to
+  show the raw error and try to open a diff of a file that doesn't exist.
 - Region numbers on an image diff use the theme's badge colours, so they are readable in
   dark themes.
 - An image review opens on the before and after pictures side by side when the engine
