@@ -14,6 +14,7 @@ import {
 } from "../src/reviewCompleteness";
 import {
   reviewEntriesForFile,
+  reviewBasePath,
   servedReviewFile,
   summarizeReview,
   tooltipForReviewFile,
@@ -355,6 +356,13 @@ test("a file the engine could not read is not reviewed, and the others are unaff
   assert.equal(file.diff, undefined, "its text comparison is not a review of its changes");
   assert.deepEqual(reviewEntriesForFile(file).map((entry) => [entry.label, entry.severity]), [[file.error, "warning"]]);
   assert.ok(tooltipForReviewFile(file).includes("Unclosed list"));
+
+  assert.equal(reviewBasePath("config.yaml", file), "config.yaml");
+
+  // A renamed one still opens beside its old version, not beside an empty file.
+  const renamed = servedReviewFile(at("config.yaml"), { ...broken, old_filename: "old/settings.yaml" });
+  assert.equal(renamed.diff, undefined);
+  assert.equal(reviewBasePath("config.yaml", renamed), "old/settings.yaml");
 
   const other = servedReviewFile(at("app.py"), good);
   assert.equal(other.status, "ready");

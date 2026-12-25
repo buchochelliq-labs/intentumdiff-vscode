@@ -13,6 +13,7 @@ import {
   type SemanticChangeTargetSide,
 } from "./mapper";
 import { isReviewStatusPath } from "./engineFailure";
+import { baseRelativePathFor } from "./baseUri";
 import { kindForChange } from "./intentCodeLens";
 import {
   EQUIVALENT_REVIEW_LABEL,
@@ -56,6 +57,13 @@ export interface ReviewFile {
   notReviewed?: boolean;
   pendingMessage?: string;
   skippedReason?: string;
+  /** The path at the base ref, for a renamed or moved file shown without its `diff`. */
+  basePath?: string;
+}
+
+/** The path to read this file from at the base ref: the old one when it was renamed or moved. */
+export function reviewBasePath(relativePath: string, file: Pick<ReviewFile, "diff" | "basePath"> | undefined): string {
+  return file?.diff ? baseRelativePathFor(relativePath, file.diff) : file?.basePath ?? relativePath;
 }
 
 /** A failed whole-commit review cannot certify pending files or provisional
@@ -139,11 +147,11 @@ export function servedReviewFile(
   const reason = notReviewedReason(diff);
   return reason === undefined
     ? { ...file, status: "ready", diff }
-    : notReviewedFile(file, reason);
+    : notReviewedFile({ ...file, basePath: reviewBasePath(file.relativePath, { diff }) }, reason);
 }
 
 export function notReviewedFile(
-  file: Pick<ReviewFile, "folderName" | "folderUri" | "relativePath">,
+  file: Pick<ReviewFile, "folderName" | "folderUri" | "relativePath" | "basePath">,
   reason: string,
 ): ReviewFile {
   return { ...file, status: "error", notReviewed: true, error: `${file.relativePath}: not reviewed. ${reason}` };

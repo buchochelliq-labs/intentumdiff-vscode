@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A renamed file with a syntax error opens beside its old version. It opened beside an empty file, so
+  every line looked added.
+
 ## 0.0.7 — pre-release (unreleased)
 
 Ships on the pre-release channel, like 0.0.6. It is tested with the released
