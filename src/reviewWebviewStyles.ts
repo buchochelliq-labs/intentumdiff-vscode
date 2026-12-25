@@ -354,7 +354,8 @@ export function styles(): string {
     .diff-app[data-filter-active="guardrails"] [data-filter="guardrails"] { outline:1px solid var(--cyan); box-shadow:0 0 0 3px color-mix(in srgb, var(--cyan) 12%, transparent); }
     .review-pages { min-height:0; display:grid; overflow:hidden; }
     .review-page { min-height:0; display:none !important; overflow:hidden; }
-    .evidence-filters { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+    .intent-product-page > .metric-strip { grid-column:1 / -1; }
+    .evidence-filters { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
     .evidence-chip { cursor:pointer; border:1px solid var(--soft-line); border-radius:999px; padding:3px 10px; font-size:11px; color:var(--muted); background:transparent; }
     .evidence-chip:hover { color:var(--text); border-color:var(--vscode-focusBorder); }
     .evidence-list .entry[data-entry-kind="noise-suppressed"] { opacity:.6; }

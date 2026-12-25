@@ -7,7 +7,7 @@ IntentumDiff's semantic engine runs **on your machine**. It is a Python package,
 pip install --pre intentumdiff-python
 ```
 
-Run it in any terminal with Python 3.10 or newer: your system Python, a virtual
+Run it in any terminal with Python 3.12 or newer: your system Python, a virtual
 environment, or the project's own `.venv` (IntentumDiff finds a workspace `.venv` by
 itself in a trusted workspace).
 

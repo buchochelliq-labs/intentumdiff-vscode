@@ -3,7 +3,7 @@
 IntentumDiff turns a review into human-readable **release notes**, split by risk:
 
 - **Behavior** — meaningful changes that may affect runtime.
-- **Internal** — refactors and moves (behavior preserved).
+- **Internal** — refactors and moves, with a reminder to check callers where it matters.
 - Guardrail violations are flagged; style and noise are excluded.
 
 [Open the IntentumDiff view](command:workbench.view.extension.intentumdiffActivity), open a
