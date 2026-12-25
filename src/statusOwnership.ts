@@ -8,6 +8,8 @@ export interface StatusContext {
   diff?: SemanticDiff;
   pending?: boolean;
   error?: boolean;
+  /** Why the engine could not read the file, for a file that is half typed. */
+  notReviewed?: string;
 }
 export type StatusSeverity = "warning" | "error";
 export interface StatusPresentation { text: string; tooltip: string; severity?: StatusSeverity; }
@@ -33,6 +35,13 @@ export function statusForOwner(
       text: background,
       tooltip: backgroundTooltip ? `IntentumDiff workspace review\n\n${backgroundTooltip}` : "IntentumDiff workspace review",
       severity: backgroundSeverity,
+    };
+  }
+  if (owner.notReviewed !== undefined && !owner.pending) {
+    return {
+      text: "IntentumDiff: not reviewed (syntax error)",
+      tooltip: `${owner.relativePath}\nComparison: ${owner.baseline}\n\n${owner.notReviewed}`,
+      severity: "warning",
     };
   }
   const settled = !owner.error && !owner.pending && owner.diff !== undefined;

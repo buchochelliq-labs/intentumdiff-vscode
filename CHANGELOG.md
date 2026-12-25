@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- One changed file with a syntax error no longer hides the review of the others. It is listed as
+  **not reviewed**, with the parser's message, and clicking it opens the plain diff. The status
+  bar says how many files were not reviewed. Needs a newer intentumdiff-python than 0.0.3b6.
+- The status bar no longer stays on "diffing" while the open file has a syntax error. It says
+  "not reviewed (syntax error)", with the parser's message in the tooltip. Half-typed files no
+  longer count towards pausing automatic reviews.
 - Groundwork for an extension that needs no Python: a VSIX per platform with the Rust engine
   inside. When the engine is inside, the welcome text and walkthrough no longer ask you to
   install one. These VSIXs are not published yet; their engines must be signed first.

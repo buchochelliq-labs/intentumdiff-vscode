@@ -60,6 +60,25 @@ export function incompleteMessage(diff: SemanticDiff | undefined): string | unde
   return incompleteReview(diff)?.message ?? INCOMPLETE_REVIEW_LABEL;
 }
 
+/**
+ * Why core did not review this file, when it marked it so: its syntax could not be read. The
+ * other files of the review are served as usual.
+ */
+export function notReviewedReason(diff: SemanticDiff | undefined): string | undefined {
+  if (diff?.metadata?.review_status !== "not_reviewed") {
+    return undefined;
+  }
+  const parserMessage = diff.metadata.plugin_error;
+  return typeof parserMessage === "string" && parserMessage
+    ? parserMessage
+    : diff.parse_errors?.[0] ?? "Invalid syntax";
+}
+
+/** The engine refused a single file because it could not read its syntax, not because it failed. */
+export function isSyntaxRefusal(code: string | undefined): boolean {
+  return code === "native_parse_incomplete" || code === "plugin_parse_error";
+}
+
 export function isEquivalentReview(diff: SemanticDiff | undefined): boolean {
   return reviewCompleteness(diff) === "equivalent";
 }

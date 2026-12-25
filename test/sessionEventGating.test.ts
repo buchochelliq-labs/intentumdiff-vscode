@@ -113,7 +113,7 @@ test("an obsolete request's error is suppressed before ownership checks; the cur
   client.handleLine(JSON.stringify({ op: "diff", seq: first, ok: false, error: { code: "cancelled", message: "cancelled" } }));
   assert.deepEqual(events, []);
   client.handleLine(JSON.stringify({ op: "diff", seq: second, ok: false, error: { code: "parse", message: "bad" } }));
-  assert.deepEqual(events, [{ kind: "error", seq: second, error: { code: "parse", message: "bad" } }]);
+  assert.deepEqual(events, [{ kind: "error", seq: second, livePath: "app.py", error: { code: "parse", message: "bad" } }]);
 
   const oldReview = client.review();
   client.review();

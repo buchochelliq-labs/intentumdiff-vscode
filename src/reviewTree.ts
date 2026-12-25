@@ -430,7 +430,7 @@ function fileDescription(file: ReviewFile): string {
     return "skipped";
   }
   if (file.status === "error") {
-    return "error";
+    return file.notReviewed ? "not reviewed" : "error";
   }
   if (file.status === "pending") {
     return "queued";
@@ -483,6 +483,9 @@ function compactFileDescription(file: ReviewFile, summary: ReviewSummary): strin
 }
 
 function fileIcon(file: ReviewFile): vscode.ThemeIcon {
+  if (file.notReviewed) {
+    return new vscode.ThemeIcon("warning", themeColor("intentumdiff.semanticChanges.incomplete"));
+  }
   if ((file.diff?.guardrail_violations?.length ?? 0) > 0 || file.status === "error") {
     return new vscode.ThemeIcon("shield", themeColor("intentumdiff.semanticChanges.guardrail"));
   }
@@ -612,7 +615,9 @@ function entryIcon(entry: ReviewEntry): vscode.ThemeIcon {
     return new vscode.ThemeIcon("circle-slash", themeColor("intentumdiff.semanticChanges.muted"));
   }
   if (entry.kind === "error") {
-    return new vscode.ThemeIcon("error", themeColor("intentumdiff.semanticChanges.guardrail"));
+    return entry.severity === "warning"
+      ? new vscode.ThemeIcon("warning", themeColor("intentumdiff.semanticChanges.incomplete"))
+      : new vscode.ThemeIcon("error", themeColor("intentumdiff.semanticChanges.guardrail"));
   }
   return new vscode.ThemeIcon("check", themeColor("intentumdiff.semanticChanges.ignoredStyle"));
 }

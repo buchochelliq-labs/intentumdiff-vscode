@@ -48,7 +48,8 @@ export type ClientEvent =
   | { kind: "review"; result: ReviewResultEnvelope }
   | { kind: "review_file"; result: ReviewFileEnvelope }
   | { kind: "asset_diff"; result: AssetDiffEnvelope }
-  | { kind: "error"; seq: number; error: { code: string; message: string } }
+  /** `livePath` names the file when the failed request was the live check of an open editor. */
+  | { kind: "error"; seq: number; livePath?: string; error: { code: string; message: string } }
   | { kind: "malformed"; message: string; line: string };
 
 export class JsonLineBuffer {
@@ -349,6 +350,7 @@ export class LiveServerClient {
       this.emit({
         kind: "error",
         seq,
+        ...(failed?.kind === "diff" && failed.purpose === "live" ? { livePath: failed.path } : {}),
         error: response.error ?? {
           code: "protocol_error",
           message: "IntentumDiff returned an unsuccessful response",
