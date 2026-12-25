@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import * as vm from "node:vm";
+import * as reviewModel from "../src/reviewModel";
 import { JSDOM } from "jsdom";
 import type { ReviewFile } from "../src/reviewModel";
 import { buildReviewPanelModel, renderPanelHtml } from "../src/reviewWebviewModel";
@@ -59,6 +60,7 @@ function controllerFor(reviewFile: Record<string, unknown>) {
     "./extensionSettings": { readLiveServerSettings: () => ({ ref: "HEAD" }), readDiffMode: () => "semanticOnly", readSemanticOnlyOptions: () => ({}) },
     "./reviewAssetDiffs": { isImageLikePath: () => false },
     "./mapper": { summarizeDiff: () => ({}) },
+    "./reviewModel": reviewModel,
   });
   const controller = new DiffSurfaceController({
     output: { appendLine() {} },
@@ -77,6 +79,17 @@ test("opening a file the engine failed on shows its plain native diff and says w
   assert.equal(h.opened[0][1].toString(), "intentumdiff-base:src/broken.ts");
   assert.equal(h.opened[0][2].toString(), "file:///ws/src/broken.ts");
   assert.match(h.messages[0], /couldn't review src\/broken\.ts \(Parse error at line 3\)\. Showing the plain diff\./u);
+});
+
+test("a renamed file the engine could not read opens beside its old version", async () => {
+  const at = { folderName: "ws", folderUri: "file:///ws", relativePath: "src/new.yaml" };
+  const h = controllerFor({ ...reviewModel.servedReviewFile(at, {
+    old_filename: "src/old.yaml", new_filename: "src/new.yaml", changes: [], change_groups: [], parse_errors: ["Unclosed list"],
+    metadata: { review_status: "not_reviewed", plugin_error: "Unclosed list" },
+  } as any) });
+  await h.controller.open({ folderUri: "file:///ws", relativePath: "src/new.yaml" });
+  assert.equal(h.opened[0][1].toString(), "intentumdiff-base:src/old.yaml");
+  assert.equal(h.opened[0][2].toString(), "file:///ws/src/new.yaml");
 });
 
 test("the engine status row still explains itself and opens no diff", async () => {

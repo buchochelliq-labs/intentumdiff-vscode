@@ -5,7 +5,7 @@
 import * as path from "path";
 import * as vscode from "vscode";
 import { l10n } from "./l10n";
-import { assertSafeRelativePath, baseRelativePathFor } from "./baseUri";
+import { assertSafeRelativePath } from "./baseUri";
 import type { BaseContentProvider } from "./baseContentProvider";
 import type { EmptyContentProvider } from "./emptyContentProvider";
 import {
@@ -26,7 +26,7 @@ import {
 import { diffToBaseDecorations, diffToModifiedDecorations, summarizeDiff } from "./mapper";
 import { isReviewStatusPath } from "./engineFailure";
 import { isImageLikePath } from "./reviewAssetDiffs";
-import type { ReviewFile } from "./reviewModel";
+import { reviewBasePath, type ReviewFile } from "./reviewModel";
 import type { OpenReviewPayload, ReviewTreeNode } from "./reviewTree";
 import { selectionTargetForDocument } from "./selectionRange";
 import type { SemanticOnlyContentProvider } from "./semanticOnlyContentProvider";
@@ -220,13 +220,13 @@ export class DiffSurfaceController {
     );
     const ref = readLiveServerSettings().ref;
     // Renamed/moved files: the base side is the OLD path, the modified side the new one.
+    const basePath = reviewBasePath(filePayload.relativePath, file);
     const baseUri = this.host.baseContentProvider.createUri({
       folderUri: filePayload.folderUri,
       ref,
-      relativePath: baseRelativePathFor(filePayload.relativePath, file?.diff),
+      relativePath: basePath,
       cacheNonce: this.host.resolvedCommitFor(filePayload.folderUri),
     });
-    const basePath = baseRelativePathFor(filePayload.relativePath, file?.diff);
     const label = basePath === filePayload.relativePath
       ? filePayload.relativePath
       : `${basePath} → ${filePayload.relativePath}`;

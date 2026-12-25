@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import * as vm from "node:vm";
+import * as reviewModel from "../src/reviewModel";
 import { baseRelativePathFor, gitShowArgs } from "../src/baseUri";
 
 // #124: renamed-file review reads the base from old_filename and the modified side from new_filename.
@@ -53,6 +54,7 @@ test("native open of a renamed review requests HEAD:old.js for the base, new.js 
     "./extensionSettings": { readLiveServerSettings: () => ({ ref: "HEAD" }), readDiffMode: () => "full", readSemanticOnlyOptions: () => ({}) },
     "./reviewAssetDiffs": { isImageLikePath: () => false },
     "./mapper": { summarizeDiff: () => ({}) },
+    "./reviewModel": reviewModel,
   });
   const diff = { old_filename: "old.js", new_filename: "new.js", changes: [], change_groups: [] };
   const controller = new DiffSurfaceController({

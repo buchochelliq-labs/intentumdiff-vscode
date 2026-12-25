@@ -92,6 +92,7 @@ import {
   isStyleOnlyReviewDiff,
   reviewEntriesForCrossFileChanges,
   notReviewedFile,
+  reviewBasePath,
   servedReviewFile,
   summarizeReviewWithCrossFile,
   unattributedParseErrors,
@@ -1779,12 +1780,14 @@ class PysdController implements vscode.Disposable {
     relativePath: string,
     pendingMessage: string,
   ): void {
-    this.reviewFiles.set(reviewKey(folder.uri.toString(), relativePath), {
+    const key = reviewKey(folder.uri.toString(), relativePath);
+    this.reviewFiles.set(key, {
       folderName: folder.name,
       folderUri: folder.uri.toString(),
       relativePath,
       status: "pending",
       pendingMessage,
+      basePath: reviewBasePath(relativePath, this.reviewFiles.get(key)),
     });
   }
 
@@ -2683,7 +2686,11 @@ class PysdController implements vscode.Disposable {
     if (request.generation !== this.reviewGeneration) {
       return true;
     }
-    const file = { folderName: folder.name, folderUri: request.folderUri, relativePath: request.relativePath };
+    const reviewed = this.reviewFiles.get(reviewKey(request.folderUri, request.relativePath));
+    const file = {
+      folderName: folder.name, folderUri: request.folderUri, relativePath: request.relativePath,
+      basePath: reviewBasePath(request.relativePath, reviewed),
+    };
     const unreadable = isSyntaxRefusal(code);
     if (!unreadable) {
       // A half-typed file is not a failing engine, so it does not count towards pausing retries.
