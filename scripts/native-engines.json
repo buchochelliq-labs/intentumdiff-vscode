@@ -1,0 +1,30 @@
+{
+  "run": 51750674785,
+  "server_commit": "604db50db17048b8bd08f6087725c53a8085af71",
+  "artifacts": {
+    "darwin-arm64": {
+      "id": 17838352483,
+      "sha256": "fec52cad71a785dc59d1ef4053498b846ac5dadcdc8c651aacf9d8ab9cfbcbcb"
+    },
+    "darwin-x64": {
+      "id": 17838585391,
+      "sha256": "4350fae88a126fa37afd576a185e42e56842a11cc1c296fdf5708fc15f4b2e61"
+    },
+    "linux-arm64": {
+      "id": 17834829259,
+      "sha256": "9749253fc36750be977d58854e03f3b5b270cbb3549b4abc4143cb8a7e8692b6"
+    },
+    "linux-x64": {
+      "id": 17836065052,
+      "sha256": "211ab2a0343e83d7d3c9736620b4d4a5f789d7c564978d67caa4797aed057878"
+    },
+    "win32-arm64": {
+      "id": 17835995499,
+      "sha256": "dc20e198e5eae649625ae9b5dcfb36b277b669262b9e97b7b22442bab7022fef"
+    },
+    "win32-x64": {
+      "id": 17834289799,
+      "sha256": "ad88f03192896fc322e6a82517fee7e3964f9ac57bb00b73b68137955046347a"
+    }
+  }
+}
