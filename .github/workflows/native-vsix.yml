@@ -57,10 +57,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SPLIT_REPO_TOKEN || github.token }}
           TARGET: ${{ matrix.target }}
+        # Kept outside the checkout: vsce packs every file it finds there.
         run: |
+          cd "$RUNNER_TEMP"
           read -r id sha256 < <(python -c "
           import json, os
-          pin = json.load(open('scripts/native-engines.json'))['artifacts'][os.environ['TARGET']]
+          pin = json.load(open(os.path.join(os.environ['GITHUB_WORKSPACE'], 'scripts/native-engines.json')))['artifacts'][os.environ['TARGET']]
           print(pin['id'], pin['sha256'])" | tr -d '\r')
           gh api "repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/$id/zip" > engine.zip
           python - "$sha256" <<'PY'
@@ -68,13 +70,13 @@ jobs:
           actual = hashlib.sha256(open("engine.zip", "rb").read()).hexdigest()
           if actual != sys.argv[1]:
               raise SystemExit(f"engine archive checksum mismatch: {actual}")
-          zipfile.ZipFile("engine.zip").extractall(".native-engine")
+          zipfile.ZipFile("engine.zip").extractall("native-engine")
           PY
       - name: Build
         run: |
           npm ci
           npm run compile
-          python scripts/package_native_vsix.py build .native-engine --target ${{ matrix.target }} --output artifacts/native-vsix
+          python scripts/package_native_vsix.py build "$RUNNER_TEMP/native-engine" --target ${{ matrix.target }} --output artifacts/native-vsix
       - name: Compare one edit in every language, without Python
         run: python scripts/package_native_vsix.py smoke artifacts/native-vsix/*.vsix --target ${{ matrix.target }}
       - name: Install it in a clean VS Code and review a change

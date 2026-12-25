@@ -113,6 +113,13 @@ class PackageNativeVsix(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not executable"):
             p.check_vsix(vsix(self.root, "linux-x64", engine_files("linux-x64"), mode=0o644), "linux-x64")
 
+    def test_a_packed_download_is_refused(self):
+        path = vsix(self.root, "linux-x64", engine_files("linux-x64"))
+        with zipfile.ZipFile(path, "a") as archive:
+            archive.writestr("extension/engine.zip", b"PK")
+        with self.assertRaisesRegex(ValueError, "engine.zip"):
+            p.check_vsix(path, "linux-x64")
+
     def test_a_missing_parser_is_refused(self):
         files = engine_files("linux-x64")
         del files["wasm/python_parser.wasm"]

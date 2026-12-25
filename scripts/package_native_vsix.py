@@ -148,6 +148,9 @@ def check_engine(files, target):
 def check_vsix(path, target=None):
     with zipfile.ZipFile(path) as archive:
         infos = {info.filename: info for info in archive.infolist()}
+        packed = sorted(n for n in infos if n.lower().endswith((".zip", ".gz", ".vsix", ".whl")))
+        if packed:
+            raise ValueError(f"build downloads were packed into the VSIX: {packed}")
         names = [name for name in infos if name.startswith("extension/native/")]
         manifest = archive.read("extension.vsixmanifest").decode("utf-8")
         if target is None:
