@@ -180,8 +180,8 @@ INTENTUMDIFF_TEST_IMPACT_ENGINE=/path/to/intentumdiff npm run test:impact
 ```
 
 Opens a small Python project in a real VS Code, checks the Impact view, follows a place and
-fixes a caller. It needs an engine that serves the `impact` live operation, which no published
-version does yet, so CI does not run it. `INTENTUMDIFF_TEST_SCREENSHOT=/path/to/view.png`
+fixes a caller. It needs an engine that serves the `impact` live operation:
+intentumdiff-python 0.0.3b6 or newer. `INTENTUMDIFF_TEST_SCREENSHOT=/path/to/view.png`
 also saves a picture (Linux, with ImageMagick).
 
 To test a self-contained VSIX instead, set `INTENTUMDIFF_TEST_VSIX=/path/to/file.vsix` (and not

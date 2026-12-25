@@ -9,17 +9,16 @@
   parameters, and beneath each the places that use it. Imports that will fail come first.
   Expand a place to see what uses it in turn, and click any place to open it at its line. It
   works from saved files, refreshes with the review, and names what it could not follow.
-  Python only for now. The view appears only with an engine that serves the graph, which no
-  released version does yet.
+  Python only for now. It needs intentumdiff-python 0.0.3b6 or newer.
 - **Check for leftover uses** on a renamed function, method or type (above the declaration, in
   the hover and in the lightbulb menu). It lists the places in the repository that still say
   the old name, leaving out those your editor's language support shows belong to a different
   symbol of the same name, and says how many uses of the new name it confirmed. It runs only
   when you click it, on your machine; without language support for the file it is a text search
-  and says so. The engine makes the decision, so the action appears only with an engine that
-  supports it, which no released version does yet.
+  and says so. The engine makes the decision; it needs intentumdiff-python
+  0.0.3b6 or newer.
 
-## 0.0.6 — pre-release (unreleased)
+## 0.0.6 — 2026-12-25 (pre-release)
 
 Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-python
 `0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
