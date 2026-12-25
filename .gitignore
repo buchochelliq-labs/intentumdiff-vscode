@@ -19,3 +19,6 @@ vendor/
 Thumbs.db
 *.swp
 .idea/
+
+# Native engine staged for a per-platform VSIX (scripts/package_native_vsix.py)
+/native/

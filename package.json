@@ -46,6 +46,7 @@
         "steps": [
           {
             "id": "intentumdiff.gettingStarted.installEngine",
+            "when": "!intentumdiff.engineBundled",
             "title": "%walkthrough.intentumdiff.gettingStarted.installEngine.title%",
             "description": "%walkthrough.intentumdiff.gettingStarted.installEngine.description%",
             "media": {
@@ -558,12 +559,22 @@
       {
         "view": "intentumdiff.review",
         "contents": "%viewsWelcome.intentumdiff.review%",
-        "when": "!intentumdiff.noGitRepository"
+        "when": "!intentumdiff.noGitRepository && !intentumdiff.engineBundled"
+      },
+      {
+        "view": "intentumdiff.review",
+        "contents": "%viewsWelcome.intentumdiff.review.engineBundled%",
+        "when": "!intentumdiff.noGitRepository && intentumdiff.engineBundled"
       },
       {
         "view": "intentumdiff.semanticChanges",
         "contents": "%viewsWelcome.intentumdiff.semanticChanges%",
-        "when": "!intentumdiff.noGitRepository"
+        "when": "!intentumdiff.noGitRepository && !intentumdiff.engineBundled"
+      },
+      {
+        "view": "intentumdiff.semanticChanges",
+        "contents": "%viewsWelcome.intentumdiff.semanticChanges.engineBundled%",
+        "when": "!intentumdiff.noGitRepository && intentumdiff.engineBundled"
       },
       {
         "view": "intentumdiff.review",
@@ -1252,7 +1263,7 @@
     "@types/jsdom": "^28.0.3",
     "@types/node": "^20.12.12",
     "@types/vscode": "^1.90.0",
-    "@vscode/test-electron": "^2.5.2",
+    "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "jsdom": "^29.1.1",
     "ovsx": "1.4.0",
