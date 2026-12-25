@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.0.7 — pre-release (unreleased)
+
+Ships on the pre-release channel, like 0.0.6. It is tested with the released
+intentumdiff-python `0.0.3b6` (core `357dee9`) and the matching native live server. It shows what
+a change affects elsewhere, finds what a rename left behind, and keeps reviewing when one file
+has a syntax error.
 
 - A changed signature is no longer described as "behavior preserved". It now says to check the call
   sites, in the panel, the release notes and above the code.
