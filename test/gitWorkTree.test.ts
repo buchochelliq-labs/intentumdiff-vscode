@@ -62,6 +62,6 @@ test("the extension starts no engine outside git, and the Changes view explains 
     const noGit = entries.find((entry) => entry.when === "intentumdiff.noGitRepository");
     assert.ok(noGit, `${view} has a not-a-repository welcome`);
     assert.match(noGit.contents, /\(command:git\.init\)/u);
-    assert.ok(entries.filter((entry) => entry !== noGit).every((entry) => entry.when === "!intentumdiff.noGitRepository"));
+    assert.ok(entries.filter((entry) => entry !== noGit).every((entry) => entry.when?.startsWith("!intentumdiff.noGitRepository")));
   }
 });

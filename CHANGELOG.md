@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Groundwork for an extension that needs no Python: a VSIX per platform with the Rust engine
+  inside. When the engine is inside, the welcome text and walkthrough no longer ask you to
+  install one. These VSIXs are not published yet; their engines must be signed first.
 - **Impact** view, under Semantic Changes: what your change deleted, renamed or gave new
   parameters, and beneath each the places that use it. Imports that will fail come first.
   Expand a place to see what uses it in turn, and click any place to open it at its line. It

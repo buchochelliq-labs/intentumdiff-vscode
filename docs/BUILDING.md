@@ -184,6 +184,10 @@ fixes a caller. It needs an engine that serves the `impact` live operation, whic
 version does yet, so CI does not run it. `INTENTUMDIFF_TEST_SCREENSHOT=/path/to/view.png`
 also saves a picture (Linux, with ImageMagick).
 
+To test a self-contained VSIX instead, set `INTENTUMDIFF_TEST_VSIX=/path/to/file.vsix` (and not
+the engine variable). It is installed into a new profile with default settings and only git on
+the PATH. `python3 scripts/package_native_vsix.py --help` shows how to build one.
+
 ## Native runtime candidate
 
 The current Linux x64 test artifact comes from [native-server run 50921703428](https://github.com/buchochelliq-labs/intentumdiff-live-server/actions/runs/50921703428)

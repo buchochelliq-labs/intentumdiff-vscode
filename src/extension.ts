@@ -35,6 +35,7 @@ import {
 } from "./extensionSettings";
 import { BASE_SCHEME, assertSafeRelativePath, baseRelativePathFor, decodeBaseIdentity } from "./baseUri";
 import {
+  bundledLiveServerPath,
   buildLiveServerArgs,
   buildLiveServerEnv,
   readTrustedExecutable,
@@ -391,6 +392,9 @@ class PysdController implements vscode.Disposable {
   }
 
   activate(): void {
+    // With an engine inside the extension there is nothing to install, so onboarding does not ask.
+    void vscode.commands.executeCommand("setContext", "intentumdiff.engineBundled",
+      bundledLiveServerPath(this.context.extensionPath) !== undefined);
     this.status.show();
     this.closeStaleBaseDirectoryTabs();
     this.intentLlmExplainer = new IntentLlmExplainer(this.context.secrets, this.context.globalState, (line) => this.output.appendLine(line));

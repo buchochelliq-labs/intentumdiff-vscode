@@ -6,10 +6,10 @@
   Marketplace AND Open VSX; confirm the repo URL resolves; keep `intentumdiff.*` command/setting
   compatibility for the first public release; re-run the release dry run after any manifest or
   README changes.
-- **VSIX contents**: compiled extension and review assets. The current package uses an
+- **VSIX contents**: compiled extension and review assets. The published package uses an
   externally installed IntentumDiff Python/CLI runtime backed by Rust. It does not bundle
   Python, a native live-server binary, or parser components. Verify setup and recovery
-  against the external candidate runtime; future runtime bundling is separate work.
+  against the external candidate runtime; self-contained VSIXs are described below.
 - **Gates before any publish**: lint + both test suites green, the release-media manifest
   gate valid, and the listing preflight (catches marketplace name collisions).
 - Marketplace collateral (icon, banner, demo media, changelog, support, license) ships from
@@ -46,6 +46,18 @@ Still a **human** step for each candidate, and not claimed by any automated job:
 If a `min-engine` leg fails because of a missing API, either stop using that API or raise
 `engines.vscode` to the lowest version that passes. Then update the leg's `vscode` value
 (`test/certificationContract.test.ts` keeps them in sync).
+
+## Self-contained VSIXs (#21): built, not published
+
+`native-vsix.yml` builds one VSIX per platform from the live-server run pinned in
+`scripts/native-engines.json`, and on each platform compares one edit in every language with no
+Python on the PATH. On x64 it also installs the VSIX in a clean VS Code and reviews a change.
+The PowerShell parser is left out of `win32-arm64`, where compiling it aborts the process;
+PowerShell files are compared as text there, and packaging fails if the parser is present.
+
+`publish.yml` still publishes the universal VSIX only. Before the others ship: sign the
+Windows engines, sign and notarise the macOS engines (#38), then repackage from the signed
+files, scan each VSIX, and publish all of them and the universal one under one version.
 
 ## Two ways to release
 

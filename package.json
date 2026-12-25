@@ -46,6 +46,7 @@
         "steps": [
           {
             "id": "intentumdiff.gettingStarted.installEngine",
+            "when": "!intentumdiff.engineBundled",
             "title": "%walkthrough.intentumdiff.gettingStarted.installEngine.title%",
             "description": "%walkthrough.intentumdiff.gettingStarted.installEngine.description%",
             "media": {
@@ -558,12 +559,22 @@
       {
         "view": "intentumdiff.review",
         "contents": "%viewsWelcome.intentumdiff.review%",
-        "when": "!intentumdiff.noGitRepository"
+        "when": "!intentumdiff.noGitRepository && !intentumdiff.engineBundled"
+      },
+      {
+        "view": "intentumdiff.review",
+        "contents": "%viewsWelcome.intentumdiff.review.engineBundled%",
+        "when": "!intentumdiff.noGitRepository && intentumdiff.engineBundled"
       },
       {
         "view": "intentumdiff.semanticChanges",
         "contents": "%viewsWelcome.intentumdiff.semanticChanges%",
-        "when": "!intentumdiff.noGitRepository"
+        "when": "!intentumdiff.noGitRepository && !intentumdiff.engineBundled"
+      },
+      {
+        "view": "intentumdiff.semanticChanges",
+        "contents": "%viewsWelcome.intentumdiff.semanticChanges.engineBundled%",
+        "when": "!intentumdiff.noGitRepository && intentumdiff.engineBundled"
       },
       {
         "view": "intentumdiff.review",
