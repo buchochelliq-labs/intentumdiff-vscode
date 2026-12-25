@@ -1,5 +1,6 @@
 import type {
   ChangeGroup,
+  CommitDiff,
   CrossFileChange,
   GuardrailViolation,
   NodePosition,
@@ -19,6 +20,7 @@ import {
   incompleteMessage,
   incompleteSourceRanges,
   isEquivalentReview,
+  notReviewedReason,
   rangeLines,
 } from "./reviewCompleteness";
 
@@ -50,6 +52,8 @@ export interface ReviewFile {
   status: ReviewFileStatus;
   diff?: SemanticDiff;
   error?: string;
+  /** The error is that the engine could not read this file's syntax; the review itself ran. */
+  notReviewed?: boolean;
   pendingMessage?: string;
   skippedReason?: string;
 }
@@ -113,6 +117,8 @@ export interface ReviewSummary {
   readyCount: number;
   skippedCount: number;
   errorCount: number;
+  /** Files whose syntax the engine could not read; not in `errorCount`. */
+  notReviewedCount: number;
   guardrailCount: number;
   crossFileChangeCount: number;
   immutableCount: number;
@@ -124,6 +130,33 @@ export interface ReviewSummary {
   cleanCount: number;
 }
 
+/** The entry of a file the engine served. One it could not read shows as not reviewed, without
+ *  the text comparison that came with it: that is not a review of its changes. */
+export function servedReviewFile(
+  file: Pick<ReviewFile, "folderName" | "folderUri" | "relativePath">,
+  diff: SemanticDiff,
+): ReviewFile {
+  const reason = notReviewedReason(diff);
+  return reason === undefined
+    ? { ...file, status: "ready", diff }
+    : notReviewedFile(file, reason);
+}
+
+export function notReviewedFile(
+  file: Pick<ReviewFile, "folderName" | "folderUri" | "relativePath">,
+  reason: string,
+): ReviewFile {
+  return { ...file, status: "error", notReviewed: true, error: `${file.relativePath}: not reviewed. ${reason}` };
+}
+
+/** The review's parse errors that no file's own entry already shows. */
+export function unattributedParseErrors(commitDiff: CommitDiff): string[] {
+  const shown = (commitDiff.file_diffs ?? [])
+    .filter((diff) => notReviewedReason(diff) !== undefined)
+    .map((diff) => `${diff.new_filename || diff.old_filename}: `);
+  return (commitDiff.parse_errors ?? []).filter((error) => !shown.some((prefix) => error.startsWith(prefix)));
+}
+
 export function summarizeReview(files: ReviewFile[]): ReviewSummary {
   const summary: ReviewSummary = {
     // The synthetic `.intentumdiff-review` placeholder (review-level status/error carrier) is not
@@ -132,6 +165,7 @@ export function summarizeReview(files: ReviewFile[]): ReviewSummary {
     readyCount: 0,
     skippedCount: 0,
     errorCount: 0,
+    notReviewedCount: 0,
     guardrailCount: 0,
     crossFileChangeCount: 0,
     immutableCount: 0,
@@ -148,7 +182,7 @@ export function summarizeReview(files: ReviewFile[]): ReviewSummary {
       continue;
     }
     if (file.status === "error") {
-      summary.errorCount += 1;
+      summary[file.notReviewed ? "notReviewedCount" : "errorCount"] += 1;
       continue;
     }
     if (file.status !== "ready") {
@@ -220,7 +254,7 @@ export function reviewEntriesForFile(file: ReviewFile): ReviewEntry[] {
     return [{
       kind: "error",
       label: file.error ?? "Diff failed",
-      severity: "error",
+      severity: file.notReviewed ? "warning" : "error",
     }];
   }
   if (file.status === "pending") {
@@ -678,7 +712,7 @@ function fileGroupRank(group: ReviewFileGroup): number {
   if (group.summary.semanticChangeCount > 0 || group.summary.incompleteCount > 0) {
     return 1;
   }
-  if (group.summary.errorCount > 0) {
+  if (group.summary.errorCount > 0 || group.summary.notReviewedCount > 0) {
     return 2;
   }
   if (group.summary.skippedCount > 0) {

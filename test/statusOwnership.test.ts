@@ -24,3 +24,11 @@ test("comparison without a result is pending or error, never another file's succ
   assert.equal(statusForOwner("IntentumDiff: clean", { relativePath: "a", baseline: "HEAD" }).text, "IntentumDiff: review pending");
   assert.equal(statusForOwner("IntentumDiff: clean", { relativePath: "a", baseline: "HEAD", error: true }).text, "IntentumDiff: review error");
 });
+test("a half-typed file says it is not reviewed, instead of diffing for as long as it is broken", () => {
+  const live = { relativePath: "cart.js", baseline: "live file", notReviewed: "cart.js: Incomplete or invalid syntax" };
+  const status = statusForOwner("IntentumDiff: review 2 changes", undefined, live);
+  assert.equal(status.text, "IntentumDiff: not reviewed (syntax error)");
+  assert.equal(status.severity, "warning");
+  assert.match(status.tooltip, /Incomplete or invalid syntax/);
+  assert.equal(statusForOwner("", undefined, { ...live, pending: true }).text, "IntentumDiff: diffing");
+});

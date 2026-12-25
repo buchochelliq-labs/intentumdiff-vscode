@@ -99,6 +99,7 @@
   "IntentumDiff: reviewing {0} pending": "IntentumDiff: reviewing {0} pending",
   "IntentumDiff: review {0} guardrail": "IntentumDiff: review {0} guardrail",
   "IntentumDiff: review {0} error": "IntentumDiff: review {0} error",
+  "$(warning) IntentumDiff: {0} not reviewed": "$(warning) IntentumDiff: {0} not reviewed",
   "IntentumDiff: review {0} cross-file": "IntentumDiff: review {0} cross-file",
   "$(warning) IntentumDiff: review {0} incomplete": "$(warning) IntentumDiff: review {0} incomplete",
   "IntentumDiff: review {0} changes": "IntentumDiff: review {0} changes",

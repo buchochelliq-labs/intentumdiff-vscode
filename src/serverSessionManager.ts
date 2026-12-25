@@ -54,6 +54,8 @@ export interface ServerSessionHost {
   onIncrementalReviewError(folder: vscode.WorkspaceFolder, seq: number, message: string, code?: string): boolean;
   /** Return true when the error belonged to a perceptual asset request. */
   onAssetDiffError(folder: vscode.WorkspaceFolder, seq: number, message: string): boolean;
+  /** The live check of an open editor failed, usually because the file is half typed. */
+  onLiveDiffError(folder: vscode.WorkspaceFolder, path: string, error: { code: string; message: string }): void;
   onProtocolError(error: { code: string; message: string }): void;
   onFailure(folder: vscode.WorkspaceFolder, details: LiveServerFailureDetails): Promise<void>;
 }
@@ -230,6 +232,10 @@ export class ServerSessionManager {
         // An asset request that failed must be released from the client's in-flight map, or a
         // later response reusing the seq would be dropped as unknown.
         client.forgetAssetDiff(event.seq);
+        if (event.livePath !== undefined) {
+          this.host.onLiveDiffError(folder, event.livePath, event.error);
+          return;
+        }
         if (
           !this.host.onReviewError(folder, event.seq, event.error.message, event.error.code)
           && !this.host.onIncrementalReviewError(folder, event.seq, event.error.message, event.error.code)

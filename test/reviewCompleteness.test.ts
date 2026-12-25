@@ -12,7 +12,14 @@ import {
   runBugReportFlow,
   type BugReportUi,
 } from "../src/reviewCompleteness";
-import { reviewEntriesForFile, summarizeReview, tooltipForReviewFile, type ReviewFile } from "../src/reviewModel";
+import {
+  reviewEntriesForFile,
+  servedReviewFile,
+  summarizeReview,
+  tooltipForReviewFile,
+  unattributedParseErrors,
+  type ReviewFile,
+} from "../src/reviewModel";
 import {
   buildReviewPanelModel,
   isReviewWebviewMessage,
@@ -330,4 +337,33 @@ test("incomplete review: release notes (tab and Markdown export) show core's mes
   assert.doesNotMatch(markdown, /No behavior-facing changes detected/u);
   // Older wheels and complete reviews keep the old empty line.
   assert.match(releaseNotesToMarkdown(buildReleaseNotes(legacyEmptyDiff())), /No behavior-facing changes detected/u);
+});
+
+test("a file the engine could not read is not reviewed, and the others are unaffected", () => {
+  const broken: SemanticDiff = {
+    old_filename: "config.yaml", new_filename: "config.yaml", language: "yaml",
+    changes: [{ change_type: "MODIFICATION" }] as SemanticDiff["changes"], change_groups: [], guardrail_violations: [],
+    is_fallback: true, parse_errors: ["The parser could not read this input"],
+    metadata: { review_status: "not_reviewed", plugin_error: "Unclosed list" },
+    has_semantic_changes: true, is_style_only: false,
+  };
+  const good: SemanticDiff = { ...broken, new_filename: "app.py", is_fallback: false, parse_errors: [], metadata: {} };
+  const at = (relativePath: string) => ({ folderName: "ws", folderUri: "file:///ws", relativePath });
+
+  const file = servedReviewFile(at("config.yaml"), broken);
+  assert.equal(file.error, "config.yaml: not reviewed. Unclosed list");
+  assert.equal(file.diff, undefined, "its text comparison is not a review of its changes");
+  assert.deepEqual(reviewEntriesForFile(file).map((entry) => [entry.label, entry.severity]), [[file.error, "warning"]]);
+  assert.ok(tooltipForReviewFile(file).includes("Unclosed list"));
+
+  const other = servedReviewFile(at("app.py"), good);
+  assert.equal(other.status, "ready");
+  const summary = summarizeReview([file, other]);
+  assert.deepEqual([summary.notReviewedCount, summary.errorCount, summary.readyCount, summary.semanticChangeCount], [1, 0, 1, 1]);
+
+  // Only an error that no file shows needs the review's own row.
+  const commit = { old_ref: "HEAD", new_ref: "", file_diffs: [broken, good] };
+  assert.deepEqual(unattributedParseErrors({ ...commit, parse_errors: ["config.yaml: Unclosed list"] }), []);
+  assert.deepEqual(unattributedParseErrors({ ...commit, parse_errors: ["x.py: boom"] }), ["x.py: boom"]);
+  assert.deepEqual(unattributedParseErrors(commit), []);
 });

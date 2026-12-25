@@ -368,6 +368,7 @@ const EMPTY_SUMMARY: ReviewSummary = {
   readyCount: 0,
   skippedCount: 0,
   errorCount: 0,
+  notReviewedCount: 0,
   guardrailCount: 0,
   crossFileChangeCount: 0,
   immutableCount: 0,

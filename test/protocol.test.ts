@@ -235,3 +235,17 @@ test("server error responses are emitted without throwing", () => {
     error: { code: "invalid_path", message: "bad path" },
   });
 });
+
+test("a failed live check names its file, and a failed review request does not", () => {
+  const client = new LiveServerClient(new FakeTransport());
+  const events: ClientEvent[] = [];
+  client.onEvent((event) => events.push(event));
+  const live = client.diff("cart.js", "function add(", { purpose: "live" });
+  const review = client.diff("cart.js", "function add(", { purpose: "review" });
+  const error = { code: "native_parse_incomplete", message: "cart.js: Incomplete or invalid syntax" };
+  for (const seq of [live, review]) client.handleLine(JSON.stringify({ op: "diff", seq, ok: false, error }));
+  assert.deepEqual(events, [
+    { kind: "error", seq: live, livePath: "cart.js", error },
+    { kind: "error", seq: review, error },
+  ]);
+});

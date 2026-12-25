@@ -8,7 +8,7 @@ import * as vscode from "vscode";
 import { l10n } from "./l10n";
 import { BaseContentProvider } from "./baseContentProvider";
 import { reportIncompleteReview } from "./incompleteReport";
-import { incompleteMessage, incompleteReview } from "./reviewCompleteness";
+import { incompleteMessage, isSyntaxRefusal, incompleteReview } from "./reviewCompleteness";
 import { ReviewTelemetryService } from "./reviewTelemetryService";
 import { ServerSessionManager, type LiveServerFailureDetails, type ServerSession } from "./serverSessionManager";
 import {
@@ -91,7 +91,10 @@ import {
   normalizeReviewFileGroupingMode,
   isStyleOnlyReviewDiff,
   reviewEntriesForCrossFileChanges,
+  notReviewedFile,
+  servedReviewFile,
   summarizeReviewWithCrossFile,
+  unattributedParseErrors,
   shouldInvalidateOnCommitReviewFailure,
   type ReviewCrossFileEntry,
   type ReviewFile,
@@ -244,6 +247,8 @@ class PysdController implements vscode.Disposable {
   private workspaceStatusSeverity: StatusSeverity | undefined;
   private endReviewProgressFn: (() => void) | undefined;
   private readonly pendingLiveStatus = new Set<string>();
+  /** Open files whose last live check failed, and how. */
+  private readonly liveFailures = new Map<string, { code: string; message: string }>();
   private readonly reviewTree = new SemanticReviewTreeProvider();
   private readonly impactTree = new ImpactTreeProvider();
   private impactView: vscode.TreeView<unknown> | undefined;
@@ -377,6 +382,7 @@ class PysdController implements vscode.Disposable {
       onIncrementalReviewError: (folder, seq, message, code) =>
         this.handleIncrementalReviewError(folder, seq, message, code),
       onAssetDiffError: (folder, seq, message) => this.handleAssetDiffError(folder, seq, message),
+      onLiveDiffError: (folder, relativePath, error) => this.handleLiveDiffError(folder, relativePath, error),
       onProtocolError: (error) => this.handleProtocolError(error),
       onFailure: (folder, details) => this.notifyLiveServerFailure(folder, details),
     });
@@ -638,6 +644,7 @@ class PysdController implements vscode.Disposable {
       workspaceFileWatcher.onDidChange((uri) => this.scheduleReviewRefreshForKnownFileChange(uri)),
       vscode.workspace.onDidCloseTextDocument((document) => {
         this.pendingLiveStatus.delete(document.uri.toString());
+        this.liveFailures.delete(document.uri.toString());
         this.clearDocumentVisuals(document.uri);
       }),
       vscode.workspace.onDidCreateFiles(() => this.scheduleReviewRefresh("file create")),
@@ -1680,6 +1687,7 @@ class PysdController implements vscode.Disposable {
     this.intentCodeLens.refresh();
     this.intentInlayHints.refresh();
     this.pendingLiveStatus.delete(uri.toString());
+    this.liveFailures.delete(uri.toString());
     // An already-open native comparison of this working file against the same
     // baseline must show this result too, not the diff it was opened with.
     this.reconcileOpenComparisons(folder.uri.toString(), result.path, diff);
@@ -2566,13 +2574,7 @@ class PysdController implements vscode.Disposable {
     if (relativePath === ".intentumdiff-review" || relativePath === "unknown") {
       return;
     }
-    const reviewFile: ReviewFile = {
-      folderName: folder.name,
-      folderUri,
-      relativePath,
-      status: "ready",
-      diff: result.fileDiff,
-    };
+    const reviewFile = servedReviewFile({ folderName: folder.name, folderUri, relativePath }, result.fileDiff);
     this.reviewFiles.set(reviewKey(folderUri, relativePath), reviewFile);
     this.reconcileOpenComparisons(folderUri, relativePath, result.fileDiff);
     let streamed = this.streamedReviewFiles.get(folderUri);
@@ -2681,14 +2683,16 @@ class PysdController implements vscode.Disposable {
     if (request.generation !== this.reviewGeneration) {
       return true;
     }
-    this.recordReviewFailure(message, code);
-    this.reviewFiles.set(reviewKey(request.folderUri, request.relativePath), {
-      folderName: folder.name,
-      folderUri: request.folderUri,
-      relativePath: request.relativePath,
-      status: "error",
-      error: message,
-    });
+    const file = { folderName: folder.name, folderUri: request.folderUri, relativePath: request.relativePath };
+    const unreadable = isSyntaxRefusal(code);
+    if (!unreadable) {
+      // A half-typed file is not a failing engine, so it does not count towards pausing retries.
+      this.recordReviewFailure(message, code);
+    }
+    const prefix = `${request.relativePath}: `;
+    this.reviewFiles.set(reviewKey(request.folderUri, request.relativePath), unreadable
+      ? notReviewedFile(file, message.startsWith(prefix) ? message.slice(prefix.length) : message)
+      : { ...file, status: "error", error: message });
     this.updateReviewTree();
     this.finishReviewIfIdle();
     return true;
@@ -2784,25 +2788,23 @@ class PysdController implements vscode.Disposable {
     this.reviewFiles.delete(reviewKey(folderUri, ".intentumdiff-review"));
     for (const diff of commitDiff.file_diffs ?? []) {
       const relativePath = diff.new_filename || diff.old_filename || "unknown";
-      this.reviewFiles.set(reviewKey(folderUri, relativePath), {
-        folderName: folder.name,
-        folderUri,
-        relativePath,
-        status: "ready",
-        diff,
-      });
+      this.reviewFiles.set(
+        reviewKey(folderUri, relativePath),
+        servedReviewFile({ folderName: folder.name, folderUri, relativePath }, diff),
+      );
       this.reconcileOpenComparisons(folderUri, relativePath, diff);
       if (!streamed?.has(relativePath)) {
         this.telemetry.recordFuelTelemetry(folderUri, relativePath, diff);
       }
     }
-    if ((commitDiff.parse_errors?.length ?? 0) > 0) {
+    const reviewErrors = unattributedParseErrors(commitDiff);
+    if (reviewErrors.length > 0) {
       this.reviewFiles.set(reviewKey(folderUri, ".intentumdiff-review"), {
         folderName: folder.name,
         folderUri,
         relativePath: ".intentumdiff-review",
         status: "error",
-        error: commitDiff.parse_errors?.slice(0, 5).join("\n"),
+        error: reviewErrors.slice(0, 5).join("\n"),
       });
     }
     this.reviewCrossFileEntries.push(...reviewEntriesForCrossFileChanges(
@@ -2965,6 +2967,15 @@ class PysdController implements vscode.Disposable {
       this.setWorkspaceStatus(l10n.t("IntentumDiff: review {0} guardrail", summary.guardrailCount), undefined, "warning");
     } else if (summary.errorCount > 0) {
       this.setWorkspaceStatus(l10n.t("IntentumDiff: review {0} error", summary.errorCount), undefined, "error");
+    } else if (summary.notReviewedCount > 0) {
+      const reasons = [...this.reviewFiles.values()]
+        .filter((file) => file.notReviewed)
+        .map((file) => file.error);
+      this.setWorkspaceStatus(
+        l10n.t("$(warning) IntentumDiff: {0} not reviewed", summary.notReviewedCount),
+        reasons.join("\n\n"),
+        "warning",
+      );
     } else if (summary.crossFileChangeCount > 0) {
       this.setWorkspaceStatus(l10n.t("IntentumDiff: review {0} cross-file", summary.crossFileChangeCount));
     } else if (summary.incompleteCount > 0) {
@@ -3071,6 +3082,7 @@ class PysdController implements vscode.Disposable {
     this.decorations.clearAll();
     this.liveIntentContexts.clear();
     this.pendingLiveStatus.clear();
+    this.liveFailures.clear();
     this.intentCodeLens.refresh();
     this.intentInlayHints.refresh();
   }
@@ -3158,7 +3170,15 @@ class PysdController implements vscode.Disposable {
       : native ? { relativePath: native.relativePath, baseline: "Git review", diff: native.diff } : undefined;
     const uri = vscode.window.activeTextEditor?.document.uri.toString();
     const context = uri ? this.liveIntentContexts.get(uri) : undefined;
-    const live: StatusContext | undefined = context
+    const failure = uri ? this.liveFailures.get(uri) : undefined;
+    const live: StatusContext | undefined = failure && uri
+      ? {
+        relativePath: vscode.window.activeTextEditor!.document.uri.fsPath,
+        baseline: "live file",
+        pending: this.pendingLiveStatus.has(uri),
+        ...(isSyntaxRefusal(failure.code) ? { notReviewed: failure.message } : { error: true }),
+      }
+      : context
       ? { ...context, baseline: "live file", pending: this.pendingLiveStatus.has(uri!) }
       : uri && this.pendingLiveStatus.has(uri) ? { relativePath: vscode.window.activeTextEditor!.document.uri.fsPath, baseline: "live file", pending: true } : undefined;
     const presentation = statusForOwner(this.workspaceStatus, comparison, live, this.workspaceStatusTooltip, this.workspaceStatusSeverity);
@@ -3211,6 +3231,20 @@ class PysdController implements vscode.Disposable {
   private clearDocumentVisuals(uri: vscode.Uri): void {
     this.diagnostics.delete(uri);
     this.decorations.clearUri(uri);
+  }
+
+  /** A failed live check is an answer: without this the status bar kept saying "diffing". */
+  private handleLiveDiffError(
+    folder: vscode.WorkspaceFolder,
+    relativePath: string,
+    error: { code: string; message: string },
+  ): void {
+    const uri = vscode.Uri.file(path.join(folder.uri.fsPath, relativePath)).toString();
+    this.pendingLiveStatus.delete(uri);
+    this.liveIntentContexts.delete(uri);
+    this.liveFailures.set(uri, error);
+    this.output.appendLine(`IntentumDiff error: ${error.code}: ${error.message}`);
+    this.refreshComparisonStatus();
   }
 
   private handleProtocolError(error: { code: string; message: string }): void {
