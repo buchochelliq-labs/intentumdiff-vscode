@@ -239,7 +239,9 @@ test("semantic review tree lists image assets as semantic change entries", () =>
 
   const fileItem = provider.getTreeItem({ kind: "file", file: imageFile });
   assert.equal(fileItem.description, "png | 1 group | 1 raw");
-  assert.equal(fileItem.command?.command, "intentumdiff.openReviewPanel");
+  // A changed PNG opens through the normal open path, which gives it its own image editor
+  // (one tab per image), not the shared review panel.
+  assert.equal(fileItem.command?.command, "intentumdiff.openSemanticDiff");
 
   const entries = provider.getChildren({ kind: "file", file: imageFile });
   assert.deepEqual(entries.map((node) => node.kind === "entry" ? node.entry.kind : node.kind), ["asset"]);
@@ -251,6 +253,7 @@ test("semantic review tree lists image assets as semantic change entries", () =>
   assert.equal(assetItem.description, "asset | image asset review");
   assert.equal(themeIconId(assetItem.iconPath), "file-media");
   assert.equal(themeIconColorId(assetItem.iconPath), "intentumdiff.semanticChanges.visual");
+  assert.equal(assetItem.command?.command, "intentumdiff.openSemanticDiff", "the image row opens its image editor too");
 
   const evidenceNode = provider.getChildren(assetNode)[0];
   assert.ok(evidenceNode?.kind === "evidence");
@@ -452,4 +455,17 @@ test("engine failure row says the cause and one fix, and opens the output log", 
   assert.match(String(item.tooltip), /spawn intentumdiff ENOENT/u);
   assert.equal(item.command?.command, "intentumdiff.showOutput");
   assert.equal(item.resourceUri, undefined);
+});
+
+test("the review's own row says what happened, never '.intentumdiff-review' (#small-ux)", () => {
+  const provider = new SemanticReviewTreeProvider();
+  const status = (extra: Partial<ReviewFile>) => provider.getTreeItem({ kind: "file", file: {
+    folderName: "repo", folderUri: "file:///repo", relativePath: ".intentumdiff-review", ...extra } as ReviewFile });
+  const failed = status({ status: "error", error: "fatal: not a git repository (or any of the parent directories): .git" });
+  assert.equal(failed.label, "Review couldn't run");
+  assert.equal(failed.description, "This folder isn't a git repository");
+  assert.match(String(failed.tooltip), /Fix: Open a folder inside a git repository/u);
+  assert.equal(failed.command?.command, "intentumdiff.showOutput");
+  assert.equal(status({ status: "pending", pendingMessage: "Starting semantic review..." }).label, "Reviewing…");
+  assert.equal(status({ status: "ready" }).label, "Review finished");
 });

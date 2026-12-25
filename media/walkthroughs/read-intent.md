@@ -11,7 +11,7 @@ Where intent shows up:
 - **CodeLens** above each changed hunk: `CATEGORY · <one-line why>`, with a **Peek**
   action for the full explanation, evidence, and a before/after mini-hunk.
 - **Category** — every change is classified as **Behavior** (may change runtime
-  behavior), **Internal** (refactor/move — behavior preserved), or **Ignored**
+  behavior), **Internal** (refactor/move — for a rename or a changed signature, check the callers), or **Ignored**
   (style/noise).
 - The **native diff editor** is the live, editable surface: edit the right-hand side
   and the intent recomputes as you type, with unchanged regions collapsed.

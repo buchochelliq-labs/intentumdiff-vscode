@@ -1,6 +1,121 @@
 # Changelog
 
-## 0.0.6 — pre-release (unreleased)
+## 0.0.7 — pre-release (unreleased)
+
+Ships on the pre-release channel, like 0.0.6. It is tested with the released
+intentumdiff-python `0.0.3b6` (core `357dee9`) and the matching native live server. It shows what
+a change affects elsewhere, finds what a rename left behind, and keeps reviewing when one file
+has a syntax error. It asks before sending anything to each LLM host, and says plainly what is
+wrong when the engine or a review fails.
+
+- A changed signature is no longer described as "behavior preserved". It now says to check the call
+  sites, in the panel, the release notes and above the code.
+- The Evidence page uses its full width again, with the filters in a row above the list, and the
+  numbers on the Intent page are no longer stretched.
+- The status bar says "no semantic changes" for a file you have not changed, instead of
+  "style-only", and "1 change" instead of "1 changes".
+- **Refresh** and **Clear** have icons in the view's title bar.
+- New pictures and a short film in the README, taken from the real extension. The old drawn ones
+  are gone, which also makes the download smaller. `npm run docs:media` regenerates them.
+- One changed file with a syntax error no longer hides the review of the others. It is listed as
+  **not reviewed**, with the parser's message, and clicking it opens the plain diff. The status
+  bar says how many files were not reviewed. Needs a newer intentumdiff-python than 0.0.3b6.
+- The status bar no longer stays on "diffing" while the open file has a syntax error. It says
+  "not reviewed (syntax error)", with the parser's message in the tooltip. Half-typed files no
+  longer count towards pausing automatic reviews.
+- Groundwork for an extension that needs no Python: a VSIX per platform with the Rust engine
+  inside. When the engine is inside, the welcome text and walkthrough no longer ask you to
+  install one. These VSIXs are not published yet; their engines must be signed first.
+- **Impact** view, under Semantic Changes: what your change deleted, renamed or gave new
+  parameters, and beneath each the places that use it. Imports that will fail come first.
+  Expand a place to see what uses it in turn, and click any place to open it at its line. It
+  works from saved files, refreshes with the review, and names what it could not follow.
+  Python only for now. It needs intentumdiff-python 0.0.3b6 or newer.
+- **Check for leftover uses** on a renamed function, method or type (above the declaration, in
+  the hover and in the lightbulb menu). It lists the places in the repository that still say
+  the old name, leaving out those your editor's language support shows belong to a different
+  symbol of the same name, and says how many uses of the new name it confirmed. It runs only
+  when you click it, on your machine; without language support for the file it is a text search
+  and says so. The engine makes the decision; it needs intentumdiff-python
+  0.0.3b6 or newer.
+- The LLM explainer asks before sending to each host, not once for all of them. The dialog
+  names the host and says whether your API key goes with the summary; declining stops it
+  asking again for the rest of the session. The provider and endpoint
+  (`intentumdiff.intent.llm.provider` and `.baseUrl`) are now read from user settings only,
+  so a repository's `.vscode/settings.json` can no longer send your summaries and key
+  elsewhere. **IntentumDiff: Revoke LLM Consent** withdraws consent; clearing the key does
+  too. Consent given to an earlier version is asked for again once.
+- **Configure Visible Change Types** works again. It failed with "movedCode is not a
+  registered configuration" because `intentumdiff.visualization.movedCode` was never
+  registered; it is now a setting under Display. The picker writes only the types you
+  changed, at the scope that already defines each one (your user settings otherwise), so it
+  no longer fills the repository's `.vscode/settings.json` and works with no folder open.
+- When the engine fails, the status bar says so in the error colour instead of staying on
+  "IntentumDiff: diffing", and the engine's own error output (the last 20 lines it printed)
+  is written to the IntentumDiff output log on every exit. It was only logged with tracing
+  on. An engine too old for LiveServer and a broken install are now named as such. After
+  three failed starts in a row the extension stops restarting the engine on every edit;
+  **IntentumDiff: Restart LiveServer** tries again.
+- New users are told to install the engine. The walkthrough starts with **Install the
+  engine** (`pip install --pre intentumdiff-python`, with Copy and Check buttons), the empty
+  Changes view names the prerequisite, and the "IntentumDiff was not found" notification
+  has **Copy Install Command**, which then offers to open a terminal or restart the engine.
+  The not-found message now says to restart VS Code if a fresh install still isn't on its
+  PATH, instead of "reload the window", which keeps the old PATH.
+- The review panel shows only what the engine reported. The Intent tab's "Score" and
+  "Overall confidence" percentage are gone: they were computed by the extension, not the
+  engine, and read 89% for a file with no changes. The Release Notes headline says
+  "Incomplete review" when the engine could not explain a change, and "No changes in this
+  file." when there are none, instead of "formatting or noise only". A change the engine put
+  only in a style or noise group is no longer counted as a semantic change, and a block with
+  no semantic line is labelled "Text change", not "Semantic hunk".
+- Keyboard and screen-reader fixes in the review webviews. Arrow keys, Home and End scroll
+  the Intent Review page again (they were captured even with nothing to step through). The
+  closed Filters and Selection panels no longer take Tab focus while invisible, and no
+  longer make the page scroll sideways. Review tabs are announced as tabs with the selected
+  one marked, and group, file, panel and filter toggles announce whether they are expanded,
+  pinned or active.
+- No more dead ends on files IntentumDiff couldn't review. Opening a file the engine failed
+  on or skipped shows its plain native diff and says why there is no semantic view, instead
+  of a notification and nothing else; its review page offers **Open native diff**, and no
+  longer offers Retry for a skipped file, which could never succeed. Changed images open in
+  their own image editor from the Changes tree and the Intent Review page too, not in the
+  shared review panel.
+- The LLM explainer says why it fell back to the built-in explanation instead of failing
+  silently: no API key stored, the host rejecting the key (with the HTTP status), a server
+  error, no Copilot model, a timeout or a network error. Each reason is shown once per
+  session, with **Set Key** or **Open Settings**, and written to the IntentumDiff output
+  log every time. Closing a hover while it waits is not reported.
+- Documented that installing IntentumDiff turns on **Hide Unchanged Regions** in every diff
+  editor, Git's included (VS Code applies an extension's defaults globally), with the four
+  values it sets and how to turn it back off. It was never written down.
+- Clearer states when there is nothing to review. With no folder open the status bar says
+  "no folder open" instead of "review clean". When the workspace review fails, the Changes
+  view says "Review couldn't run" with the reason in plain words (the folder isn't a git
+  repository, the repository has no commits yet, the base ref doesn't exist), not the raw
+  engine message. **Open Semantic Diff** and **Open Semantic Change**, which only work on a
+  tree row, are no longer listed in the Command Palette. **Show/Hide Comment Changes**
+  writes where the setting is already set, like the other display toggles, and counts read
+  "1 group", "1 guardrail" instead of "1 groups".
+- Folders that aren't git repositories no longer show an error. The engine isn't started there,
+  the status bar says "not a git repository" (not in the error colour, and no longer stuck on
+  "diffing"), and the Changes view explains that there is no git history to compare with,
+  with **Initialize Repository** and **Check Again**.
+- IntentumDiff no longer adds icons to every editor's title bar. Plain files and Git's own diffs
+  show none; an IntentumDiff diff keeps only its navigation (semantic-only/full, previous/next,
+  context). Open Custom Review, the overlay, comment changes, line highlights and visible
+  change types are in the editor's **…** menu, where they were available before.
+- In a virtual workspace (vscode.dev, GitHub Repositories) VS Code now leaves IntentumDiff off and
+  lists it under "Disabled in virtual workspaces", instead of starting it to fail with an error. It
+  needs a folder on disk and git.
+- **Alt+]** / **Alt+[** step through the changed regions in the image diff editor too, as they do
+  in text diffs and the review panel. Before, only the on-screen arrows worked there.
+- The review panel and Intent Review fit narrow editors (a split editor, a small window). Below
+  560px the diff becomes one code column, each change reading old line then new line at full
+  width instead of two wrapped half-columns, and Intent Review's Filters and Selection tabs sit
+  above the content instead of taking width at its sides.
+
+## 0.0.6 — 2026-12-25 (pre-release)
 
 Ships on the pre-release channel, like 0.0.5, on the same runtime: intentumdiff-python
 `0.0.3b5` (core `05bbdab`) and the matching native live server. It finishes the intent-first
@@ -55,7 +170,7 @@ redesign: configurable highlights, onboarding and settings, and image review.
   or WEBP; an image with no changes says so and offers VS Code's own image viewer. A deleted
   image still opens in the review panel. VS Code's image preview stays the default editor.
 
-## 0.0.5 — pre-release (unreleased)
+## 0.0.5 — 2026-12-22 (pre-release)
 
 Ships on the pre-release channel, like 0.0.4. The review is reorganised around intent: what a
 change does comes first, the files it touches second.
@@ -101,7 +216,7 @@ change does comes first, the files it touches second.
   palette that ignored light themes) now derive from `--vscode-*` tokens. A new test fails on
   any colour literal or custom SVG in the rendered panel, dashboard or diagnostics HTML.
 
-## 0.0.4 — pre-release (unreleased)
+## 0.0.4 — 2026-12-04 (pre-release)
 
 Ships on the pre-release channel, like 0.0.3.
 
@@ -122,7 +237,7 @@ Ships on the pre-release channel, like 0.0.3.
   unchanged; an orchestrated one never reads repository variables and publishes only on a tag
   the orchestrator made.
 
-## 0.0.3 — pre-release (unreleased)
+## 0.0.3 — 2026-11-18 (pre-release)
 
 Ships on the Marketplace and Open VSX **pre-release channel**, like 0.0.2: install it with
 "Switch to Pre-Release Version" on the extension page.

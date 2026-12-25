@@ -1,5 +1,6 @@
 // Diff-row construction, collapsing, minimap, hunks, and scope trails for the review panel.
 
+import { engineStyleOrNoiseChangeIndices } from "./mapper";
 import { actionButton, escapeHtml, isRecord } from "./reviewWebviewHtml";
 import type { ReviewDiffRow, ReviewWebviewHunkPayload, ReviewWebviewPayload } from "./reviewWebviewModel";
 import type { NodePosition, SemanticChange, SemanticDiff, SemanticNode } from "./types";
@@ -131,9 +132,14 @@ export function hunkHeader(rows: ReviewDiffRow[], startIndex: number, payload: R
   const newLabel = row.newLine === undefined ? "working -" : `working L${row.newLine}`;
   const scopeTrail = hunkScopeTrail(rows, startIndex);
   const actions = payload ? hunkActionButtons(payload, row, rows.slice(startIndex, startIndex + count), hunkId, { rows, start: startIndex }) : "";
+  // Only a block holding a semantic line is a "Semantic hunk"; a reformat or a change the
+  // engine could not explain is a text change, never presented as intent.
+  const semantic = rows.slice(startIndex, startIndex + count).some((candidate) => candidate.semantic === true);
+  const glyph = sourceFallback ? "source" : semantic ? "intent" : "text";
+  const title = sourceFallback ? "Source hunk" : semantic ? "Semantic hunk" : "Text change";
   return `<div class="diff-hunk">
-    <span class="hunk-glyph">${sourceFallback ? "source" : "intent"}</span>
-    <span class="hunk-title"><strong>${sourceFallback ? "Source" : "Semantic"} hunk</strong><small>${escapeHtml(oldLabel)} -> ${escapeHtml(newLabel)}</small>${scopeTrailHtml(scopeTrail, row.id)}</span>
+    <span class="hunk-glyph">${glyph}</span>
+    <span class="hunk-title"><strong>${title}</strong><small>${escapeHtml(oldLabel)} -> ${escapeHtml(newLabel)}</small>${scopeTrailHtml(scopeTrail, row.id)}</span>
     <span class="hunk-connector" aria-hidden="true"></span>
     <span class="hunk-count">${count} evidence ${count === 1 ? "line" : "lines"}</span>
     ${actions}
@@ -1041,9 +1047,13 @@ export function semanticLineSet(diff: SemanticDiff | undefined, side: "old" | "n
       lines.add(line);
     }
   };
-  for (const change of diff?.changes ?? []) {
-    add(side === "old" ? change.old_node?.position : change.new_node?.position);
-  }
+  // Formatting and noise are evidence, not semantic hunks: a reformatted line is not marked.
+  const styleOrNoise = engineStyleOrNoiseChangeIndices(diff);
+  (diff?.changes ?? []).forEach((change, index) => {
+    if (!styleOrNoise.has(index)) {
+      add(side === "old" ? change.old_node?.position : change.new_node?.position);
+    }
+  });
   if (side === "new") {
     for (const violation of diff?.guardrail_violations ?? []) {
       add(violation.position);

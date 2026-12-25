@@ -140,6 +140,15 @@ test("explainGroup describes a rename as behavior-preserving", () => {
   assert.equal(explanation.risk, "internal");
 });
 
+test("explainGroup never calls a changed signature behavior-preserving", () => {
+  const changes: SemanticChange[] = [{
+    change_type: "REFACTORING", refactoring_kind: "CHANGE_SIGNATURE",
+    old_node: node("discount"), new_node: node("discount"),
+  }];
+  const group: ChangeGroup = { kind: "REFACTORING", raw_change_indices: [0], refactoring_kind: "CHANGE_SIGNATURE" };
+  assert.equal(explainGroup(group, changes).why, "Check call sites: they may need updating.");
+});
+
 test("explainGroup describes a move as relocation", () => {
   const changes: SemanticChange[] = [{ change_type: "MOVE", new_node: node("charge_total"), old_node: node("charge_total") }];
   const group: ChangeGroup = { kind: "MOVED_CODE", raw_change_indices: [0] };

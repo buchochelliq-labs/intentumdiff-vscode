@@ -1,5 +1,6 @@
 import * as path from "path";
 import * as vscode from "vscode";
+import { REVIEW_STATUS_PATH, reviewFailureHint } from "./engineFailure";
 import {
   reviewEntriesForFile,
   reviewEntriesForCrossFileChanges,
@@ -28,6 +29,7 @@ import {
 } from "./reviewIntentGroups";
 import type { SemanticChange } from "./types";
 import { ENGINE_STATUS_PATH, engineFailureHint, isReviewStatusPath } from "./engineFailure";
+import { isImageLikePath } from "./reviewAssetDiffs";
 import { equivalenceProof, incompleteMessage, isEquivalentReview } from "./reviewCompleteness";
 
 export type ReviewDiffSurface = "native" | "panel";
@@ -122,7 +124,9 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
     file: ReviewFile,
     forcePanel = false,
   ): vscode.Command {
-    if (forcePanel || this.diffSurface === "panel" || isImageReviewFile(file)) {
+    // Changed images open in their own image editor through the normal open path; only an
+    // asset the engine compared that is not a PNG/JPEG/WebP still needs the panel.
+    if (forcePanel || this.diffSurface === "panel" || (isImageReviewFile(file) && !isImageLikePath(file.relativePath))) {
       return {
         command: "intentumdiff.openReviewPanel",
         title: "Open IntentumDiff Review",
@@ -158,6 +162,9 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
     if (element.kind === "file") {
       if (isEngineStatusFile(element.file)) {
         return engineStatusItem(element.file);
+      }
+      if (element.file.relativePath === REVIEW_STATUS_PATH) {
+        return reviewStatusItem(element.file);
       }
       const entries = reviewEntriesForFile(element.file);
       const item = new vscode.TreeItem(
@@ -252,13 +259,14 @@ export class SemanticReviewTreeProvider implements vscode.TreeDataProvider<Revie
     item.contextValue = `intentumdiffReviewEntry.${element.entry.kind}`;
     item.iconPath = entryIcon(element.entry);
     if (!isReviewStatusFile(element.file)) {
-      // Intent groups open the diff at their representative line; "panel" mode
-      // (and asset entries) open the semantic review panel instead.
+      // Intent groups open the diff at their representative line; "panel" mode opens the
+      // semantic review panel instead. A changed image opens in its own image editor through
+      // the normal open path; only an asset that is not a PNG/JPEG/WebP needs the panel.
       item.command = this.openDiffCommand(
         payloadFor(element.file, element.entry),
         element,
         element.file,
-        element.entry.kind === "asset",
+        element.entry.kind === "asset" && !isImageLikePath(element.file.relativePath),
       );
     }
     return item;
@@ -388,6 +396,30 @@ function engineStatusItem(file: ReviewFile): vscode.TreeItem {
   return item;
 }
 
+/** The workspace review's own row: in progress, finished, or failed with a cause and fix, never
+ *  the internal path ".intentumdiff-review" with a raw git message under it. */
+function reviewStatusItem(file: ReviewFile): vscode.TreeItem {
+  if (file.status === "error") {
+    const hint = reviewFailureHint(file.error);
+    const item = new vscode.TreeItem("Review couldn't run", vscode.TreeItemCollapsibleState.None);
+    item.description = hint.cause;
+    item.tooltip = [hint.cause, `Fix: ${hint.fix}`, file.error ? `\nMessage: ${file.error}` : undefined]
+      .filter((line): line is string => !!line)
+      .join("\n");
+    item.contextValue = "intentumdiffReviewStatus";
+    item.iconPath = new vscode.ThemeIcon("error", themeColor("intentumdiff.semanticChanges.guardrail"));
+    item.command = { command: "intentumdiff.showOutput", title: "Show IntentumDiff Output" };
+    return item;
+  }
+  const pending = file.status === "pending";
+  const item = new vscode.TreeItem(pending ? "Reviewing…" : "Review finished", vscode.TreeItemCollapsibleState.None);
+  item.description = pending ? file.pendingMessage : "no changed files to show";
+  item.tooltip = pending ? file.pendingMessage : "The review ran and found no changed files to show here.";
+  item.contextValue = "intentumdiffReviewStatus";
+  item.iconPath = new vscode.ThemeIcon(pending ? "sync~spin" : "check");
+  return item;
+}
+
 function isImageReviewFile(file: ReviewFile): boolean {
   return /\.(png|jpe?g|webp)$/iu.test(file.relativePath)
     || file.diff?.metadata?.asset_diff !== undefined;
@@ -398,7 +430,7 @@ function fileDescription(file: ReviewFile): string {
     return "skipped";
   }
   if (file.status === "error") {
-    return "error";
+    return file.notReviewed ? "not reviewed" : "error";
   }
   if (file.status === "pending") {
     return "queued";
@@ -451,6 +483,9 @@ function compactFileDescription(file: ReviewFile, summary: ReviewSummary): strin
 }
 
 function fileIcon(file: ReviewFile): vscode.ThemeIcon {
+  if (file.notReviewed) {
+    return new vscode.ThemeIcon("warning", themeColor("intentumdiff.semanticChanges.incomplete"));
+  }
   if ((file.diff?.guardrail_violations?.length ?? 0) > 0 || file.status === "error") {
     return new vscode.ThemeIcon("shield", themeColor("intentumdiff.semanticChanges.guardrail"));
   }
@@ -580,7 +615,9 @@ function entryIcon(entry: ReviewEntry): vscode.ThemeIcon {
     return new vscode.ThemeIcon("circle-slash", themeColor("intentumdiff.semanticChanges.muted"));
   }
   if (entry.kind === "error") {
-    return new vscode.ThemeIcon("error", themeColor("intentumdiff.semanticChanges.guardrail"));
+    return entry.severity === "warning"
+      ? new vscode.ThemeIcon("warning", themeColor("intentumdiff.semanticChanges.incomplete"))
+      : new vscode.ThemeIcon("error", themeColor("intentumdiff.semanticChanges.guardrail"));
   }
   return new vscode.ThemeIcon("check", themeColor("intentumdiff.semanticChanges.ignoredStyle"));
 }

@@ -66,6 +66,29 @@ export function readRenamedSetting<T>(config: SettingsReader, key: string, defau
   return defaultValue;
 }
 
+/**
+ * Where each scope sets a renamed setting under either key, for choosing where a write
+ * must go. A workspace that still sets only the old key must get the new key written there
+ * too: written to user settings instead, `readRenamedSetting` would keep returning the
+ * workspace's old value and the change would undo itself.
+ */
+export function renamedSettingScopes<T>(
+  config: SettingsReader,
+  key: string,
+): { workspaceFolderValue?: T; workspaceValue?: T; globalValue?: T } | undefined {
+  const current = config.inspect<T>(key);
+  const old = previousKey(key);
+  if (old === undefined) {
+    return current;
+  }
+  const previous = config.inspect<T>(old);
+  return {
+    workspaceFolderValue: current?.workspaceFolderValue ?? previous?.workspaceFolderValue,
+    workspaceValue: current?.workspaceValue ?? previous?.workspaceValue,
+    globalValue: current?.globalValue ?? previous?.globalValue,
+  };
+}
+
 /** Both keys, for `affectsConfiguration` checks: a change to either changes the value. */
 export function keysAffecting(key: string): string[] {
   const old = previousKey(key);

@@ -100,7 +100,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: '3.12'
-      # Python 72aab97 (tag v0.0.3b5, release/v0.0.3-rc push) 0.0.3b5 release-profile wheel (CI run 50761148233; Core 05bbdab), byte-identical to the PyPI manylinux x86_64 wheel. All four full platform suites remain a release gate. Reuse the tested wheel and verified Wasm components; missing artifacts fail closed.
+      # Python 89d813b (tag v0.0.3b6, release/v0.0.3-rc push) 0.0.3b6 release-profile wheel (CI run 51670166030; Core 357dee9), byte-identical to the PyPI manylinux x86_64 wheel. All four full platform suites remain a release gate. Reuse the tested wheel and verified Wasm components; missing artifacts fail closed.
       - name: Download and verify reviewed candidate wheel
         if: matrix.runtime == 'python'
         env:
@@ -108,7 +108,7 @@ jobs:
         run: |
           python -m unittest discover -s scripts -p test_verify_candidate_wheel.py
           mkdir .candidate-download
-          gh api /repos/buchochelliq-labs/intentumdiff-python/actions/artifacts/17423442056/zip > .candidate-download/wheel.zip
+          gh api /repos/buchochelliq-labs/intentumdiff-python/actions/artifacts/17806165837/zip > .candidate-download/wheel.zip
           python scripts/verify_candidate_wheel.py .candidate-download/wheel.zip .candidate-wheels
       - name: Install external candidate wheel
         if: matrix.runtime == 'python'
@@ -124,7 +124,7 @@ jobs:
               for key in ('python_commit', 'core_commit', 'wheel_sha256', 'artifact_id'):
                   env.write(f"INTENTUMDIFF_TEST_{key.upper()}={identity[key]}\n")
           PY
-      # Native release head d15401b (live-server #45, native CI run 50921703428, Core 05bbdab): exact tested binary whose bundled parser components come from the same Python 72aab97 0.0.3b5 wheel pinned above (artifact 17423442056), so candidate-identity (verify_candidate_pair.py) sees one wheel, one python commit and one core.
+      # Native release head a263200 (live-server #46, native CI run 51771770135, Core 357dee9): exact tested binary whose bundled parser components come from the same Python 89d813b 0.0.3b6 wheel pinned above (artifact 17806165837), so candidate-identity (verify_candidate_pair.py) sees one wheel, one python commit and one core.
       - name: Download and verify native candidate
         if: matrix.runtime == 'native'
         env:
@@ -132,13 +132,13 @@ jobs:
         run: |
           python -m unittest discover -s scripts -p test_verify_candidate_native.py
           mkdir .candidate-download
-          gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/17490617235/zip > .candidate-download/native.zip
+          gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/17843484390/zip > .candidate-download/native.zip
           python scripts/verify_candidate_native.py .candidate-download/native.zip .candidate-native \
-            --expected-archive-sha256 cdd5030c616287a5d62ef68fb69408fcee8b40a1039e00eb0e5372bbaf2cc1fa \
-            --expected-server-commit d15401baebbcd70389cb365be9e14d2de5aa555e \
-            --expected-core-commit 05bbdab9445f88996754cc39d41a43ac5186af0f
+            --expected-archive-sha256 33c864b2464e9fd15467216f82e799314d660aa53f43a15b2a793170585bd916 \
+            --expected-server-commit a2632009932030acb529ee946edc9db4d157e7af \
+            --expected-core-commit 357dee953cec5c5cf54fe1bb110c6ff8349ab2a8
           echo "INTENTUMDIFF_TEST_CLI=$PWD/.candidate-native/intentumdiff-live-server" >> "$GITHUB_ENV"
-          echo "INTENTUMDIFF_TEST_NATIVE_ARTIFACT_ID=17490617235" >> "$GITHUB_ENV"
+          echo "INTENTUMDIFF_TEST_NATIVE_ARTIFACT_ID=17843484390" >> "$GITHUB_ENV"
           python - <<'PYTHON'
           import json, os
           from pathlib import Path

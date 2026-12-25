@@ -437,6 +437,7 @@ test("statusText prioritizes guardrails style-only clean and change counts", () 
     changes: [],
   }), "IntentumDiff: 1 fuel warning");
   assert.equal(statusText({ is_style_only: true, changes: [] }), "IntentumDiff: style-only");
+  assert.equal(statusText({ is_style_only: true, changes: [], change_groups: [] }), "IntentumDiff: no semantic changes");
   assert.equal(statusText({ changes: [] }), "IntentumDiff: clean");
-  assert.equal(statusText({ changes: [{ change_type: "MODIFICATION" }] }), "IntentumDiff: 1 changes");
+  assert.equal(statusText({ changes: [{ change_type: "MODIFICATION" }] }), "IntentumDiff: 1 change");
 });

@@ -1,4 +1,5 @@
-﻿import {
+﻿import { engineStyleOrNoiseChangeIndices } from "./mapper";
+import {
   reviewEntriesForFile,
   groupReviewFiles,
   reviewGroupCounts,
@@ -367,6 +368,7 @@ const EMPTY_SUMMARY: ReviewSummary = {
   readyCount: 0,
   skippedCount: 0,
   errorCount: 0,
+  notReviewedCount: 0,
   guardrailCount: 0,
   crossFileChangeCount: 0,
   immutableCount: 0,
@@ -594,9 +596,12 @@ export function decorationCountsForDiff(
 ): Record<"added" | "removed" | "changed" | "refactored" | "moved", number> {
   const counts = { added: 0, removed: 0, changed: 0, refactored: 0, moved: 0 };
   if (!diff?.changes) { return counts; }
-  for (const change of diff.changes) {
-    counts[decorationKindForChange(change)] += 1;
-  }
+  const styleOrNoise = engineStyleOrNoiseChangeIndices(diff);
+  diff.changes.forEach((change, index) => {
+    if (!styleOrNoise.has(index)) {
+      counts[decorationKindForChange(change)] += 1;
+    }
+  });
   return counts;
 }
 
@@ -685,7 +690,10 @@ export function renderPanelHtml(model: ReviewPanelModel, options: RenderOptions)
       <h1>${escapeHtml(model.file.relativePath)}</h1>
       <h2>${pending ? "Analysing changes…" : "Review unavailable"}</h2>
       <p>${pending ? "This view updates when analysis finishes." : escapeHtml(model.file.description)}</p>
-      ${pending ? "" : actionButton("Retry", "refresh")}
+      ${pending ? "" : `<div class="review-state-actions">
+        ${actionButton("Open native diff", "openNativeDiff", { folderUri: model.file.folderUri, relativePath: model.file.relativePath }, "native")}
+        ${model.file.status === "skipped" ? "" : actionButton("Retry", "refresh")}
+      </div>`}
     </section>`, options);
   }
   const file = model.file;
@@ -703,7 +711,7 @@ export function renderPanelHtml(model: ReviewPanelModel, options: RenderOptions)
           </div>
           <span>${escapeHtml(file.description)}</span>
         </div>
-        <nav class="product-tabs" aria-label="Review views">
+        <nav class="product-tabs" role="tablist" aria-label="Review views">
           ${viewTab("Diff", "semantic", "native", true)}
           ${viewTab("Intent", "intent", "intent")}
           ${viewTab("Release Notes", "release-notes", "release")}
@@ -717,9 +725,9 @@ export function renderPanelHtml(model: ReviewPanelModel, options: RenderOptions)
         <nav class="top-badges" aria-label="Review filters and counts">
           ${fileTypeAndSchemaBadges(file)}
           ${filterPill(isAsset ? "visual diff" : "text diff", "diff-mode", "mode-pill")}
-          ${filterPill(`${file.groupCount} groups`, "groups", "intent-pill")}
+          ${filterPill(counted(file.groupCount, "group"), "groups", "intent-pill")}
           ${filterPill(`${file.rawChangeCount} raw`, "raw", "evidence-pill")}
-          ${file.guardrailCount > 0 ? filterPill(`${file.guardrailCount} guardrails`, "guardrails", "guardrail-pill") : ""}
+          ${file.guardrailCount > 0 ? filterPill(counted(file.guardrailCount, "guardrail"), "guardrails", "guardrail-pill") : ""}
           ${statBadge("insert", stats.insert)}
           ${statBadge("delete", stats.delete)}
           ${statBadge("change", stats.change)}
@@ -812,7 +820,9 @@ function renderTextDiffWorkbench(model: ReviewPanelModel): string {
         <div class="diff-toolbar-heading">
           <strong>${escapeHtml(model.ref)}</strong>
           <span> &rarr; working tree</span>
-          <span class="diff-toolbar-tag">${totalChanges} ${sourceFallback ? "source" : "semantic"} change${totalChanges === 1 ? "" : "s"}</span>
+          <span class="diff-toolbar-tag">${incompleteMessage(model.diff) !== undefined && totalChanges === 0
+            ? escapeHtml(INCOMPLETE_REVIEW_LABEL)
+            : `${totalChanges} ${sourceFallback ? "source" : "semantic"} change${totalChanges === 1 ? "" : "s"}`}</span>
         </div>
         <div class="diff-nav diff-cta-actions" aria-label="Diff actions">
           <button class="icon-action" type="button" data-panel-action="collapseAll" title="Collapse unchanged / non-semantic regions">Collapse all</button>
@@ -1108,10 +1118,10 @@ function fileDescription(file: ReviewFile): string {
   }
   const parts = [
     file.diff?.language,
-    file.diff?.parse_errors?.length ? `${file.diff.parse_errors.length} parse error` : undefined,
+    file.diff?.parse_errors?.length ? counted(file.diff.parse_errors.length, "parse error") : undefined,
     file.diff?.is_fallback ? "parser fallback" : undefined,
-    file.diff?.guardrail_violations?.length ? `${file.diff.guardrail_violations.length} guardrail` : undefined,
-    file.diff?.change_groups?.length ? `${file.diff.change_groups.length} groups` : undefined,
+    file.diff?.guardrail_violations?.length ? counted(file.diff.guardrail_violations.length, "guardrail") : undefined,
+    file.diff?.change_groups?.length ? counted(file.diff.change_groups.length, "group") : undefined,
     file.diff?.changes?.length ? `${file.diff.changes.length} raw changes` : undefined,
   ].filter(Boolean);
   if (incompleteMessage(file.diff) !== undefined) {
@@ -1436,9 +1446,9 @@ function dashboardFileGroup(group: ReviewDashboardFileGroup, selectedFileId: str
       </button>
       <div class="dashboard-group-pills">
         <button class="dashboard-filter-pill grouping" type="button" data-dashboard-filter="group:${escapeHtml(group.key)}">${group.fileCount} files</button>
-        ${group.groupCount ? `<span class="pill intent-pill">${group.groupCount} groups</span>` : ""}
+        ${group.groupCount ? `<span class="pill intent-pill">${counted(group.groupCount, "group")}</span>` : ""}
         ${group.rawChangeCount ? `<span class="pill evidence-pill">${group.rawChangeCount} raw</span>` : ""}
-        ${group.guardrailCount ? `<span class="pill guardrail-pill">${group.guardrailCount} guardrail</span>` : ""}
+        ${group.guardrailCount ? `<span class="pill guardrail-pill">${counted(group.guardrailCount, "guardrail")}</span>` : ""}
       </div>
     </header>
     <div class="dashboard-file-group-body">
@@ -1512,9 +1522,9 @@ function dashboardFilePills(file: ReviewDashboardFile): string {
   return [
     file.language ? `<span class="pill type-pill">${escapeHtml(file.language)}</span>` : "",
     file.schema ? `<span class="pill schema-pill">${escapeHtml(file.schema)}</span>` : "",
-    file.groupCount ? `<span class="pill intent-pill">${file.groupCount} groups</span>` : "",
+    file.groupCount ? `<span class="pill intent-pill">${counted(file.groupCount, "group")}</span>` : "",
     file.rawChangeCount ? `<span class="pill evidence-pill">${file.rawChangeCount} raw</span>` : "",
-    file.guardrailCount ? `<span class="pill guardrail-pill">${file.guardrailCount} guardrail</span>` : "",
+    file.guardrailCount ? `<span class="pill guardrail-pill">${counted(file.guardrailCount, "guardrail")}</span>` : "",
     file.fuelDiagnostics.hotspotCount ? `<span class="pill fuel-pill">${file.fuelDiagnostics.hotspotCount} fuel</span>` : "",
   ].join("");
 }
@@ -1791,7 +1801,6 @@ function reviewTabbedPages(model: ReviewPanelModel, stats: DiffStats): string {
   const semanticEntries = model.entries.filter((entry) => entry.kind !== "raw-evidence" && entry.kind !== "noise-suppressed");
   const safeRiskEntries = riskEntries.length > 0 ? riskEntries : [];
   const topEvidence = evidenceEntries.length > 0 ? evidenceEntries : model.entries.slice(0, 4);
-  const fileScore = reviewFileScore(model, riskEntries.length);
   const semanticCount = semanticEntries.length || stats.semantic;
   const rawCount = model.file.rawChangeCount || stats.insert + stats.delete + stats.change;
   const behaviorCount = semanticEntries.filter((entry) => entry.explanation?.risk === "behavior").length;
@@ -1838,13 +1847,11 @@ function reviewTabbedPages(model: ReviewPanelModel, stats: DiffStats): string {
             <h2>${escapeHtml(intentHeroTitle)}</h2>
             <p>${escapeHtml(intentHeroDesc)}</p>
           </div>
-          <span class="confidence-ring" aria-label="Overall confidence">${fileScore}%</span>
         </article>
         <section class="insight-card metric-strip" aria-label="Intent metrics">
           ${metricTile("Intents", semanticCount)}
           ${metricTile("Evidence", rawCount)}
           ${metricTile("Risk", riskEntries.length)}
-          ${metricTile("Score", `${fileScore}%`)}
         </section>
         <section class="insight-card narrative-card">
           <h3>What changed</h3>
@@ -1908,7 +1915,7 @@ function reviewTabbedPages(model: ReviewPanelModel, stats: DiffStats): string {
           <div class="insight-mark">${iconSvg("release")}</div>
           <div>
             <p class="eyebrow">Release notes</p>
-            <h2>${escapeHtml(releaseNotesSummary(releaseNotes))}</h2>
+            <h2>${escapeHtml(releaseNotesSummary(releaseNotes, model.diff))}</h2>
             <p>Draft notes stay grouped with source traceability, separate from the code review surface.</p>
           </div>
           <div class="release-notes-actions">
@@ -2210,10 +2217,10 @@ function formatFuel(value: number): string {
   return String(Math.round(value));
 }
 
-function reviewFileScore(model: ReviewPanelModel, riskCount: number): number {
-  const semanticWeight = Math.min(12, model.entries.filter((entry) => entry.kind !== "raw-evidence").length * 3);
-  const riskPenalty = Math.min(20, riskCount * 8);
-  return Math.max(55, Math.min(98, 86 + semanticWeight - riskPenalty));
+
+/** "1 group", "2 groups": a count with its noun agreeing. */
+function counted(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
 function metricTile(label: string, value: string | number): string {
@@ -2232,7 +2239,7 @@ function releaseNoteItems(lines: string[], emptyLabel: string): string {
 }
 
 function viewTab(label: string, view: string, icon: IconName, active = false): string {
-  return `<button class="product-tab ${active ? "is-active" : ""}" type="button" data-review-view="${escapeHtml(view)}">${iconSvg(icon)}<span>${escapeHtml(label)}</span></button>`;
+  return `<button class="product-tab ${active ? "is-active" : ""}" type="button" role="tab" aria-selected="${active}" data-review-view="${escapeHtml(view)}">${iconSvg(icon)}<span>${escapeHtml(label)}</span></button>`;
 }
 
 function entryIcon(kind: ReviewWebviewEntry["kind"]): string {

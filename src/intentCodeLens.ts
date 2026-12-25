@@ -393,6 +393,8 @@ export interface IntentLensContext {
   side: IntentSide;
   folderUri: string;
   relativePath: string;
+  /** The running engine serves the `rename_check` operation. */
+  canCheckRename?: boolean;
 }
 
 export interface PeekIntentArgs {

@@ -304,13 +304,13 @@ export function diffToBaseDecorations(diff: SemanticDiff): DecorationLike[] {
 export function statusText(diff: SemanticDiff): string {
   const summary = summarizeDiff(diff);
   if (summary.guardrailCount > 0) {
-    return `IntentumDiff: ${summary.guardrailCount} guardrail`;
+    return `IntentumDiff: ${summary.guardrailCount} guardrail${summary.guardrailCount === 1 ? "" : "s"}`;
   }
   if ((diff.parse_errors ?? []).some((error) => error.includes("FUEL_EXCEEDED"))) {
     return "IntentumDiff: fuel exceeded";
   }
   if ((diff.parse_errors?.length ?? 0) > 0) {
-    return `IntentumDiff: ${diff.parse_errors?.length ?? 0} parser warning`;
+    return `IntentumDiff: ${diff.parse_errors?.length} parser warning${diff.parse_errors?.length === 1 ? "" : "s"}`;
   }
   if (diff.is_fallback === true) {
     return "IntentumDiff: parser fallback";
@@ -327,12 +327,16 @@ export function statusText(diff: SemanticDiff): string {
     return "IntentumDiff: equivalent (style-only)";
   }
   if (summary.styleOnly) {
+    // An untouched file is also "style-only" to the engine, but carries no style evidence.
+    if (diff.change_groups?.length === 0 && summary.changeCount === 0) {
+      return "IntentumDiff: no semantic changes";
+    }
     return "IntentumDiff: style-only";
   }
   if (summary.changeCount === 0) {
     return "IntentumDiff: clean";
   }
-  return `IntentumDiff: ${summary.changeCount} changes`;
+  return `IntentumDiff: ${summary.changeCount} change${summary.changeCount === 1 ? "" : "s"}`;
 }
 
 function fuelHotspots(diff: SemanticDiff): Record<string, unknown>[] {
@@ -387,11 +391,24 @@ function isCommentNode(node: SemanticChange["old_node"]): boolean {
  * Out-of-range indices are ignored (index-space contract).
  */
 export function engineNoiseChangeIndices(diff: SemanticDiff): Set<number> {
+  return changeIndicesOwnedOnlyBy(diff, ["NOISE_SUPPRESSED"]);
+}
+
+/**
+ * Indices the engine classified as formatting or noise: owned only by `IGNORED_STYLE` or
+ * `NOISE_SUPPRESSED` groups. They are evidence, not semantic changes, so counts and
+ * "semantic hunk" marking leave them out.
+ */
+export function engineStyleOrNoiseChangeIndices(diff: SemanticDiff | undefined): Set<number> {
+  return diff ? changeIndicesOwnedOnlyBy(diff, ["IGNORED_STYLE", "NOISE_SUPPRESSED"]) : new Set();
+}
+
+function changeIndicesOwnedOnlyBy(diff: SemanticDiff, kinds: readonly string[]): Set<number> {
   const changeCount = diff.changes?.length ?? 0;
   const noise = new Set<number>();
   const shown = new Set<number>();
   for (const group of diff.change_groups ?? []) {
-    const target = group.kind === "NOISE_SUPPRESSED" ? noise : shown;
+    const target = kinds.includes(group.kind) ? noise : shown;
     for (const index of group.raw_change_indices ?? []) {
       if (Number.isInteger(index) && index >= 0 && index < changeCount) {
         target.add(index);

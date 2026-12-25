@@ -3,13 +3,14 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import * as vm from "node:vm";
+import { l10nModule } from "./l10nStub";
 
 // Exercise compiled production methods without constructing VS Code UI services.
 function load(name: string, overrides: Record<string, unknown> = {}, append = ""): any {
   const source = readFileSync(path.join(__dirname, "../src", `${name}.js`), "utf8");
   const exports = {};
   vm.runInNewContext(source + append, {
-    exports, require: (id: string) => overrides[id] ?? {},
+    exports, require: (id: string) => overrides[id] ?? (id === "./l10n" ? l10nModule : {}),
     setTimeout, clearTimeout, console,
   });
   return exports;
@@ -74,6 +75,11 @@ test("engine failure clears only its folder requests and permits a manual retry"
     "./reviewAssetDiffs": { reviewKey: (f: string, p: string) => `${f}:${p}`, requestKey: (f: string, s: number) => `${f}:${s}` },
     "./reviewModel": { summarizeReviewWithCrossFile: () => ({ errorCount: 1 }) },
     "./extensionSettings": { readLiveServerSettings: () => ({ debounceMs: 250 }) },
+    // Document URIs here are "<folder>/<file>"; the workspace folder is the first segment.
+    vscode: {
+      Uri: { parse: (uri: string) => ({ folder: uri.split("/")[0] }) },
+      workspace: { getWorkspaceFolder: (uri: { folder: string }) => ({ uri: { toString: () => uri.folder } }) },
+    },
   }, "\nexports.Controller = PysdController;");
   const c = Object.create(Controller.prototype);
   const timer = setTimeout(() => assert.fail("orphaned review timer"), 10000);
@@ -88,12 +94,16 @@ test("engine failure clears only its folder requests and permits a manual retry"
     reviewFiles: new Map([["folder:file", { folderUri: "folder", status: "pending" }], ["other:file", { folderUri: "other", status: "ready" }]]),
     // Suppress only the notification UI, after cleanup has run.
     liveServerWarningKeys: new Set(["folder::stopped::"]),
-    updateReviewTree() {}, setWorkspaceStatus() {},
+    updateReviewTree() {}, setWorkspaceStatus() {}, loadImpact() {},
     telemetry: { recordTimelineSnapshot() {} }, output: { appendLine() {} },
     reviewCrossFileEntries: [], reviewRefreshQueued: true,
     pendingReviewReason: "save", pendingReviewForceFull: true,
     reviewRefreshRunning: false, reviewDispatching: false, reviewViewVisible: true,
     streakResetRefreshReasons: new Set(), isEnabled: () => true,
+    pendingLiveStatus: new Set(["folder/app.py", "other/lib.py"]),
+    liveIntentContexts: new Map([["folder/app.py", {}], ["folder/done.py", {}], ["other/lib.py", {}]]),
+    statusRefreshes: 0,
+    refreshComparisonStatus() { this.statusRefreshes += 1; },
   });
   await c.notifyLiveServerFailure({ uri: { toString: () => "folder" } }, { message: "exited", toast: "stopped" });
   assert.equal(c.reviewRequests.size, 0);
@@ -105,6 +115,11 @@ test("engine failure clears only its folder requests and permits a manual retry"
   assert.equal(c.reviewSnapshots.has("folder"), false);
   assert.equal(c.streamedReviewFiles.has("folder"), false);
   assert.equal(c.reviewRefreshQueued, false);
+  // The failed folder's open files stop showing "diffing"; another folder's are untouched.
+  assert.deepEqual([...c.pendingLiveStatus], ["other/lib.py"]);
+  // The unanswered file's last live result is stale; settled files and other folders keep theirs.
+  assert.deepEqual([...c.liveIntentContexts.keys()], ["folder/done.py", "other/lib.py"]);
+  assert.ok(c.statusRefreshes > 0, "the status item is recomputed after the failure");
   assert.ok(c.reviewRefreshTimer, "queued refresh is drained after failure");
   c.requestFullReview("manual");
   assert.ok(c.reviewRefreshTimer);

@@ -1,0 +1,93 @@
+name: Self-contained VSIX per platform
+
+# Builds one VSIX per platform with the Rust engine inside (#21), then runs each on that
+# platform with no Python on the PATH. CI artifacts only: the engines are unsigned, and
+# publish.yml does not publish these until they are signed (#38).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["release/v*-rc"]
+  pull_request:
+    paths:
+      - "scripts/package_native_vsix.py"
+      - "scripts/test_package_native_vsix.py"
+      - "scripts/native-engines.json"
+      - "test/integration/runImpact.ts"
+      - "test/integration/impactSuite.ts"
+      - "src/config.ts"
+      - ".vscodeignore"
+      - ".github/workflows/native-vsix.yml"
+permissions:
+  contents: read
+concurrency:
+  group: native-vsix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and run (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, runner: ubuntu-latest }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm }
+          - { target: darwin-x64, runner: macos-15-intel }
+          - { target: darwin-arm64, runner: macos-latest }
+          - { target: win32-x64, runner: windows-latest }
+          - { target: win32-arm64, runner: windows-11-arm }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Test the packaging gate
+        run: python -m unittest discover -s scripts -p test_package_native_vsix.py
+      - name: Download the pinned engine
+        env:
+          GH_TOKEN: ${{ secrets.SPLIT_REPO_TOKEN || github.token }}
+          TARGET: ${{ matrix.target }}
+        # Kept outside the checkout: vsce packs every file it finds there.
+        run: |
+          cd "$RUNNER_TEMP"
+          read -r id sha256 < <(python -c "
+          import json, os
+          pin = json.load(open(os.path.join(os.environ['GITHUB_WORKSPACE'], 'scripts/native-engines.json')))['artifacts'][os.environ['TARGET']]
+          print(pin['id'], pin['sha256'])" | tr -d '\r')
+          gh api "repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/$id/zip" > engine.zip
+          python - "$sha256" <<'PY'
+          import hashlib, sys, zipfile
+          actual = hashlib.sha256(open("engine.zip", "rb").read()).hexdigest()
+          if actual != sys.argv[1]:
+              raise SystemExit(f"engine archive checksum mismatch: {actual}")
+          zipfile.ZipFile("engine.zip").extractall("native-engine")
+          PY
+      - name: Build
+        run: |
+          npm ci
+          npm run compile
+          python scripts/package_native_vsix.py build "$RUNNER_TEMP/native-engine" --target ${{ matrix.target }} --output artifacts/native-vsix
+      - name: Compare one edit in every language, without Python
+        run: python scripts/package_native_vsix.py smoke artifacts/native-vsix/*.vsix --target ${{ matrix.target }}
+      - name: Install it in a clean VS Code and review a change
+        # VS Code's test build does not run on every arm64 runner image; x64 covers each system.
+        if: endsWith(matrix.target, '-x64')
+        run: |
+          vsix=$(python -c "import glob, os; print(os.path.abspath(glob.glob('artifacts/native-vsix/*.vsix')[0]))" | tr -d '\r')
+          export INTENTUMDIFF_TEST_VSIX="$vsix"
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a npm run test:impact; else npm run test:impact; fi
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: unsigned-vsix-${{ matrix.target }}
+          path: artifacts/native-vsix/
+          if-no-files-found: error

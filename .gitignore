@@ -6,6 +6,7 @@ node_modules/
 out/
 *.vsix
 *.tsbuildinfo
+.vscode-test/
 
 # Never-commit artifacts (same guards as the monorepo)
 *.orig
@@ -18,3 +19,6 @@ vendor/
 Thumbs.db
 *.swp
 .idea/
+
+# Native engine staged for a per-platform VSIX (scripts/package_native_vsix.py)
+/native/

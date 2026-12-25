@@ -11,15 +11,17 @@ results. Which engine process starts is decided by `chooseLiveServerLaunch`
    engine is `python`).
 2. `python` always launches the Python runtime (`intentumdiff-python`, which hosts the Rust
    core); `native` always launches the Rust `intentumdiff-live-server`.
-3. `auto` uses a bundled native server if the VSIX carries one (none does today), else the
+3. `auto` uses a bundled native server if the VSIX carries one (see below), else the
    native server only on a platform listed in `VERIFIED_NATIVE_PLATFORMS`. That list is
    **empty** in this release, so `auto` selects the **Python runtime on every platform**.
-   Native bundling or per-platform defaults are not a committed decision; a platform is
-   added only once its native release asset is published.
+   A platform is added only once its native release asset is published.
 
-The VSIX contains the extension and review assets. It does not bundle Python, a native
-live-server binary, or parser components. A native server's verified parser components must
-remain next to it in `wasm/`. The selected engine is never silently swapped: if it fails to
+There are two kinds of VSIX (#21). The **universal** one holds the extension and review assets
+and no engine. A **per-platform** one also holds the Rust server and its parsers in `native/`,
+so it needs neither Python nor a separate install; onboarding then skips the install step
+(context key `intentumdiff.engineBundled`). `scripts/package_native_vsix.py` builds and checks
+them. Per-platform VSIXs are CI artifacts only until the engines are signed (#38). A native
+server's parsers must stay next to it in `wasm/`. The selected engine is never silently swapped: if it fails to
 start, that is reported as an error (there is no automatic fallback to the other runtime).
 
 ## Surfaces (native-first)
@@ -93,6 +95,7 @@ source-derived semantic claim of its own (#131, #133).
 | Display bucket of an **ungrouped** change (`kindForChange`) | Presentation | Fixed 1:1 rendering of the engine enums above (ADDITION/DELETION/MODIFICATION → Meaningful, MOVE/REORDER → Moved, REFACTORING or `refactoring_kind` → Refactoring, STYLE_ONLY → Style). Any other or missing `change_type` is **Unclassified**: shown, with no risk. |
 | Risk badge (Behavior / Internal / Content) | Presentation, derived | Derived only from the engine kind above plus the content class; an unknown kind has no risk and lands in release-notes "Other", never "Behavior". |
 | Content class (code / docs / config / data / text) | Presentation heuristic today | `contentClass.ts` uses the engine's `language`, `metadata.content_type.category` and node types to choose wording and to say "Content" instead of "Behavior" on non-code files. It must only *soften* claims, never add one. |
+| Leftover uses after a rename (**Check for leftover uses**) | Engine (authoritative) | The extension finds where the old name appears and collects what the editor's language support answers, which only it can ask. The engine's `rename_check` operation decides which places belong to a different symbol; the extension shows that verdict, and offers the check only when the engine serves it. |
 | Noise / style disposition, guardrails, asset artifacts | Engine (authoritative) | Never decided on the host. |
 
 Open engine-schema gap: the content class and a per-group risk/impact are not engine fields

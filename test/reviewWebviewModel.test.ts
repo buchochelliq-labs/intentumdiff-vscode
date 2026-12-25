@@ -1575,7 +1575,9 @@ test("source fallback presents unknown equivalence without semantic hunk claims 
   file.diff!.metadata = { semantic_contract: "rust_source_fallback_v1" };
   file.diff!.change_groups = [{ kind: "MEANINGFUL_CHANGE", raw_change_indices: [0] }];
   file.diff!.changes![0].change_type = "MODIFICATION";
-  const render = () => new JSDOM(renderPanelHtml(buildReviewPanelModel(file, "def f(", "def g(", "HEAD"), { nonce: "n", cspSource: "vscode-resource:" })).window.document;
+  // The edited line is line 1, where the fixture's change sits, so the recovered semantic
+  // diff has a semantic line in that hunk.
+  const render = () => new JSDOM(renderPanelHtml(buildReviewPanelModel(file, "x = 1\ndef f(\n", "x = 1\ndef g(\n", "HEAD"), { nonce: "n", cspSource: "vscode-resource:" })).window.document;
   const doc = render();
   assert.equal(doc.querySelector(".file-mode-badge")?.textContent, "Source fallback");
   assert.match(doc.querySelector(".fallback-notice")?.textContent ?? "", /Semantic equivalence unknown/);

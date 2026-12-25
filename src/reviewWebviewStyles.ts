@@ -38,7 +38,7 @@ export function styles(): string {
     .action:hover { background:var(--panel2); }
     .action:focus-visible,.icon-action:focus-visible,.filter-pill:focus-visible,.stat:focus-visible,.intent-chip:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
     .control-icon { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto; }
-    .dashboard-app { min-height:100vh; display:grid; grid-template-rows:auto minmax(0,1fr); gap:10px; }
+    .dashboard-app { min-height:100vh; display:grid; grid-template-rows:auto minmax(0,1fr); gap:10px; overflow-x:clip; }
     .dashboard-topbar { position:sticky; top:0; z-index:20; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); grid-template-areas:"title actions" "pills pills"; gap:8px 12px; align-items:center; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:linear-gradient(180deg,color-mix(in srgb, var(--panel) 98%, transparent),color-mix(in srgb, var(--panel) 98%, transparent)); box-shadow:0 14px 34px color-mix(in srgb, var(--shadow) 22%, transparent); }
     .dashboard-title { grid-area:title; min-width:0; }
     .dashboard-title h1 { font-size:19px; }
@@ -126,13 +126,14 @@ export function styles(): string {
     .dashboard-dock-left .dashboard-dock-tab { left:8px; }
     .dashboard-dock-right .dashboard-dock-tab { right:8px; }
     .dashboard-dock-tab .control-icon { width:16px; height:16px; }
-    .dashboard-dock-panel { pointer-events:auto; position:absolute; top:0; bottom:0; width:100%; display:grid; grid-template-rows:auto minmax(0,1fr); gap:8px; padding:10px; border:1px solid var(--line); border-radius:8px; background:linear-gradient(180deg,var(--panel3),var(--bg)); box-shadow:0 18px 36px color-mix(in srgb, var(--shadow) 32%, transparent); opacity:0; transform:translateX(-102%); transition:opacity .14s ease, transform .14s ease; }
+    .dashboard-dock-panel { pointer-events:auto; position:absolute; top:0; bottom:0; width:100%; display:grid; grid-template-rows:auto minmax(0,1fr); gap:8px; padding:10px; border:1px solid var(--line); border-radius:8px; background:linear-gradient(180deg,var(--panel3),var(--bg)); box-shadow:0 18px 36px color-mix(in srgb, var(--shadow) 32%, transparent); opacity:0; visibility:hidden; transform:translateX(-102%); transition:opacity .14s ease, transform .14s ease, visibility .14s; }
     .dashboard-dock-right .dashboard-dock-panel { transform:translateX(102%); }
     .dashboard-dock:hover .dashboard-dock-panel,
+    .dashboard-dock:focus-within .dashboard-dock-panel,
     .dashboard-app[data-left-open="true"] .dashboard-dock-left .dashboard-dock-panel,
     .dashboard-app[data-left-pinned="true"] .dashboard-dock-left .dashboard-dock-panel,
     .dashboard-app[data-right-open="true"] .dashboard-dock-right .dashboard-dock-panel,
-    .dashboard-app[data-right-pinned="true"] .dashboard-dock-right .dashboard-dock-panel { opacity:1; transform:translateX(0); }
+    .dashboard-app[data-right-pinned="true"] .dashboard-dock-right .dashboard-dock-panel { opacity:1; visibility:visible; transform:translateX(0); }
     .dashboard-app[data-left-pinned="true"] .dashboard-dock-left,
     .dashboard-app[data-right-pinned="true"] .dashboard-dock-right { pointer-events:auto; }
     .dashboard-dock-panel header { display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:8px; border-bottom:1px solid color-mix(in srgb, var(--line) 24%, transparent); }
@@ -353,7 +354,8 @@ export function styles(): string {
     .diff-app[data-filter-active="guardrails"] [data-filter="guardrails"] { outline:1px solid var(--cyan); box-shadow:0 0 0 3px color-mix(in srgb, var(--cyan) 12%, transparent); }
     .review-pages { min-height:0; display:grid; overflow:hidden; }
     .review-page { min-height:0; display:none !important; overflow:hidden; }
-    .evidence-filters { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+    .intent-product-page > .metric-strip { grid-column:1 / -1; }
+    .evidence-filters { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
     .evidence-chip { cursor:pointer; border:1px solid var(--soft-line); border-radius:999px; padding:3px 10px; font-size:11px; color:var(--muted); background:transparent; }
     .evidence-chip:hover { color:var(--text); border-color:var(--vscode-focusBorder); }
     .evidence-list .entry[data-entry-kind="noise-suppressed"] { opacity:.6; }
@@ -385,8 +387,8 @@ export function styles(): string {
     .diff-cta-summary { margin:0; font-family:var(--vscode-editor-font-family); color:var(--vscode-descriptionForeground); }
     .diff-cta-detail { margin:0; color:var(--vscode-descriptionForeground); line-height:1.5; }
     .diff-cta-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; }
-    .diff-workbench { position:relative; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:10px 12px 10px 50px; }
-    .diff-app[data-rail="right"] .diff-workbench { padding-left:12px; padding-right:50px; }
+    /* No side gutter: the intent rail it was kept for is no longer rendered. */
+    .diff-workbench { position:relative; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:10px 12px; }
     .diff-app[data-minimap-open="false"] .diff-minimap { display:none; }
     .diff-app[data-rail="right"] .diff-surface { grid-column:1; }
     .diff-app[data-drawer-open="true"] .diff-workbench { min-height:0; }
@@ -810,8 +812,7 @@ export function styles(): string {
       .asset-artifact-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .asset-comparison-grid { grid-template-columns:minmax(0,1fr); }
       .asset-unavailable-state { grid-template-columns:minmax(0,1fr); justify-content:start; }
-      .diff-workbench { padding:8px 8px 8px 42px; }
-      .diff-app[data-rail="right"] .diff-workbench { padding-left:8px; padding-right:42px; }
+      .diff-workbench { padding:8px; }
       .rail-dock-tab { left:8px; }
       .diff-app[data-rail="right"] .rail-dock-tab { right:8px; }
       .intent-rail { left:8px; width:min(292px, calc(100% - 76px)); }
@@ -838,6 +839,38 @@ export function styles(): string {
       .diff-link-line { width:16px; }
       .hunk-title small { display:none; }
       .hunk-count { font-size:10px; }
+    }
+    /* Narrow editors (a split editor, a small window): one code column, and the side tabs move
+       above the content so no width is lost to gutters. */
+    @media (max-width: 560px) {
+      .diff-workbench { padding:6px; }
+      /* Each change reads old line, then new line, both full width. */
+      .diff-surface { --diff-grid:20px 34px minmax(0,1fr); }
+      .diff-column-heads, .diff-row > .diff-link-gutter, .diff-hunk > .hunk-connector { display:none; }
+      .diff-row > .diff-marker { grid-column:1; grid-row:span 2; }
+      .diff-row > .line-no { grid-column:2; }
+      .diff-row > code { grid-column:3; }
+      /* An inserted or deleted line has nothing on the other side; an unchanged line reads once. */
+      .diff-row > code.empty-code, .diff-row > .line-no:has(+ code.empty-code),
+      .diff-equal > code ~ .line-no, .diff-equal > code ~ code { display:none; }
+      .diff-row:has(> code.empty-code) > .diff-marker, .diff-equal > .diff-marker, .diff-collapsed > .diff-marker { grid-row:auto; }
+      .diff-collapsed > .line-no, .diff-collapsed > code:not(.collapsed-summary) { display:none; }
+      .diff-collapsed > .diff-link-gutter { display:flex; grid-column:2; }
+      .hunk-glyph { grid-column:1 / 3; }
+      .hunk-title { grid-column:3; }
+      .hunk-count, .hunk-actions { grid-column:1 / -1; }
+      /* Intent Review: Filters and Selection sit above the board instead of beside it. */
+      .dashboard-workspace { padding-top:40px; }
+      .dashboard-board, .dashboard-app[data-left-pinned="true"] .dashboard-board, .dashboard-app[data-right-pinned="true"] .dashboard-board { padding:0; }
+      .dashboard-dock, .dashboard-dock-right { width:100%; }
+      /* Full width, a pinned dock must not swallow clicks meant for the other dock's tab; its
+         own tab and panel still take them. */
+      .dashboard-app[data-left-pinned="true"] .dashboard-dock-left,
+      .dashboard-app[data-right-pinned="true"] .dashboard-dock-right { pointer-events:none; }
+      .dashboard-dock-tab { top:0; width:auto; min-height:30px; padding:0 12px; writing-mode:horizontal-tb; }
+      .dashboard-dock-left .dashboard-dock-tab { left:0; }
+      .dashboard-dock-right .dashboard-dock-tab { right:0; }
+      .dashboard-dock-panel { top:40px; }
     }
     /* Intent overview: one sentence, a proportion bar, guardrails, then changes by intent. */
     .overview { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:14px 16px; border:1px solid var(--line); border-radius:8px; background:var(--panel); }

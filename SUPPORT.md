@@ -1,7 +1,13 @@
 # Support
 
-For bugs, feature requests, and extension release issues, open an issue in the
-main repository:
+For bugs and feature requests in the VS Code extension (the Changes view, diff
+editors, review panel, settings, install and release issues), open an issue here:
+
+https://github.com/buchochelliq-labs/intentumdiff-vscode/issues
+
+For a wrong or missing semantic result from the engine itself, use **IntentumDiff:
+Report Incomplete Review…** (it pre-fills the engine's own report), or open an issue
+in the main repository:
 
 https://github.com/buchochelliq-labs/intentumdiff/issues
 

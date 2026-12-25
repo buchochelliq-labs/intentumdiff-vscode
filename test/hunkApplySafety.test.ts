@@ -10,6 +10,7 @@ import test from "node:test";
 import * as vm from "node:vm";
 import { renderPanelHtml, buildReviewPanelModel } from "../src/reviewWebviewModel";
 import type { ReviewFile } from "../src/reviewModel";
+import { l10nStub } from "./l10nStub";
 
 interface FakeDocument {
   text: string;
@@ -83,6 +84,7 @@ function fakeVscode(harness: Omit<Harness, "controller">): any {
     Position,
     WorkspaceEdit,
     EndOfLine: { LF: 1, CRLF: 2 },
+    l10n: l10nStub,
     Uri: {
       file: (fsPath: string) => ({ fsPath, toString: () => `file://${fsPath}` }),
       parse: (value: string) => ({ fsPath: value.replace(/^file:\/\//u, "") }),

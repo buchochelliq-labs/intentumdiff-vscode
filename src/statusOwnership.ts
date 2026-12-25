@@ -8,6 +8,8 @@ export interface StatusContext {
   diff?: SemanticDiff;
   pending?: boolean;
   error?: boolean;
+  /** Why the engine could not read the file, for a file that is half typed. */
+  notReviewed?: string;
 }
 export type StatusSeverity = "warning" | "error";
 export interface StatusPresentation { text: string; tooltip: string; severity?: StatusSeverity; }
@@ -35,6 +37,13 @@ export function statusForOwner(
       severity: backgroundSeverity,
     };
   }
+  if (owner.notReviewed !== undefined && !owner.pending) {
+    return {
+      text: "IntentumDiff: not reviewed (syntax error)",
+      tooltip: `${owner.relativePath}\nComparison: ${owner.baseline}\n\n${owner.notReviewed}`,
+      severity: "warning",
+    };
+  }
   const settled = !owner.error && !owner.pending && owner.diff !== undefined;
   const text = owner.error ? "IntentumDiff: review error"
     : !settled ? (comparison ? "IntentumDiff: review pending" : "IntentumDiff: diffing")
@@ -44,9 +53,4 @@ export function statusForOwner(
   const tooltip = `${owner.relativePath}\nComparison: ${owner.baseline}`;
   const severity: StatusSeverity | undefined = owner.error ? "error" : settled ? statusSeverityForDiff(owner.diff!) : undefined;
   return { text, tooltip: incomplete !== undefined ? `${tooltip}\n\n${incomplete}` : tooltip, severity };
-}
-
-/** Workspace review statuses that mean a review is still running (queued or in flight). */
-export function isReviewInProgressStatus(text: string): boolean {
-  return /^IntentumDiff: (?:review queued|reviewing\b)/u.test(text);
 }

@@ -86,6 +86,20 @@ export class ImageDiffEditorProvider implements vscode.CustomReadonlyEditorProvi
     await this.render(editor);
   }
 
+  /**
+   * Send next/previous to the image editor that has focus, so Alt+] / Alt+[ step through its
+   * changed regions as they do in a text diff. Returns false when no image editor is active.
+   */
+  postToActive(command: "previousChange" | "nextChange"): boolean {
+    for (const editor of this.editors) {
+      if (editor.panel.active) {
+        void editor.panel.webview.postMessage({ command });
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Re-render every open image editor, e.g. when the engine's comparison arrives. */
   refreshAll(): void {
     for (const editor of this.editors) {

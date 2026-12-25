@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { loadManifest } from "./manifest";
 
 const packageJsonPath = path.join(__dirname, "..", "..", "package.json");
 const extensionRoot = path.join(__dirname, "..", "..");
@@ -14,7 +15,7 @@ const releaseRecorderPath = path.join(scriptsRoot, "record-release-demo.ps1");
 const releaseManifestValidatorPath = path.join(scriptsRoot, "validate-release-media-manifest.ps1");
 const extensionSourcePath = path.join(__dirname, "..", "..", "src", "extension.ts");
 const reviewTimelineSourcePath = path.join(__dirname, "..", "..", "src", "reviewTimeline.ts");
-const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8")) as {
+const packageJson = loadManifest() as {
   contributes?: {
     colors?: Array<{ id?: string; defaults?: Record<string, string> }>;
     commands?: Array<{ command?: string; icon?: unknown }>;
@@ -62,7 +63,8 @@ test("extension contributes vivid IntentumDiff semantic review colors", () => {
 });
 
 test("live editor overlay decorations accent from contributed semanticChanges tokens", () => {
-  const extensionSource = readFileSync(extensionSourcePath, "utf8");
+  // The overlay's decoration types live in editorDecorations.ts (extracted from extension.ts).
+  const extensionSource = readFileSync(path.join(path.dirname(extensionSourcePath), "editorDecorations.ts"), "utf8");
   for (const id of ["addition", "deletion", "modification", "movedCode", "refactoring"]) {
     assert.match(
       extensionSource,
@@ -96,15 +98,17 @@ test("extension contributes both review trees and custom review webviews", () =>
       dark: "resources/review-icon-dark.svg",
     },
   );
-  // The side bar holds one native tree. The intent review page opens in the editor area
+  // The side bar holds native trees only. The intent review page opens in the editor area
   // (intentumdiff.openReviewDashboard), so no webview view is contributed.
-  assert.deepEqual(activityViews.map((view) => view.id), ["intentumdiff.review"]);
+  assert.deepEqual(activityViews.map((view) => view.id), ["intentumdiff.review", "intentumdiff.impact"]);
   assert.ok(activityViews.every((view) => view.type !== "webview"));
+  // An engine without the impact graph gets no empty view for it.
+  assert.equal((activityViews[1] as { when?: string }).when, "intentumdiff.impactAvailable");
   assert.ok(scmViews.some((view) => view.id === "intentumdiff.semanticChanges"));
   const editorTitleRows = packageJson.contributes?.menus?.["editor/title"] ?? [];
   assert.ok(editorTitleRows.some((row) => row.command === "intentumdiff.openReviewPanel"
     && row.when === "isInDiffEditor"
-    && row.group === "navigation@-10"));
+    && row.group === "1_intentumdiff@0"), "Open Custom Review is in every diff's … menu");
   // Native diff editor title-bar intent navigation (bell 4): prev/next intent +
   // semantic-only<->full toggle, gated on an active IntentumDiff diff. Commands carry
   // icons so they render as title-bar buttons.
@@ -400,10 +404,11 @@ test("theme-native ratchet: chrome hex literals never increase (issue #27)", () 
 
 test("onboarding offers actions: welcome views, walkthrough steps and a base-ref picker", () => {
   const contributes = packageJson.contributes as typeof packageJson.contributes & {
-    viewsWelcome?: Array<{ view: string; contents: string }>;
+    viewsWelcome?: Array<{ view: string; contents: string; when?: string }>;
     walkthroughs?: Array<{ steps: Array<{ id: string; description: string; completionEvents?: string[]; media?: { markdown?: string } }> }>;
   };
-  for (const view of contributes?.viewsWelcome ?? []) {
+  // The not-a-repository welcome offers git init instead (gitWorkTree.test.ts).
+  for (const view of (contributes?.viewsWelcome ?? []).filter((entry) => entry.when !== "intentumdiff.noGitRepository")) {
     assert.match(view.contents, /\(command:intentumdiff\.refreshReview\)/u, `${view.view} offers a review`);
     assert.match(view.contents, /\(command:intentumdiff\.pickBaseRef\)/u, `${view.view} offers a base-ref pick`);
   }

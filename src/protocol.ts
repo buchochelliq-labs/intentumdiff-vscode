@@ -48,7 +48,8 @@ export type ClientEvent =
   | { kind: "review"; result: ReviewResultEnvelope }
   | { kind: "review_file"; result: ReviewFileEnvelope }
   | { kind: "asset_diff"; result: AssetDiffEnvelope }
-  | { kind: "error"; seq: number; error: { code: string; message: string } }
+  /** `livePath` names the file when the failed request was the live check of an open editor. */
+  | { kind: "error"; seq: number; livePath?: string; error: { code: string; message: string } }
   | { kind: "malformed"; message: string; line: string };
 
 export class JsonLineBuffer {
@@ -81,7 +82,13 @@ type PendingRequest =
   | { kind: "diff"; path: string; diffKey: string; purpose: DiffRequestPurpose }
   | { kind: "review" }
   | { kind: "asset_diff"; path: string }
+  | { kind: "ask"; op: string; settle: (outcome: Record<string, unknown> | Error) => void }
   | { kind: "hello" };
+
+/** The engine answers a rename check from the request alone, so a long silence means it is gone. */
+const RENAME_CHECK_TIMEOUT_MS = 30_000;
+/** An impact graph reads the whole project, and waits its turn behind a running review. */
+const IMPACT_TIMEOUT_MS = 180_000;
 
 export class LiveServerClient {
   private seq = 0;
@@ -222,6 +229,43 @@ export class LiveServerClient {
     return nextSeq;
   }
 
+  /** Whether the engine behind this client serves `operation`, as it said when it started. */
+  supports(operation: string): boolean {
+    const operations = this.ready?.capabilities?.operations;
+    return Array.isArray(operations) && operations.includes(operation);
+  }
+
+  /** Ask the engine what the gathered facts say about leftover uses of a renamed symbol. */
+  renameCheck(facts: object, timeoutMs = RENAME_CHECK_TIMEOUT_MS): Promise<Record<string, unknown>> {
+    return this.ask("rename_check", facts, timeoutMs);
+  }
+
+  /** Ask the engine what else uses the declarations changed since `oldRef`. */
+  impact(options: { oldRef?: string; depth: number }, timeoutMs = IMPACT_TIMEOUT_MS): Promise<Record<string, unknown>> {
+    return this.ask("impact", { ...(options.oldRef ? { old_ref: options.oldRef } : {}), depth: options.depth }, timeoutMs);
+  }
+
+  /** One request with one answer, which goes to the caller and not to the listeners. */
+  private ask(op: string, payload: object, timeoutMs: number): Promise<Record<string, unknown>> {
+    return new Promise((resolve, reject) => {
+      const seq = this.start({
+        kind: "ask",
+        op,
+        settle: (outcome) => {
+          clearTimeout(timer);
+          this.release(seq);
+          if (outcome instanceof Error) reject(outcome);
+          else resolve(outcome);
+        },
+      });
+      const timer = setTimeout(() => {
+        this.release(seq);
+        reject(new Error("The engine did not answer."));
+      }, timeoutMs);
+      this.send({ ...payload, op, seq });
+    });
+  }
+
   /** Forget an asset request once its outcome (result or error) has been handled. */
   forgetAssetDiff(seq: number): void {
     if (this.pending.get(seq)?.kind === "asset_diff") {
@@ -295,11 +339,18 @@ export class LiveServerClient {
         // current request's outcome; ownership is checked before emitting.
         return;
       }
+      const failed = this.pending.get(seq);
+      if (failed?.kind === "ask") {
+        // Its caller is waiting and reports the failure; it is not a review error.
+        failed.settle(new Error(response.error?.message ?? "IntentumDiff returned an unsuccessful response"));
+        return;
+      }
       // An error is terminal for its request.
       this.release(seq);
       this.emit({
         kind: "error",
         seq,
+        ...(failed?.kind === "diff" && failed.purpose === "live" ? { livePath: failed.path } : {}),
         error: response.error ?? {
           code: "protocol_error",
           message: "IntentumDiff returned an unsuccessful response",
@@ -335,6 +386,13 @@ export class LiveServerClient {
         kind: "asset_diff",
         result: { seq, path: request.path, manifest: response.result, response },
       });
+      return;
+    }
+
+    if (request?.kind === "ask") {
+      if (response.op === request.op && response.result) {
+        request.settle(response.result);
+      }
       return;
     }
 

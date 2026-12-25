@@ -173,21 +173,36 @@ media and public candidate identities. Git actions, all image modes and remainin
 still need dedicated interaction evidence.
 
 
+## Impact view against a real engine
+
+```bash
+INTENTUMDIFF_TEST_IMPACT_ENGINE=/path/to/intentumdiff npm run test:impact
+```
+
+Opens a small Python project in a real VS Code, checks the Impact view, follows a place and
+fixes a caller. It needs an engine that serves the `impact` live operation:
+intentumdiff-python 0.0.3b6 or newer. `INTENTUMDIFF_TEST_SCREENSHOT=/path/to/view.png`
+also saves a picture (Linux, with ImageMagick).
+
+To test a self-contained VSIX instead, set `INTENTUMDIFF_TEST_VSIX=/path/to/file.vsix` (and not
+the engine variable). It is installed into a new profile with default settings and only git on
+the PATH. `python3 scripts/package_native_vsix.py --help` shows how to build one.
+
 ## Native runtime candidate
 
-The current Linux x64 test artifact comes from [native-server run 50921703428](https://github.com/buchochelliq-labs/intentumdiff-live-server/actions/runs/50921703428)
-(release head `d15401b`, live-server #45, Core `05bbdab`), the same candidate the packaged-VSIX acceptance
+The current Linux x64 test artifact comes from [native-server run 51771770135](https://github.com/buchochelliq-labs/intentumdiff-live-server/actions/runs/51771770135)
+(release head `a263200`, live-server #46, Core `357dee9`), the same candidate the packaged-VSIX acceptance
 gate tests. It is a CI candidate, not a published release, so the `auto` engine does
 not select it; set `intentumdiff.liveServer.engine` to `native` to use it. Run these commands from this checkout
 with authenticated GitHub CLI access; expired or unavailable artifacts must fail.
 Python is used here to verify the download, not to run the extension's engine.
 
 ```sh
-gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/17490617235/zip > native-candidate.zip
+gh api /repos/buchochelliq-labs/intentumdiff-live-server/actions/artifacts/17843484390/zip > native-candidate.zip
 python3 scripts/verify_candidate_native.py native-candidate.zip native-runtime \
-  --expected-archive-sha256 cdd5030c616287a5d62ef68fb69408fcee8b40a1039e00eb0e5372bbaf2cc1fa \
-  --expected-server-commit d15401baebbcd70389cb365be9e14d2de5aa555e \
-  --expected-core-commit 05bbdab9445f88996754cc39d41a43ac5186af0f
+  --expected-archive-sha256 33c864b2464e9fd15467216f82e799314d660aa53f43a15b2a793170585bd916 \
+  --expected-server-commit a2632009932030acb529ee946edc9db4d157e7af \
+  --expected-core-commit 357dee953cec5c5cf54fe1bb110c6ff8349ab2a8
 export PATH="$PWD/native-runtime:$PATH"
 ```
 
