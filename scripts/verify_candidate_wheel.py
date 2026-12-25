@@ -1,4 +1,4 @@
-"""Verify and extract the exact Python 72aab97 (Core 05bbdab) 0.0.3b5 release-profile Linux wheel used for desktop acceptance.
+"""Verify and extract the exact Python 89d813b (Core 357dee9) 0.0.3b6 release-profile Linux wheel used for desktop acceptance.
 
 Usage: python scripts/verify_candidate_wheel.py ARCHIVE OUTPUT_DIRECTORY
 The CI archive includes the tested synthetic merge SHA, not just the PR head SHA.
@@ -10,12 +10,12 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE_SHA256 = '531cd68572bb0a6899f020fce907ca57290af1c327db86282bda96dc1a4c630e'
-WHEEL = 'dist/intentumdiff_python-0.0.3b5-py3-none-manylinux_2_39_x86_64.whl'
-WHEEL_SHA256 = '677e19a1bf3befeb25ec39000c147f4987dab252fe58327c11e986f8aeaf3dec'
-PYTHON_COMMIT = '72aab9714b9d71ef84c94818f41fffbb97ea9c64'
-CORE_COMMIT = '05bbdab9445f88996754cc39d41a43ac5186af0f'
-ARTIFACT_ID = 17423442056
+ARCHIVE_SHA256 = '86703020a645b0206c528648f764ee4823c4532ebcf4280b6a86a56adccb066a'
+WHEEL = 'dist/intentumdiff_python-0.0.3b6-py3-none-manylinux_2_39_x86_64.whl'
+WHEEL_SHA256 = '9f944b59621f826db42cb637f2aeae37270752fd7557cd49858c0db364569b58'
+PYTHON_COMMIT = '89d813be94c98449268ff47657b19a0220d6141e'
+CORE_COMMIT = '357dee953cec5c5cf54fe1bb110c6ff8349ab2a8'
+ARTIFACT_ID = 17806165837
 
 
 def verify(archive_path, destination):
@@ -41,7 +41,7 @@ def verify(archive_path, destination):
             (destination / filename).write_bytes(archive.read('evidence/' + filename))
     identity = dict(python_commit=PYTHON_COMMIT, core_commit=CORE_COMMIT,
                     wheel_sha256=WHEEL_SHA256, artifact_id=ARTIFACT_ID,
-                    archive_sha256=ARCHIVE_SHA256, workflow_run=50761148233)
+                    archive_sha256=ARCHIVE_SHA256, workflow_run=51670166030)
     (destination / 'runtime-identity.json').write_text(json.dumps(identity, indent=2) + '\n')
     print(json.dumps(identity))
 

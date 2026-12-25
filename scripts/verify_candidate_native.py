@@ -10,13 +10,13 @@ import tarfile
 import zipfile
 
 # The parser components bundled in the native build must come from the same Python
-# 0.0.3b5 candidate that the Python leg pins (verify_candidate_wheel.py).
-COMPONENT_WHEEL_SHA256 = '677e19a1bf3befeb25ec39000c147f4987dab252fe58327c11e986f8aeaf3dec'
-COMPONENT_CORE_COMMIT = '05bbdab9445f88996754cc39d41a43ac5186af0f'
-COMPONENT_PYTHON_COMMIT = '72aab9714b9d71ef84c94818f41fffbb97ea9c64'
-COMPONENT_ARTIFACT_ID = 17423442056
-COMPONENT_WORKFLOW_RUN = 50761148233
-COMPONENT_ARCHIVE_SHA256 = '531cd68572bb0a6899f020fce907ca57290af1c327db86282bda96dc1a4c630e'
+# 0.0.3b6 candidate that the Python leg pins (verify_candidate_wheel.py).
+COMPONENT_WHEEL_SHA256 = '9f944b59621f826db42cb637f2aeae37270752fd7557cd49858c0db364569b58'
+COMPONENT_CORE_COMMIT = '357dee953cec5c5cf54fe1bb110c6ff8349ab2a8'
+COMPONENT_PYTHON_COMMIT = '89d813be94c98449268ff47657b19a0220d6141e'
+COMPONENT_ARTIFACT_ID = 17806165837
+COMPONENT_WORKFLOW_RUN = 51670166030
+COMPONENT_ARCHIVE_SHA256 = '86703020a645b0206c528648f764ee4823c4532ebcf4280b6a86a56adccb066a'
 TARBALL = 'intentumdiff-live-server-linux-x64.tar.gz'
 ROOT = 'intentumdiff-live-server'
 
