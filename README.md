@@ -3,32 +3,51 @@
 [![CI](https://github.com/buchochelliq-labs/intentumdiff-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/buchochelliq-labs/intentumdiff-vscode/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Bring IntentumDiff into VS Code with live semantic diff feedback, a
-group-first **Semantic Changes** review tree, native diff navigation,
-guardrail diagnostics, and cross-file refactoring visibility.
+**See what a change means, not which lines moved.** IntentumDiff groups your changes by what they
+do, puts the reason above the code, and shows what your change broke elsewhere. It works on top of
+VS Code's own diff editor and runs entirely on your machine.
 
-Actual prerelease candidate, using the installed VSIX and external Rust-backed CLI. [Capture provenance and review scope](https://github.com/buchochelliq-labs/intentumdiff-vscode/tree/3630a6891f13d20f0287f2fc7d598e8cae0e7319/docs/evidence/2026-09-20-desktop).
-
-![Actual IntentumDiff candidate workflow](https://raw.githubusercontent.com/buchochelliq-labs/intentumdiff-vscode/3630a6891f13d20f0287f2fc7d598e8cae0e7319/docs/evidence/2026-09-20-desktop/workflow-reviewed.gif)
-
-![Actual light-theme asset review](https://raw.githubusercontent.com/buchochelliq-labs/intentumdiff-vscode/3630a6891f13d20f0287f2fc7d598e8cae0e7319/docs/evidence/2026-09-20-desktop/asset-light.png)
+![A review in VS Code: changes grouped by what they do, a protected setting, the Impact view, the reasons above the code, Intent Review, release notes and an image comparison](docs/media/tour.gif)
 
 ## Highlights
 
-- Review moved code, refactorings, meaningful edits, ignored style, and
-  suppressed noise as semantic intent groups.
-- Open any file, group, or raw evidence entry in VS Code's native diff editor
-  with semantic decorations on the relevant side.
-- Keep protected configuration changes visible with pinned guardrail review
-  entries and editor diagnostics.
-- See which JSON/YAML/config schema or profile was used, or when a detected
-  schema provider is unavailable and would improve review quality.
-- Install from the VS Marketplace or Open VSX after publication, or dogfood
-  locally from a packaged VSIX before the listing is live.
+- **Changes grouped by what they do.** Guardrails and behavior come first, then refactors, moves
+  and content. Formatting and noise stay folded away.
+- **The reason above the code.** Each change says what it is and why it matters, in the editor
+  and in VS Code's native diff.
+- **What else your change affects.** The **Impact** view lists the code that uses what you
+  deleted, renamed or gave new parameters (Python).
+- **Protected settings.** A change to something you marked as protected is pinned to the top and
+  reported in the Problems panel.
+- **Images compared as pictures.** Side by side, onion skin, swipe or difference.
+- **Release notes** written from the change itself, ready to copy as Markdown.
 
-![Native semantic diff overlay](media/native-diff-overlay.png)
+### The reason sits above the code
 
-![Guardrail review](media/guardrail-review.png)
+Click the text above a change to peek at the evidence. After a rename, **Check for leftover uses**
+lists the places that still say the old name.
+
+![Python code with a line above each change: a renamed function with Check for leftover uses, a changed signature, and two behavior changes](docs/media/codelens.png)
+
+### See what your change broke
+
+The **Impact** view sits under Semantic Changes. Imports that will fail come first. Click a place
+to open it, or expand it to see what uses it in turn. Files in other languages are named as not
+followed.
+
+![The Impact view: discount has new parameters and is used in build_invoice; total was renamed, so an import in invoice.py will fail and two more places use the old name](docs/media/impact.png)
+
+### Protected settings come first
+
+![A protected database host changed in deploy.yaml: pinned under Guardrails, underlined in the diff and shown in the status bar](docs/media/guardrail.png)
+
+### Images are compared as pictures
+
+![Two versions of a picture side by side, with the share of pixels changed and a list of the changed regions](docs/media/image-review.png)
+
+### It follows your theme
+
+![The same review in a light theme](docs/media/light-theme.png)
 
 ## 🔒 Privacy — your code stays yours
 
@@ -138,6 +157,12 @@ link can only carry a shortened report, the dialog says so and offers
 Nothing is sent automatically. The report holds only the text the engine wrote:
 no file names, paths or source code.
 
+## Files with a syntax error
+
+A file the engine cannot read, because it has a syntax error, is listed as **not reviewed** with
+the parser's message. The other files are still reviewed. Clicking it opens the plain diff. This
+needs an engine newer than 0.0.3b6; with 0.0.3b6, one such file stops the whole review.
+
 ## Equivalent reviews
 
 When the sources differ but the engine proves they mean the same thing (for
@@ -240,7 +265,7 @@ workspaces, results are grouped by workspace and file:
 - semantic intent groups for moved code, refactorings, meaningful changes,
   ignored style, and suppressed noise follow
 - raw changes remain visible as supporting evidence under the same file
-- style-only, clean, skipped, and error entries are kept visible
+- style-only, clean, skipped, not reviewed and error entries are kept visible
 
 Selecting a file or entry opens a native VS Code diff editor against
 `intentumdiff.ref`. The left side is a read-only `intentumdiff-base:` document fetched from git;
@@ -266,12 +291,11 @@ Semantic overlays are side-aware:
 The side-panel review is snapshot-based: it reads saved git/working-tree
 content through LiveServer review and incremental diff operations. Unsaved
 buffers are still covered by active-file live feedback, but are intentionally
-excluded from cross-file review V1. A custom webview renderer, inline semantic
-comments, and hosted PR review remain future slices.
+excluded from cross-file review.
 
 ## Extending
 
-Language support is a **plugin, not a feature of the engine**. Each of the 78 languages is an
+Language support is a **plugin, not a feature of the engine**. Each of the 70+ languages is an
 independent, sandboxed WebAssembly component built against a published SDK, so adding one
 needs no change to the engine and no engine release. See
 [extending](https://buchochelliq-labs.github.io/intentumdiff-docs/extending/).

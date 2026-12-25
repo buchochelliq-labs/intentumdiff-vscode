@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- A changed signature is no longer described as "behavior preserved". It now says to check the call
+  sites, in the panel, the release notes and above the code.
+- The Evidence page uses its full width again, with the filters in a row above the list, and the
+  numbers on the Intent page are no longer stretched.
+- The status bar says "no semantic changes" for a file you have not changed, instead of
+  "style-only", and "1 change" instead of "1 changes".
+- **Refresh** and **Clear** have icons in the view's title bar.
+- New pictures and a short film in the README, taken from the real extension. The old drawn ones
+  are gone, which also makes the download smaller. `npm run docs:media` regenerates them.
 - One changed file with a syntax error no longer hides the review of the others. It is listed as
   **not reviewed**, with the parser's message, and clicking it opens the plain diff. The status
   bar says how many files were not reviewed. Needs a newer intentumdiff-python than 0.0.3b6.

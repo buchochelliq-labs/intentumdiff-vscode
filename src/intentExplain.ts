@@ -586,6 +586,10 @@ export function whyForChange(
       return whyMeaningful(change);
     case "REFACTORING": {
       const refactorKind = (change.refactoring_kind ?? group?.refactoring_kind ?? "").toUpperCase();
+      if (refactorKind.includes("SIGNATURE")) {
+        // A new required parameter breaks every caller, so never promise unchanged behavior.
+        return "Check call sites: they may need updating.";
+      }
       return refactorKind.includes("RENAME")
         ? "Update call sites; behavior preserved."
         : "Structure only — behavior preserved.";
