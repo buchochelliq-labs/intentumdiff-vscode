@@ -1269,7 +1269,7 @@
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "jsdom": "^29.1.1",
-    "ovsx": "1.4.0",
+    "ovsx": "1.5.0",
     "typescript": "^5.4.5"
   },
   "overrides": {
