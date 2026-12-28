@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The Impact Graph draws what your change affects**, as boxes and arrows from each change to the code that
+  uses it, and on to what uses that. Open it from the button in the Impact view's title or with
+  **IntentumDiff: Open Impact Graph**. A box folds away what depends on it, or opens to show the lines of code
+  that use the change; both work for all boxes at once too. Point at a box to pick out its path, and click it to
+  open the code beside the graph. A large graph opens with its nearest steps.
 - A renamed file with a syntax error opens beside its old version. It opened beside an empty file, so
   every line looked added.
 - An edit of code with a negative index, such as `xs[-1]` to `xs[-2]`, is no longer explained as "xs1 -> xs2".

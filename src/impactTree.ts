@@ -2,6 +2,7 @@
 // use it, then the places that use those. Shows the engine's graph and adds no judgement to it.
 import * as path from "path";
 import * as vscode from "vscode";
+import { usedChanges } from "./impactDiagram";
 import { importFails, type ImpactGraph, type ImpactNode, type ImpactUse } from "./impactGraph";
 import { l10n } from "./l10n";
 
@@ -114,16 +115,12 @@ export function impactMessage(graphs: ImpactGraph[]): string | undefined {
   return parts.length > 0 ? parts.join(" ") : undefined;
 }
 
-function usedChanges(graph: ImpactGraph): ImpactNode[] {
-  return graph.changed.filter((node) => graph.usesOf(node.id).some((use) => use.node.id !== node.id));
-}
-
 function someOf(names: string[]): string {
   const shown = names.slice(0, 3).join(", ");
   return names.length > 3 ? l10n.t("{0} and {1} more", shown, names.length - 3) : shown;
 }
 
-function changeText(node: ImpactNode): string {
+export function changeText(node: ImpactNode): string {
   if (node.change === "signature") {
     return l10n.t("parameters changed");
   }
@@ -136,7 +133,7 @@ function changeText(node: ImpactNode): string {
   return node.change === "renamed" ? l10n.t("renamed") : l10n.t("deleted");
 }
 
-function nodeIcon(node: ImpactNode): vscode.ThemeIcon {
+export function nodeIcon(node: ImpactNode): vscode.ThemeIcon {
   const icons: Record<string, string> = {
     function: "symbol-function", method: "symbol-method", class: "symbol-class", interface: "symbol-interface", object: "symbol-object",
   };
@@ -144,14 +141,14 @@ function nodeIcon(node: ImpactNode): vscode.ThemeIcon {
 }
 
 /** Opens the first of the lines; the working file is what the engine read. */
-function openCommand(folderUri: string, file: string, lines: number[]): vscode.Command {
+export function openCommand(folderUri: string, file: string, lines: number[], viewColumn?: vscode.ViewColumn): vscode.Command {
   const line = lines[0] ?? 0;
   return {
     command: "vscode.open",
     title: l10n.t("Open"),
     arguments: [
       vscode.Uri.file(path.join(vscode.Uri.parse(folderUri).fsPath, file)),
-      { selection: new vscode.Range(line, 0, line, 0), preview: true, preserveFocus: true },
+      { selection: new vscode.Range(line, 0, line, 0), preview: true, preserveFocus: true, ...(viewColumn ? { viewColumn } : {}) },
     ],
   };
 }

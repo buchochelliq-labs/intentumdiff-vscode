@@ -158,6 +158,7 @@ import { GitWorkTreeCache } from "./gitWorkTree";
 import { renamedSymbolFor } from "./renameCheck";
 import { runRenameCheck } from "./renameCheckCommand";
 import { parseImpactGraph } from "./impactGraph";
+import { ImpactGraphPanel } from "./impactGraphPanel";
 import { IMPACT_DEPTH, ImpactTreeProvider, impactMessage, type FolderImpact } from "./impactTree";
 import { keysAffecting, readRenamedSetting } from "./settingsMigration";
 import type { CommitDiff, DiagnosticLike, LiveServerSettings, NodePosition, SemanticDiff } from "./types";
@@ -252,6 +253,7 @@ class PysdController implements vscode.Disposable {
   private readonly liveFailures = new Map<string, { code: string; message: string }>();
   private readonly reviewTree = new SemanticReviewTreeProvider();
   private readonly impactTree = new ImpactTreeProvider();
+  private readonly impactGraphPanel: ImpactGraphPanel;
   private impactView: vscode.TreeView<unknown> | undefined;
   /** The Impact view shows an earlier review's graph, or none. */
   private impactStale = true;
@@ -345,6 +347,10 @@ class PysdController implements vscode.Disposable {
   private readonly decorations = new EditorDecorations();
 
   constructor(private readonly context: vscode.ExtensionContext) {
+    this.impactGraphPanel = new ImpactGraphPanel(context.extensionUri, () => {
+      this.syncReviewViewVisibility("impact graph visibility");
+      void this.loadImpact();
+    });
     this.diffSurfaces = new DiffSurfaceController({
       output: this.output,
       baseContentProvider: this.baseContentProvider,
@@ -422,6 +428,8 @@ class PysdController implements vscode.Disposable {
     this.context.subscriptions.push(
       this.impactView,
       this.impactTree,
+      this.impactGraphPanel,
+      vscode.commands.registerCommand("intentumdiff.openImpactGraph", () => this.impactGraphPanel.open()),
       this.impactView.onDidChangeVisibility(() => {
         this.syncReviewViewVisibility("impact visibility");
         void this.loadImpact();
@@ -1274,6 +1282,7 @@ class PysdController implements vscode.Disposable {
       this.reviewView?.visible === true
         || this.scmReviewView?.visible === true
         || this.impactView?.visible === true
+        || this.impactGraphPanel.visible
         || this.reviewDashboardProvider?.visible === true
         || this.imageDiffEditors?.visible === true,
       reason,
@@ -2010,6 +2019,7 @@ class PysdController implements vscode.Disposable {
     if (!options.preserveRefreshState) {
       this.reviewPanelPayload = undefined;
       this.impactTree.setImpacts([]);
+      this.impactGraphPanel.setImpacts(undefined);
       if (this.impactView) this.impactView.message = undefined;
     }
     // Keep comparisons whose native tabs are still open; the next live or
@@ -2910,8 +2920,8 @@ class PysdController implements vscode.Disposable {
   }
 
   /**
-   * Fill the Impact view after a review. The engine reads the whole project for it, so it is
-   * asked only while the view is open, and once per review.
+   * Fill the Impact view and its graph after a review. The engine reads the whole project for
+   * them, so it is asked only while one of them is open, and once per review.
    */
   private async loadImpact(): Promise<void> {
     const folders = (vscode.workspace.workspaceFolders ?? []).flatMap((folder) => {
@@ -2921,7 +2931,7 @@ class PysdController implements vscode.Disposable {
     // An older engine does not serve the graph, so the view is not offered there.
     void vscode.commands.executeCommand("setContext", "intentumdiff.impactAvailable", folders.length > 0);
     const view = this.impactView;
-    if (!view?.visible || !this.impactStale || this.impactLoading || folders.length === 0) {
+    if (!(view?.visible || this.impactGraphPanel.visible) || !this.impactStale || this.impactLoading || folders.length === 0) {
       return;
     }
     this.impactStale = false;
@@ -2951,9 +2961,11 @@ class PysdController implements vscode.Disposable {
     const impacts = answers.filter((answer): answer is FolderImpact => typeof answer !== "string");
     const failure = answers.find((answer): answer is string => typeof answer === "string");
     this.impactTree.setImpacts(impacts);
-    view.message = failure === undefined
+    const message = failure === undefined
       ? impactMessage(impacts.map((impact) => impact.graph))
       : l10n.t("Couldn't work out the impact: {0}", failure);
+    if (view) view.message = message;
+    this.impactGraphPanel.setImpacts(impacts, message);
   }
 
   private finishReviewIfIdle(): void {

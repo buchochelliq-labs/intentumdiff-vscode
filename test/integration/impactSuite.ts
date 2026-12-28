@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
+import type { GraphMessage } from "../../src/impactGraphPanel";
 import type { ImpactTreeProvider } from "../../src/impactTree";
 
 function outline(provider: ImpactTreeProvider): string[] {
@@ -38,6 +39,25 @@ export async function run(): Promise<void> {
     }
     return (create as (id: string, options: unknown) => unknown)(id, options);
   };
+  // The graph's page: what it is sent, and a way to press its buttons.
+  let drawn = "";
+  let press: ((message: GraphMessage) => void) | undefined;
+  const createPanel = vscode.window.createWebviewPanel;
+  (vscode.window as { createWebviewPanel: unknown }).createWebviewPanel = (...args: Parameters<typeof createPanel>) => {
+    const panel = createPanel(...args);
+    if (args[0] === "intentumdiff.impactGraph") {
+      const [post, listen] = [panel.webview.postMessage.bind(panel.webview), panel.webview.onDidReceiveMessage];
+      Object.defineProperty(panel.webview, "postMessage", { value: (message: { body: string }) => {
+        drawn = message.body;
+        return post(message);
+      } });
+      Object.defineProperty(panel.webview, "onDidReceiveMessage", { value: (listener: (message: GraphMessage) => void) => {
+        press = listener;
+        return listen(listener);
+      } });
+    }
+    return panel;
+  };
   const extension = vscode.extensions.getExtension("buchochelliq-labs.intentumdiff");
   assert.ok(extension);
   await extension.activate();
@@ -68,6 +88,33 @@ export async function run(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 4_000));
     execFileSync("import", ["-window", "root", screenshot]);
   }
+
+  // The graph draws each place once, folds what depends on one, and shows the code of another.
+  const boxes = (): string[] => [...drawn.matchAll(/data-id="([^"]*)"/gu)].map((match) => match[1]).sort();
+  const shoot = async (name: string): Promise<void> => {
+    if (screenshot) {
+      await new Promise((resolve) => setTimeout(resolve, 2_500));
+      execFileSync("import", ["-window", "root", screenshot.replace(/\.png$/u, `-${name}.png`)]);
+    }
+  };
+  await vscode.commands.executeCommand("intentumdiff.openImpactGraph");
+  const everyBox = ["basket.py::Basket.summary", "invoice.py::", "invoice.py::build_invoice", "price.py::discount", "price.py::total", "report.py::monthly_report"];
+  await until("the graph", () => boxes().length > 0);
+  assert.deepEqual(boxes(), everyBox);
+  assert.equal([...drawn.matchAll(/<path class="arrow/gu)].length, 5);
+  await shoot("graph");
+  press?.({ do: "code", folder: 0, id: "invoice.py::build_invoice" });
+  await until("the code of a box", () => drawn.includes("return discount(total(items), 10)"));
+  await shoot("graph-code");
+  press?.({ do: "fold", folder: 0, id: "invoice.py::build_invoice" });
+  await until("a box to fold", () => boxes().length === everyBox.length - 1);
+  assert.ok(!boxes().includes("report.py::monthly_report"));
+  await shoot("graph-folded");
+  press?.({ do: "open", folder: 0, id: "report.py::monthly_report" });
+  assert.equal(vscode.window.tabGroups.all.length, 1, "a box that is not drawn opens nothing");
+  press?.({ do: "open", folder: 0, id: "invoice.py::build_invoice" });
+  await until("the code beside the graph", () => vscode.window.tabGroups.all.length === 2);
+  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
 
   // Clicking a place opens it at its line.
   assert.ok(provider);
