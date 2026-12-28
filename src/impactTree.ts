@@ -95,7 +95,7 @@ export function impactMessage(graphs: ImpactGraph[]): string | undefined {
   if (graphs.every((graph) => usedChanges(graph).length === 0)) {
     parts.push(graphs.some((graph) => graph.changed.length > 0)
       ? l10n.t("No other code was found using what this change deleted, renamed or gave new parameters.")
-      : l10n.t("This change deletes, renames or gives new parameters to no Python function or class."));
+      : l10n.t("This change deletes, renames or gives new parameters to no function or class that can be followed."));
   }
   const notFollowed = graphs.flatMap((graph) => graph.notFollowed.map((item) => item.name || item.file));
   if (notFollowed.length > 0) {
@@ -108,8 +108,8 @@ export function impactMessage(graphs: ImpactGraph[]): string | undefined {
   const others = graphs.flatMap((graph) => graph.otherLanguages);
   if (others.length > 0) {
     parts.push(others.length === 1
-      ? l10n.t("Python only: 1 other changed file was not followed.")
-      : l10n.t("Python only: {0} other changed files were not followed.", others.length));
+      ? l10n.t("1 other changed file is in a language that is not followed.")
+      : l10n.t("{0} other changed files are in languages that are not followed.", others.length));
   }
   return parts.length > 0 ? parts.join(" ") : undefined;
 }
@@ -137,7 +137,9 @@ function changeText(node: ImpactNode): string {
 }
 
 function nodeIcon(node: ImpactNode): vscode.ThemeIcon {
-  const icons: Record<string, string> = { function: "symbol-function", method: "symbol-method", class: "symbol-class" };
+  const icons: Record<string, string> = {
+    function: "symbol-function", method: "symbol-method", class: "symbol-class", interface: "symbol-interface", object: "symbol-object",
+  };
   return new vscode.ThemeIcon(icons[node.kind] ?? "symbol-file");
 }
 

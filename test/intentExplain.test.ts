@@ -135,12 +135,14 @@ test("source code with a negative index is not read as a character diff", () => 
   };
   assert.equal(explainChange(added, undefined, "config").why, "New configuration entry.");
   // A changed line of plain text may hold an arrow of its own.
-  const line: SemanticChange = {
-    change_type: "MODIFICATION",
-    new_node: { label: "a -> c", node_type: "text_line", position: null },
-    text_diff: "a -> [-b][+c]",
-  };
-  assert.match(explainChange(line, undefined, "docs").why, /Value `a -> b` → `a -> c`\./u);
+  for (const nodeType of ["text_line", "text_span"]) {
+    const line: SemanticChange = {
+      change_type: "MODIFICATION",
+      new_node: { label: "a -> c", node_type: nodeType, position: null },
+      text_diff: "a -> [-b][+c]",
+    };
+    assert.match(explainChange(line, undefined, "docs").why, /Value `a -> b` → `a -> c`\./u);
+  }
 });
 
 test("explainChange describes a deletion + a consequence why", () => {
