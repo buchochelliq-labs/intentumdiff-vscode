@@ -55,7 +55,7 @@ const answer = {
     { file: "app.py", name: "Bill", reason: "affected_class_or_nested_function" },
   ],
   unread_files: [{ path: "broken.py", code: "syntax_error" }],
-  other_languages: ["web.ts", "style.css"],
+  other_languages: ["web.go", "style.css"],
 };
 
 function outline(provider: InstanceType<typeof ImpactTreeProvider>): string[] {
@@ -105,7 +105,19 @@ test("what the engine did not follow is said above the tree", () => {
   const graph = parseImpactGraph(answer);
   assert.ok(graph);
   assert.equal(impactMessage([graph]),
-    "Not followed: Cart.__len__. Could not be read in full: broken.py. Python only: 2 other changed files were not followed.");
+    "Not followed: Cart.__len__. Could not be read in full: broken.py. 2 other changed files are in languages that are not followed.");
+});
+
+test("interfaces and objects have their own icons", () => {
+  const nodes = ["class", "interface", "object"].map((kind) => node(`price.ts::${kind}`, kind, { change: "signature" }));
+  const user = node("app.ts::bill", "function");
+  const graph = parseImpactGraph({ nodes: [...nodes, user], edges: nodes.map((used) => edge((used as { id: string }).id, "app.ts::bill", [1], 1)),
+    not_followed: [], unread_files: [], other_languages: [] });
+  assert.ok(graph);
+  const provider = new ImpactTreeProvider();
+  provider.setImpacts([{ folderUri: "file:///repo", folderName: "repo", graph }]);
+  const icons = provider.getChildren().map((child) => (provider.getTreeItem(child).iconPath as unknown as { id: string }).id);
+  assert.deepEqual(icons, ["symbol-class", "symbol-interface", "symbol-object"]);
 });
 
 test("an empty view says why it is empty", () => {
@@ -116,7 +128,7 @@ test("an empty view says why it is empty", () => {
     assert.ok(graph);
     return impactMessage([graph]);
   };
-  assert.match(message(empty) ?? "", /to no Python function or class/u);
+  assert.match(message(empty) ?? "", /to no function or class that can be followed/u);
   assert.match(message(unused) ?? "", /No other code was found/u);
 });
 

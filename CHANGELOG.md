@@ -5,6 +5,8 @@
 - A renamed file with a syntax error opens beside its old version. It opened beside an empty file, so
   every line looked added.
 - An edit of code with a negative index, such as `xs[-1]` to `xs[-2]`, is no longer explained as "xs1 -> xs2".
+- The **Impact** view is ready for JavaScript and TypeScript, which a newer engine follows. It no longer says
+  "Python only", and interfaces and objects have their own icons.
 
 ## 0.0.7 — pre-release (unreleased)
 

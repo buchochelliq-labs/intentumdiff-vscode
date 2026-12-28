@@ -254,8 +254,8 @@ function markedText(change: SemanticChange): string | null | undefined {
   if (change.change_type === "ADDITION" || change.change_type === "DELETION") {
     return undefined;
   }
-  const isTextLine = change.new_node?.node_type === "text_line";
-  return !isTextLine && change.text_diff?.includes(" -> ") ? undefined : change.text_diff;
+  const isPlainText = ["text_line", "text_span"].includes(change.new_node?.node_type ?? "");
+  return !isPlainText && change.text_diff?.includes(" -> ") ? undefined : change.text_diff;
 }
 
 const NODE_TYPE_IMPACTS: Array<[RegExp, string]> = [
