@@ -104,6 +104,14 @@ test("folding hides what is reached only through a place", () => {
   assert.equal(folded.arrows.length, 3);
 });
 
+test("an import that fails is said however else its place is reached", () => {
+  const graph = graphOf(["a", "b"], ["a>m", "b>m", "a>x", "x>n", "b>n"], ["b>m", "b>n"]);
+  const fails = (options = {}): string[] => layOut(graph, options).boxes.filter((box) => box.fails).map((box) => box.node.id);
+  assert.deepEqual(fails(), ["m", "n"]);
+  assert.equal(layOut(graph).boxes.find((box) => box.node.id === "m")?.use?.reason, "import_statement");
+  assert.deepEqual(fails({ folded: (id: string) => id === "b" }), ["m", "n"], "folding the change does not mend it");
+});
+
 test("a large graph opens with its nearest steps and is cut when all of it is asked for", () => {
   const uses = Array.from({ length: 30 }, (_, n) => `a>u${n}`).concat(Array.from({ length: 300 }, (_, n) => `u${n % 30}>v${n}`));
   const graph = graphOf(["a"], uses);

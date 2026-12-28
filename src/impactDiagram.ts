@@ -60,6 +60,8 @@ function usersOf(graph: ImpactGraph, id: string): ImpactUse[] {
 
 /** Every place that can be reached without passing a folded one, nearest first. */
 function reach(graph: ImpactGraph, folded: (id: string) => boolean): DiagramBox[] {
+  // The use that breaks is the one to show, whichever change leads to its place first.
+  const broken = new Map(graph.changed.flatMap((node) => usersOf(graph, node.id)).filter(importFails).map((use) => [use.node.id, use]));
   const box = (node: ImpactNode, step: number, use?: ImpactUse): DiagramBox => {
     const users = new Set(usersOf(graph, node.id).map((user) => user.node.id)).size;
     return { node, step, x: 0, y: 0, height: BOX.height, use, fails: use !== undefined && importFails(use), users, folded: users > 0 && folded(node.id) };
@@ -70,7 +72,7 @@ function reach(graph: ImpactGraph, folded: (id: string) => boolean): DiagramBox[
     for (const use of closed ? [] : usersOf(graph, node.id)) {
       if (!met.has(use.node.id)) {
         met.add(use.node.id);
-        boxes.push(box(use.node, step + 1, use));
+        boxes.push(box(use.node, step + 1, broken.get(use.node.id) ?? use));
       }
     }
   }
