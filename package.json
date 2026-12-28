@@ -380,6 +380,11 @@
         "icon": "$(preview)"
       },
       {
+        "command": "intentumdiff.openImpactGraph",
+        "title": "%command.intentumdiff.openImpactGraph.title%",
+        "icon": "$(type-hierarchy-sub)"
+      },
+      {
         "command": "intentumdiff.openDiagnostics",
         "title": "%command.intentumdiff.openDiagnostics.title%",
         "icon": "$(pulse)"
@@ -592,6 +597,11 @@
     "menus": {
       "view/title": [
         {
+          "command": "intentumdiff.openImpactGraph",
+          "when": "view == intentumdiff.impact",
+          "group": "navigation"
+        },
+        {
           "command": "intentumdiff.openReviewDashboard",
           "when": "view == intentumdiff.review || view == intentumdiff.semanticChanges",
           "group": "navigation@-1"
@@ -792,6 +802,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "intentumdiff.openImpactGraph",
+          "when": "intentumdiff.impactAvailable"
+        },
         {
           "command": "intentumdiff.showEditorDiff",
           "when": "false"

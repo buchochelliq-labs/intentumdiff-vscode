@@ -19,6 +19,7 @@
   "command.intentumdiff.toggleReviewGroupBy.title": "IntentumDiff: Group Changes by Intent or by File",
   "command.intentumdiff.cycleReviewGrouping.title": "IntentumDiff: Cycle Review File Grouping",
   "command.intentumdiff.openReviewDashboard.title": "IntentumDiff: Open Intent Review",
+  "command.intentumdiff.openImpactGraph.title": "IntentumDiff: Open Impact Graph",
   "command.intentumdiff.openDiagnostics.title": "IntentumDiff: Open Diagnostics",
   "command.intentumdiff.exportDiagnostics.title": "IntentumDiff: Export Diagnostics Report",
   "command.intentumdiff.openReviewPanel.title": "IntentumDiff: Open Custom Review",

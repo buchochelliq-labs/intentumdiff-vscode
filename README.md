@@ -35,6 +35,12 @@ The **Impact** view sits under Semantic Changes. Imports that will fail come fir
 to open it, or expand it to see what uses it in turn. Files in other languages are named as not
 followed.
 
+**Open Impact Graph**, the button in the view's title, draws the same thing as boxes and arrows, from the
+change to everything it reaches. Fold a box to hide what uses it, open one to see the lines of code, and
+point at one to pick out its path.
+
+![The Impact Graph: arrows lead from the changed functions to the code that uses them, and an open box shows the lines](docs/media/impact-graph.png)
+
 ![The Impact view: discount has new parameters and is used in build_invoice; total was renamed, so an import in invoice.py will fail and two more places use the old name](docs/media/impact.png)
 
 ### Protected settings come first

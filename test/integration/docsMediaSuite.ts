@@ -123,6 +123,11 @@ export async function run(): Promise<void> {
   await reviewView("evidence");
   await shot("evidence");
   await command("workbench.action.closeAllEditors");
+  await command("intentumdiff.openImpactGraph");
+  await waitForVisible(".box", false);
+  await waitForVisible('.box[data-id$="build_invoice"] .more', true);
+  await shot("impact-graph");
+  await command("workbench.action.closeAllEditors");
   await vscode.workspace.getConfiguration("workbench").update("colorTheme", "Default Light Modern", vscode.ConfigurationTarget.Global);
   await command("intentumdiff.openSemanticDiff", file("shop/pricing.py"));
   await shot("light-theme", 3_000);
