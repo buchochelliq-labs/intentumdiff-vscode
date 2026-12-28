@@ -246,6 +246,18 @@ export function valueChange(textDiff: string | null | undefined): string | undef
   return parts ? `${code(parts.before)} → ${code(parts.after)}` : undefined;
 }
 
+/**
+ * The change's `text_diff` when it can hold `[-old][+new]` markers. For an addition or a deletion,
+ * and for `old -> new` of a code node, it is source code, where `xs[-1]` is an index.
+ */
+function markedText(change: SemanticChange): string | null | undefined {
+  if (change.change_type === "ADDITION" || change.change_type === "DELETION") {
+    return undefined;
+  }
+  const isTextLine = change.new_node?.node_type === "text_line";
+  return !isTextLine && change.text_diff?.includes(" -> ") ? undefined : change.text_diff;
+}
+
 const NODE_TYPE_IMPACTS: Array<[RegExp, string]> = [
   [/return|yield/u, "changes the returned value"],
   [/param|argument|signature/u, "changes the call signature"],
@@ -626,7 +638,7 @@ function whyForNonCode(
   if (kind === "MOVED_CODE") {
     return `Relocated ${noun}; content preserved.`;
   }
-  const value = valueChange(change.text_diff);
+  const value = valueChange(markedText(change));
   if (value) {
     return `Value ${value}.`;
   }
@@ -681,7 +693,7 @@ function whyMeaningful(change: SemanticChange): string {
   }
   const nodeType = change.new_node?.node_type ?? change.old_node?.node_type;
   const isReturn = /return|yield/iu.test((nodeType ?? "").toLowerCase());
-  const parts = valueParts(change.text_diff);
+  const parts = valueParts(markedText(change));
   if (parts && isReturn) {
     const before = parts.before.replace(/^return\s+/iu, "").trim();
     const after = parts.after.replace(/^return\s+/iu, "").trim();

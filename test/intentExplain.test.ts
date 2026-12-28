@@ -119,6 +119,30 @@ test("meaningful modification of a return reads as a returns-clause, not the raw
   assert.equal(explainChange(change).why, "Now returns `2` instead of `1`.");
 });
 
+test("source code with a negative index is not read as a character diff", () => {
+  const edit: SemanticChange = {
+    change_type: "MODIFICATION",
+    old_node: { label: "xs[-1]", node_type: "return_statement", position: null },
+    new_node: { label: "xs[-2]", node_type: "return_statement", position: null },
+    text_diff: "return xs[-1] -> return xs[-2]",
+  };
+  assert.doesNotMatch(explainChange(edit).why, /xs1|xs2/u);
+  // An added item carries its source text (intentumdiff-core#330).
+  const added: SemanticChange = {
+    change_type: "ADDITION",
+    new_node: { label: "last", node_type: "pair", position: null },
+    text_diff: "last = xs[-1]",
+  };
+  assert.equal(explainChange(added, undefined, "config").why, "New configuration entry.");
+  // A changed line of plain text may hold an arrow of its own.
+  const line: SemanticChange = {
+    change_type: "MODIFICATION",
+    new_node: { label: "a -> c", node_type: "text_line", position: null },
+    text_diff: "a -> [-b][+c]",
+  };
+  assert.match(explainChange(line, undefined, "docs").why, /Value `a -> b` → `a -> c`\./u);
+});
+
 test("explainChange describes a deletion + a consequence why", () => {
   const change: SemanticChange = { change_type: "DELETION", old_node: node("foo"), new_node: null };
   const explanation = explainChange(change);
