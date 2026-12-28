@@ -4,6 +4,7 @@
 
 - A renamed file with a syntax error opens beside its old version. It opened beside an empty file, so
   every line looked added.
+- An edit of code with a negative index, such as `xs[-1]` to `xs[-2]`, is no longer explained as "xs1 -> xs2".
 
 ## 0.0.7 — pre-release (unreleased)
 
